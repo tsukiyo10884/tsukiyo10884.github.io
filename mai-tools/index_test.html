@@ -96,7 +96,7 @@
                 <div class="col-2">
                     <button id="btn-overview" class="w-100" onclick="showTable('overview')">各項統計</button>
                 </div>
-                <div class="col-2">
+                <div id="div-upload-rating" class="col-2 d-none">
                     <button id="btn-upload-rating" class="w-100" onclick="uploadRating()">R値上傳</button>
                 </div>
                 <div class="col-2">
@@ -291,6 +291,7 @@
         let currentVersion = "";
         let currentVersionJP = "";
         let currentVersionIntl = "";
+        const UPLOAD_BUTTON_DELAY_MS = 10000;
 
         const init = async () => {
             versionList = await $.getJSON('json/version.json');
@@ -314,6 +315,9 @@
                 handleFilterChange();
             });
             setupEventListeners();
+
+            // 歷史R值的抓取比其他資料久，開啟網頁10秒後才顯示上傳按鈕
+            setTimeout(() => $('#div-upload-rating').removeClass('d-none'), UPLOAD_BUTTON_DELAY_MS);
         };
 
         const setupEventListeners = () => {

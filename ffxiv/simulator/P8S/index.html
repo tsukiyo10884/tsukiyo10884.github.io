@@ -1,0 +1,702 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>P8S 門神 3D 模擬器</title>
+<meta name="claude:search" content="FF14 P8S 門神的 3D 機制練習模擬器，可用 WASD 在 40x40 方形場地上移動，並使用疾跑和防擊退。收錄第一次蛇（石眼、蛇毒、潛地小蛇石化視線）與第二次獸（變身擊退、踐踏衝擊／碎擊、熾熱踐踏衝鋒、火光之念分攤、藍火安全列），電腦隊友照順位跑位並即時判定成功或失敗。外觀是深色石地板、火焰邊界和簡單的人形角色。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0d0b0a;--ink:#f3ece4;--panel:rgba(18,14,12,.82);--line:rgba(255,190,120,.25);--acc:#ff7a2f;--ok:#7be38b;--bad:#ff5a5a}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font:14px/1.45 "Noto Sans TC",system-ui,sans-serif}
+#c{position:fixed;inset:0;display:block}
+.p{position:fixed;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px;backdrop-filter:blur(4px)}
+button,select{font:inherit;color:var(--ink);background:#2a201b;border:1px solid var(--line);border-radius:8px;padding:6px 10px;min-height:36px;cursor:pointer}
+button:hover{background:#3a2b22}button:focus-visible,select:focus-visible{outline:2px solid var(--acc)}
+h1{font-size:16px;margin:0 0 6px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<style>
+#top{top:10px;left:50%;transform:translateX(-50%);min-width:320px;text-align:center}
+#castName{font-weight:700}
+.bar{height:8px;background:#000a;border-radius:4px;overflow:hidden;margin-top:4px}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ffb066,#ff6a2a)}
+#clock{font-size:12px;opacity:.7}
+</style>
+<div id="top" class="p"><div id="castName">選擇機制後按「開始」</div><div class="bar"><i id="castBar"></i></div><div id="clock"></div></div>
+
+<style>
+#party{top:10px;left:10px;width:210px}
+#party .r{display:flex;justify-content:space-between;gap:6px;padding:2px 0;border-bottom:1px solid #ffffff10}
+#party .me{color:#ffd35a;font-weight:700}
+#party .dead{opacity:.45;text-decoration:line-through}
+.tag{font-size:12px;padding:0 6px;border-radius:6px;background:#ffffff14}
+.ic{display:inline-flex;gap:2px;vertical-align:middle}.ic img{height:24px;width:auto;image-rendering:auto}
+.tag{display:inline-flex;align-items:center;gap:4px}
+.t-eye{background:#7b3fd1}.t-blood{background:#2f8a3a}
+</style>
+<div id="party" class="p"><h1 id="phead" title="拖曳可移動">小隊 <small style="opacity:.5;font-weight:400">（可拖曳）</small></h1><div id="plist"></div></div>
+
+<style>
+#side{top:10px;right:10px;width:240px;display:grid;gap:8px}
+#side label{display:grid;gap:3px;font-size:13px}
+#side .row{display:flex;gap:6px;flex-wrap:wrap}
+#side small{opacity:.7;font-size:12px}
+#shead{display:flex;justify-content:space-between;align-items:center;margin:0}
+#smin{min-height:28px;padding:0 10px;line-height:1}
+#side.min>:not(#shead){display:none}
+#side.min{width:auto;gap:0}
+#phead{cursor:move;user-select:none;touch-action:none}
+.chk{display:flex!important;align-items:center;gap:6px}
+.keys{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px;align-items:center;font-size:13px}
+.keys button.wait{outline:2px solid var(--acc);background:#4a3222}
+</style>
+<div id="side" class="p">
+  <h1 id="shead"><span>P8S 門神・練習設定</span><button id="smin" type="button" title="最小化／展開">–</button></h1>
+  <label>機制
+    <select id="mech">
+      <option value="snake1" selected>第一次蛇（石眼／蛇毒）</option>
+      <option value="snake2t">第二次蛇（傳統）</option>
+      <option value="snake2f">第二次蛇（八方固定）</option>
+      <option value="beast2">第二次獸（熾熱踐踏）</option>
+    </select></label>
+  <label>我的職責 <select id="role"></select></label>
+  <label>速度
+    <select id="speed"><option value="1">正常</option><option value="0.75">0.75 倍</option><option value="0.5">0.5 倍</option></select></label>
+  <label class="chk"><input type="checkbox" id="hint" checked> 顯示我的正確位置</label>
+  <div class="row"><button id="go">開始（R）</button></div>
+  <div class="keys"><span>疾跑</span><button id="kbsprint" type="button">1</button><span>防擊退</span><button id="kbarms" type="button">2</button></div>
+  <small id="kbhelp"></small>
+  <small>WASD 移動（角色面向移動方向）・滑鼠拖曳轉視角・滾輪縮放・Ctrl+↑/↓ 視線上下旋轉・R 重新開始</small>
+  <small id="note"></small>
+</div>
+
+<style>
+#bar{bottom:12px;left:50%;transform:translateX(-50%);display:flex;gap:10px;align-items:flex-end}
+.sk{position:relative;width:78px;height:64px;border-radius:10px;border:1px solid var(--line);background:#2a201b;display:grid;place-items:center;text-align:center;font-size:12px;overflow:hidden}
+.sk b{position:absolute;top:2px;left:4px;right:4px;font-size:10px;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left}
+.sk .cd{position:absolute;inset:auto 0 0 0;background:#000b;height:0}
+.sk .cdt{position:absolute;inset:0;display:grid;place-items:center;font-size:18px;font-weight:700}
+#buffs{display:flex;gap:6px;flex-wrap:wrap;max-width:300px}
+.bf{font-size:12px;padding:3px 7px;border-radius:6px;background:#ffffff18}
+</style>
+<div id="bar" class="p">
+  <div class="sk" id="sk1"><b id="lbsprint">1</b>疾跑<div class="cd"></div><div class="cdt"></div></div>
+  <div class="sk" id="sk2"><b id="lbarms">2</b>防擊退<div class="cd"></div><div class="cdt"></div></div>
+  <div id="buffs"></div>
+</div>
+
+<style>
+#toast{top:90px;left:50%;transform:translateX(-50%);display:none;font-weight:700;font-size:16px;border-color:var(--bad);color:#ffd0d0}
+#result{top:50%;left:50%;transform:translate(-50%,-50%);display:none;width:min(440px,90vw);text-align:center}
+#result h2{margin:0 0 8px;font-size:26px}
+#result ul{text-align:left;padding-left:18px}
+</style>
+<div id="toast" class="p"></div>
+<div id="result" class="p"><h2 id="rTitle"></h2><ul id="rList"></ul><button id="again">再來一次（R）</button></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+{
+// ===== 可調參數（之後依遊戲實測校正）=====
+const CFG={
+  HALF:20,SPEED:6,SPRINT:1.3,SPRINT_DUR:10,SPRINT_CD:60,ARMS_DUR:6,ARMS_CD:120,
+  BOSS_R:10,
+  // 第一次蛇
+  GORGON_R:14.5,GAZE_HALF:45,EYE_LEN:15,EYE_HALF:22.5,BLOOD_R:5,
+  // 第二次獸
+  KB0:20,           // 變身足跡擊退（可防）
+  IMPACT_KB:30,     // 踐踏衝擊擊退（不可防）
+  TB_KB:8,          // 衝鋒兩側擊退（不可防）
+  LANE:20/3,        // 衝鋒致死範圍：中間一列（黑線之間）
+  LAND:17,          // 跳躍落點距場中
+  CRUSH_R:27,       // 踐踏碎擊半徑：落點(距場中17)到對面白線(距場中10)＝27，不會超過白線
+  TETRA_R:3,DI_R:5  // 四分火光（兩人分攤）／二分火光（四人分攤）半徑
+};
+const ROLES=['MT','ST','H1','H2','D1','D2','D3','D4'];
+const PRIO=['MT','D1','ST','D2','H1','D3','H2','D4'];
+const TH=['MT','ST','H1','H2'],DPS=['D1','D2','D3','D4'];
+const RCOL={T:0x3d7bff,H:0x3fbf5a,D:0xe04848};
+const D2R=Math.PI/180,H=CFG.HALF;
+const rc=r=>RCOL[r[0]==='H'?'H':r[0]==='D'?'D':'T'];
+const $=id=>document.getElementById(id);
+const AUTO=location.hash==='#auto';
+const rnd=()=>Math.random()<.5;const pm=()=>rnd()?1:-1;
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const lerp=(a,b,k)=>a+(b-a)*Math.max(0,Math.min(1,k));
+
+// ===== Three.js 場景 =====
+const canvas=$('c');
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x0d0b0a);scene.fog=new THREE.Fog(0x0d0b0a,60,120);
+const camera=new THREE.PerspectiveCamera(55,1,0.1,300);
+scene.add(new THREE.HemisphereLight(0xffe6cc,0x221510,0.9));
+const sun=new THREE.DirectionalLight(0xffffff,0.7);sun.position.set(10,30,15);scene.add(sun);
+function resize(){renderer.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()}
+addEventListener('resize',resize);resize();
+
+// 座標：北=-z，東=+x。角度 θ 為從北順時針。
+const angOf=(x,z)=>{let a=Math.atan2(x,-z);return a<0?a+2*Math.PI:a};
+const angDiff=(a,b)=>{let d=Math.abs(a-b)%(2*Math.PI);return d>Math.PI?2*Math.PI-d:d};
+const polar=(deg,r)=>({x:Math.sin(deg*D2R)*r,z:-Math.cos(deg*D2R)*r});
+
+// 地板：白線 4x4（每格 10y），黑線 3x3
+const floor=new THREE.Mesh(new THREE.PlaneGeometry(2*H,2*H),new THREE.MeshLambertMaterial({color:0x3a3633}));
+floor.rotation.x=-Math.PI/2;scene.add(floor);
+function strip(x,z,w,d,col,y=0.02){const m=new THREE.Mesh(new THREE.PlaneGeometry(w,d),new THREE.MeshBasicMaterial({color:col}));m.rotation.x=-Math.PI/2;m.position.set(x,y,z);scene.add(m);return m}
+for(let i=-1;i<=1;i++){strip(i*10,0,0.12,2*H,0xd8d2c8);strip(0,i*10,2*H,0.12,0xd8d2c8)}
+for(const s of[-1,1]){strip(s*H/3,0,0.22,2*H,0x111111,0.03);strip(0,s*H/3,2*H,0.22,0x111111,0.03)}
+const fireMat=new THREE.MeshBasicMaterial({color:0xff5a1a,transparent:true,opacity:.85});
+for(const [x,z,w,d] of[[0,-H-0.6,2*H+2.4,1.2],[0,H+0.6,2*H+2.4,1.2],[-H-0.6,0,1.2,2*H],[H+0.6,0,1.2,2*H]]){
+  const b=new THREE.Mesh(new THREE.BoxGeometry(w,1.2,d),fireMat);b.position.set(x,0.6,z);scene.add(b)}
+function textTex(txt,bg,fg='#fff',w=128,h=128,size=80){const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');
+  if(bg){g.fillStyle=bg;g.beginPath();g.arc(w/2,h/2,Math.min(w,h)/2-4,0,7);g.fill()}
+  g.fillStyle=fg;g.font=`700 ${size}px "Noto Sans TC",sans-serif`;g.textAlign='center';g.textBaseline='middle';g.fillText(txt,w/2,h/2+4);return new THREE.CanvasTexture(c)}
+const WM=[['A',0,'#e5484d'],['B',90,'#e8c547'],['C',180,'#3d8bff'],['D',270,'#a05ce0'],['1',315,'#e5484d'],['2',45,'#e8c547'],['3',135,'#3d8bff'],['4',225,'#a05ce0']];
+for(const [t,deg,col] of WM){const p=polar(deg,t>'9'?8:8*Math.SQRT2);
+  const m=new THREE.Mesh(new THREE.PlaneGeometry(2.4,2.4),new THREE.MeshBasicMaterial({map:textTex(t,col+'cc'),transparent:true}));
+  m.rotation.x=-Math.PI/2;m.position.set(p.x,0.05,p.z);scene.add(m)}
+
+// Boss：蛇形態／獸形態
+const boss=new THREE.Group();scene.add(boss);
+const bossMat=new THREE.MeshLambertMaterial({color:0x7a2a1c}),bossMat2=new THREE.MeshLambertMaterial({color:0x9b3a22});
+const snakeForm=new THREE.Group();boss.add(snakeForm);
+{const b=new THREE.Mesh(new THREE.CylinderGeometry(2.2,3.2,3.6,16),bossMat);b.position.y=1.8;snakeForm.add(b);
+ const h=new THREE.Mesh(new THREE.SphereGeometry(1.6,16,12),bossMat2);h.position.y=4.3;snakeForm.add(h)}
+const beastForm=new THREE.Group();boss.add(beastForm);
+{const b=new THREE.Mesh(new THREE.BoxGeometry(3,2.2,6),bossMat);b.position.y=2.6;beastForm.add(b);
+ const t=new THREE.Mesh(new THREE.BoxGeometry(2,3,2),bossMat);t.position.set(0,4.2,2.2);beastForm.add(t);
+ const h=new THREE.Mesh(new THREE.SphereGeometry(1.1,14,10),bossMat2);h.position.set(0,6.2,2.6);beastForm.add(h);
+ for(const [x,z] of[[-1.1,-2.3],[1.1,-2.3],[-1.1,2.3],[1.1,2.3]]){const l=new THREE.Mesh(new THREE.CylinderGeometry(0.45,0.35,1.6,8),bossMat2);l.position.set(x,0.8,z);beastForm.add(l)}}
+const humanForm=new THREE.Group();boss.add(humanForm); // 變異創身前的人型
+{const b=new THREE.Mesh(new THREE.CylinderGeometry(0.9,1.2,3.2,14),bossMat);b.position.y=1.6;humanForm.add(b);
+ const h=new THREE.Mesh(new THREE.SphereGeometry(0.85,14,10),bossMat2);h.position.y=3.9;humanForm.add(h);
+ for(const x of[-1.5,1.5]){const a=new THREE.Mesh(new THREE.CylinderGeometry(0.28,0.28,2.4,8),bossMat2);a.position.set(x,2.2,0);humanForm.add(a)}
+ const nose=new THREE.Mesh(new THREE.BoxGeometry(0.4,0.4,0.9),bossMat);nose.position.set(0,3.9,0.9);humanForm.add(nose)} // 鼻尖指向面向
+const MORPH=7; // 變異創身讀完（3 秒）後 4 秒才變型態
+const bossRing=new THREE.Mesh(new THREE.RingGeometry(CFG.BOSS_R-0.25,CFG.BOSS_R,64,1,0.75*Math.PI,1.5*Math.PI),new THREE.MeshBasicMaterial({color:0xff9a5a,transparent:true,opacity:.6,side:THREE.DoubleSide}));
+bossRing.rotation.x=-Math.PI/2;bossRing.position.y=0.04;boss.add(bossRing);
+const bossArrow=new THREE.Mesh(new THREE.CircleGeometry(1.4,3),new THREE.MeshBasicMaterial({color:0xffd080}));
+bossArrow.rotation.x=-Math.PI/2;bossArrow.rotation.z=-Math.PI/2;bossArrow.position.set(0,0.06,CFG.BOSS_R+1);boss.add(bossArrow);
+const bossS={x:0,z:0,face:0};
+
+// 人物
+function makeHuman(col,label){
+  const g=new THREE.Group(),mat=new THREE.MeshLambertMaterial({color:col}),skin=new THREE.MeshLambertMaterial({color:0xe9c9a8});
+  const torso=new THREE.Mesh(new THREE.CylinderGeometry(0.3,0.24,0.8,10),mat);torso.position.y=1.15;g.add(torso);
+  const head=new THREE.Mesh(new THREE.SphereGeometry(0.21,12,10),skin);head.position.y=1.76;g.add(head);
+  const nose=new THREE.Mesh(new THREE.BoxGeometry(0.08,0.06,0.1),skin);nose.position.set(0,1.74,0.21);g.add(nose);
+  const limb=(x,y,len,r,m)=>{const p=new THREE.Group();p.position.set(x,y,0);const l=new THREE.Mesh(new THREE.CylinderGeometry(r,r*0.85,len,8),m);l.position.y=-len/2;p.add(l);g.add(p);return p};
+  const legL=limb(-0.13,0.76,0.76,0.1,mat),legR=limb(0.13,0.76,0.76,0.1,mat);
+  const armL=limb(-0.38,1.5,0.66,0.07,skin),armR=limb(0.38,1.5,0.66,0.07,skin);
+  const arrow=new THREE.Mesh(new THREE.CircleGeometry(0.55,3),new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:.7}));
+  arrow.rotation.x=-Math.PI/2;arrow.rotation.z=-Math.PI/2;arrow.position.set(0,0.06,0.7);g.add(arrow);
+  const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:textTex(label,null,'#fff',128,64,40),transparent:true,depthTest:false}));
+  sp.scale.set(1.2,0.6,1);sp.position.y=2.35;g.add(sp);
+  scene.add(g);return {g,legL,legR,armL,armR,mat}
+}
+
+// 地面範圍
+function groundMesh(geo,col,op){const m=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:op,side:THREE.DoubleSide,depthWrite:false}));m.rotation.x=-Math.PI/2;const g=new THREE.Group();g.add(m);g.position.y=0.07;scene.add(g);return g}
+const coneGeo=(len,halfDeg)=>new THREE.CircleGeometry(len,32,Math.PI/2-halfDeg*D2R,2*halfDeg*D2R);
+const flashes=[];
+function flash(geo,col,x,z,th=0,life=0.8,op=0.55){const g=groundMesh(geo,col,op);g.position.x=x;g.position.z=z;g.rotation.y=-th;flashes.push({g,life,max:life,op})}
+
+// ===== 共用狀態 =====
+let S=null,M=null,running=false,timeScale=1,myRole='D3';
+const actors={};
+for(const r of ROLES)actors[r]={role:r,...makeHuman(rc(r),r),x:0,z:0,face:0,walk:0,kb:null};
+const hintMk=groundMesh(new THREE.RingGeometry(0.5,0.8,32),0xffd35a,0.9);hintMk.visible=false;
+const myRing=groundMesh(new THREE.RingGeometry(0.9,1.05,32),0xffd35a,0.9);
+
+function fail(r,msg){if(S.dead[r])return;S.dead[r]=true;if(r===myRole){S.fails.push(msg);toast(msg)}actors[r].mat.color.set(0x555555)}
+function wipe(msg){S.fails.push(msg);toast(msg)}
+let toastT=0;function toast(m){const e=$('toast');e.textContent=m;e.style.display='block';toastT=2.5}
+function at(k,t,f){if(!S.fired[k]&&S.t>=t){S.fired[k]=1;f()}}
+// 擊退：preventable 時，玩家有防擊退或電腦隊友（預設會開）就無效
+function knockback(r,fx,fz,dist,preventable){if(S.dead[r])return;if(preventable&&(r!==myRole||AUTO||S.armsT>0))return;
+  const a=actors[r];let dx=a.x-fx,dz=a.z-fz,l=Math.hypot(dx,dz);if(l<0.01){dx=0;dz=1;l=1}a.kb={vx:dx/l*dist/0.4,vz:dz/l*dist/0.4,t:0.4}}
+function kbDir(r,dx,dz,dist){if(S.dead[r])return;const l=Math.hypot(dx,dz)||1;actors[r].kb={vx:dx/l*dist/0.4,vz:dz/l*dist/0.4,t:0.4}}
+
+// ==================== 第一次蛇 ====================
+const gorgons=[];
+function makeGorgon(){const g=new THREE.Group();const mat=new THREE.MeshLambertMaterial({color:0x4f9a3a});
+  const body=new THREE.Mesh(new THREE.CylinderGeometry(0.5,0.8,2.4,10),mat);body.position.y=1.2;g.add(body);
+  const head=new THREE.Mesh(new THREE.SphereGeometry(0.65,12,10),mat);head.position.y=2.7;g.add(head);
+  const eye=new THREE.Sprite(new THREE.SpriteMaterial({map:textTex('👁',null,'#fff',128,128,90),transparent:true,depthTest:false}));
+  eye.scale.set(1.6,1.6,1);eye.position.y=4;eye.visible=false;g.add(eye);
+  const mound=groundMesh(new THREE.CircleGeometry(1.3,24),0x1a120c,0.85);
+  g.visible=false;mound.visible=false;scene.add(g);return {g,mat,eye,mound}}
+for(let i=0;i<4;i++)gorgons.push(makeGorgon());
+const prevEye=groundMesh(coneGeo(CFG.EYE_LEN,CFG.EYE_HALF),0xa060ff,0.22);prevEye.visible=false;
+const prevBlood=groundMesh(new THREE.CircleGeometry(CFG.BLOOD_R,40),0x40d060,0.22);prevBlood.visible=false;
+
+const SN={
+  form:'snake',
+  note:'第一次蛇・打法：菓子攻略。順位從 A 起順時針 MT>D1>ST>D2>H1>D3>H2>D4。',
+  T:{kick:11,curse:[14,17],debuff:18,dive:[20,23],tun1:[29,36],gaze1:38,eye1:41,blood1:44,tun2:[37,44],gaze2:46,eye2:49,blood2:52,boom:54,end:55.5}, // t=0 為變異創身讀條（影片 1:16），debuff 於 1:34：石眼 23/31、蛇毒 26/34
+  setup(){const T=this.T;
+    const firstTH=rnd(),g1=firstTH?TH:DPS,g2=firstTH?DPS:TH,cw=rnd(),spots=cw?[0,90,180,270]:[45,135,225,315],line=rnd();
+    let w1;if(line){const k=rnd()?0:1;w1=[spots[k],spots[k+2]]}else{const k=Math.random()*4|0;w1=[spots[k],spots[(k+1)%4]]}
+    const w2=spots.filter(s=>!w1.includes(s)),sortCW=a=>a.slice().sort((x,y)=>x-y),deb={};
+    const waves=[{grp:g1,spots:sortCW(w1),gaze:T.gaze1,eye:T.eye1,blood:T.blood1,tun:T.tun1},{grp:g2,spots:sortCW(w2),gaze:T.gaze2,eye:T.eye2,blood:T.blood2,tun:T.tun2}];
+    const byP=a=>a.slice().sort((x,y)=>PRIO.indexOf(x)-PRIO.indexOf(y));
+    waves.forEach((w,wi)=>{const s=shuffle(w.grp);byP(s.slice(0,2)).forEach((r,i)=>deb[r]={type:'eye',wave:wi,gi:wi*2+i,at:w.eye});byP(s.slice(2)).forEach((r,i)=>deb[r]={type:'blood',wave:wi,gi:wi*2+i,at:w.blood})});
+    const gs=[];waves.forEach((w,wi)=>w.spots.forEach(deg=>gs.push({deg,wave:wi,state:'hidden',...polar(deg,CFG.GORGON_R)})));
+    return {waves,deb,gs,cw,line};
+  },
+  init(){ROLES.forEach(r=>{const a=actors[r],p=polar(PRIO.indexOf(r)*45,CFG.BOSS_R+2.5);a.x=p.x;a.z=p.z;a.face=angOf(-p.x,-p.z)});
+    gorgons.forEach(g=>{g.g.visible=false;g.mound.visible=false;g.mat.color.set(0x4f9a3a);g.g.position.y=0});
+    snakeForm.visible=true;beastForm.visible=false;bossS.x=bossS.z=0;bossS.face=Math.PI;bossMat.color.set(0x2f6a32);bossMat2.color.set(0x3f8a3a)},
+  plan(r,t){const T=this.T,d=S.deb[r],me=actors[r];
+    const center={x:(ROLES.indexOf(r)%4-1.5)*0.9,z:(ROLES.indexOf(r)<4?-1:1)*0.9};let pos;
+    if(t<T.debuff)pos=polar(PRIO.indexOf(r)*45,CFG.BOSS_R+2.5);
+    else if(!d||t<T.tun1[0])pos=center;
+    else{const g=S.gs[d.gi],w=S.waves[d.wave];
+      if(d.type==='eye')pos=t<=w.eye+0.25?polar(g.deg,5):center;
+      else pos=t<w.eye+0.2?polar(g.deg+35,CFG.GORGON_R):t<=w.blood+0.25?polar(g.deg,CFG.GORGON_R+0.8):center}
+    if(d&&d.type==='eye'){const w=S.waves[d.wave],g=S.gs[d.gi];if(t>w.gaze+0.3&&t<=w.eye+0.2)return {pos,face:angOf(g.x-me.x,g.z-me.z)}}
+    let face=null;
+    S.waves.forEach((w,wi)=>{if(t>w.gaze-3.5&&t<w.gaze+0.3){let sx=0,sz=0;for(const g of S.gs)if(g.wave===wi){const dx=g.x-me.x,dz=g.z-me.z,l=Math.hypot(dx,dz)||1;sx+=dx/l;sz+=dz/l}face=angOf(-sx,-sz)}});
+    return {pos,face,force:true}},
+  inCone(a,x,z){const dx=x-a.x,dz=z-a.z,dist=Math.hypot(dx,dz);if(dist>CFG.EYE_LEN+0.6||dist<0.01)return false;return angDiff(angOf(dx,dz),a.face)<CFG.EYE_HALF*D2R+Math.atan2(0.6,dist)},
+  events(){const T=this.T;
+    at('kick',T.kick,()=>{flash(new THREE.CircleGeometry(CFG.BOSS_R,48),0xff4020,0,0);for(const r of ROLES){const a=actors[r];if(Math.hypot(a.x,a.z)<CFG.BOSS_R)fail(r,'吃到變身鋼鐵（目標圈內）')}});
+    S.waves.forEach((w,wi)=>{
+      at('gaze'+wi,w.gaze,()=>{for(const g of S.gs.filter(g=>g.wave===wi)){flash(new THREE.RingGeometry(0.1,2.2,24),0xffffff,g.x,g.z,0,0.5);
+        for(const r of ROLES){const a=actors[r];if(S.dead[r])continue;if(angDiff(angOf(g.x-a.x,g.z-a.z),a.face)<CFG.GAZE_HALF*D2R){S.petrified[r]=true;fail(r,'看到小蛇被石化（要背對）')}}}});
+      at('eye'+wi,w.eye,()=>{for(const [r,d] of Object.entries(S.deb))if(d.type==='eye'&&d.wave===wi){const a=actors[r];
+        flash(coneGeo(CFG.EYE_LEN,CFG.EYE_HALF),0xa060ff,a.x,a.z,a.face);if(S.petrified[r])continue;
+        for(const g of S.gs)if(g.state==='up'&&this.inCone(a,g.x,g.z))g.state='stone';
+        for(const o of ROLES){if(o===r)continue;const b=actors[o];if(this.inCone(a,b.x,b.z)&&!S.dead[o]){S.petrified[o]=true;fail(o,`被 ${r} 的石眼照到石化`);if(r===myRole)wipe(`你的石眼照到 ${o}，害他石化`)}}
+        if(S.gs[d.gi].state!=='stone'&&r===myRole)fail(r,'石眼沒有照到自己負責的小蛇')}});
+      at('blood'+wi,w.blood,()=>{for(const [r,d] of Object.entries(S.deb))if(d.type==='blood'&&d.wave===wi){const a=actors[r];
+        flash(new THREE.CircleGeometry(CFG.BLOOD_R,40),0x40d060,a.x,a.z);
+        for(const g of S.gs){if(Math.hypot(g.x-a.x,g.z-a.z)>CFG.BLOOD_R+0.6)continue;if(g.state==='stone')g.state='dead';else if(g.state==='up')wipe(`${r} 的蛇毒打到沒石化的小蛇 → 全滅`)}
+        for(const o of ROLES){if(o===r)continue;const b=actors[o];if(Math.hypot(b.x-a.x,b.z-a.z)<CFG.BLOOD_R){const was=S.dead[o];fail(o,S.petrified[o]?`石化中被 ${r} 的蛇毒打死`:`吃到 ${r} 的蛇毒（易傷）`);if(r===myRole&&!was)wipe(`你的蛇毒打到 ${o}`)}}
+        if(S.gs[d.gi].state!=='dead'&&r===myRole&&!S.dead[r])fail(r,'蛇毒沒有打死自己負責的小蛇')}});
+    });
+    at('boom',T.boom,()=>{const alive=S.gs.filter(g=>g.state==='up'||g.state==='stone');if(alive.length){flash(new THREE.CircleGeometry(H*1.5,48),0xff2020,0,0,0,1);wipe(`還有 ${alive.length} 隻小蛇活著，發動爆發 → 全滅`)}});
+  },
+  cast(t){const T=this.T;
+    if(t<3)return['變異創身',t/3];
+    if(t>=T.curse[0]&&t<T.curse[1])return['戈爾貢的詛咒',(t-T.curse[0])/3];
+    if(t>=T.dive[0]&&t<T.dive[1])return['潛入陰影',(t-T.dive[0])/3];
+    return['',0]},
+  update(dt){const t=S.t;S.waves.forEach((w,wi)=>{S.gs.filter(g=>g.wave===wi).forEach((g,i)=>{const G=gorgons[wi*2+i],moving=t>=w.tun[0]&&t<w.tun[1],a0=g.deg+(S.cw?-135:90);
+      let mp={x:g.x,z:g.z};
+      if(t<w.tun[0]+1)mp=polar(a0,14.14*Math.max(0,t-w.tun[0]));
+      else if(t<w.tun[1]){const k=(t-w.tun[0]-1)/(w.tun[1]-w.tun[0]-1);mp=polar(a0+(S.cw?135:-90)*k,14.14+(CFG.GORGON_R-14.14)*k)}
+      G.mound.visible=moving;G.mound.position.x=mp.x;G.mound.position.z=mp.z;
+      if(t>=w.tun[1]&&g.state==='hidden')g.state='up';
+      G.g.visible=t>=w.tun[0]&&g.state!=='hidden'||moving;G.g.children[0].visible=G.g.children[1].visible=!moving;
+      G.g.position.x=moving?mp.x:g.x;G.g.position.z=moving?mp.z:g.z;G.eye.visible=moving;
+      if(g.state==='stone')G.mat.color.set(0x8a8a8a);
+      if(g.state==='dead'){G.mat.color.set(0x553333);G.g.position.y=Math.max(-3,G.g.position.y-dt*2)}
+      else G.g.position.y=moving?0:-3+3*Math.min(1,Math.max(0,t-w.tun[1]))})});
+  },
+  cleanup(){gorgons.forEach(g=>{g.g.visible=false;g.mound.visible=false;g.g.children[0].visible=g.g.children[1].visible=true});prevEye.visible=prevBlood.visible=false},
+  icons(d){const n=d.type==='eye'?'石眼':'蛇毒',w=d.wave?'第二目標':'第一目標';
+    return `<span class="ic" title="${n}・${w}"><img src="icons/target${d.wave+1}.png" alt="${w}"><img src="icons/${d.type}.png" alt="${n}"></span>`},
+  tags(r){const d=S.deb[r];if(!d||S.t<this.T.debuff)return'';const left=Math.max(0,d.at-S.t);return `<span class="tag">${this.icons(d)} ${left>0?left.toFixed(0):'—'}</span>`},
+  myBuffs(){const d=S.deb[myRole];return d&&S.t>=this.T.debuff?[`${this.icons(d)} ${Math.max(0,d.at-S.t).toFixed(1)}`]:[]},
+  summary(){const d=S.deb[myRole];return [d?`你的負責：${d.wave+1}組${d.type==='eye'?'石眼':'蛇毒'}・第${d.gi%2+1}隻（從A順時針）`:'',`本次：${S.line?'一字':'V字'}蛇，${S.cw?'順時針（正點）':'逆時針（斜點）'}`].filter(Boolean)}
+};
+
+// ==================== 第二次獸 ====================
+// 時間軸（估計值）：3 變身足跡擊退 → 4~9 踐踏衝擊/碎擊（南北）→ 10~14 火光之念（儲存）
+// → 14~21 熾熱踐踏展示 4 招 → 21 藍火出現 → 25 衝鋒① ＋ 釋放火光 → 28.5 跳①
+// → 33 衝鋒② → 36.5 跳② → 40 藍火爆炸
+const lanePrev=groundMesh(new THREE.PlaneGeometry(2*H,2*CFG.LANE),0xff3a1a,0.35);lanePrev.visible=false;
+const laneArrow=new THREE.Mesh(new THREE.CircleGeometry(3,3),new THREE.MeshBasicMaterial({color:0xffe0a0,transparent:true,opacity:.9,depthWrite:false}));
+laneArrow.rotation.x=-Math.PI/2;laneArrow.position.y=0.09;scene.add(laneArrow);laneArrow.visible=false;
+const impactPrev=new THREE.Group();scene.add(impactPrev);impactPrev.visible=false;
+for(let i=1;i<=4;i++){const m=new THREE.Mesh(new THREE.RingGeometry(i*2.2-0.35,i*2.2,48),new THREE.MeshBasicMaterial({color:0x6fc3ff,transparent:true,opacity:.8,side:THREE.DoubleSide,depthWrite:false}));m.rotation.x=-Math.PI/2;m.position.y=0.08;impactPrev.add(m)}
+const crushPrev=groundMesh(new THREE.CircleGeometry(CFG.CRUSH_R,64),0xff4020,0.28);crushPrev.visible=false;
+const prevLabel=new THREE.Sprite(new THREE.SpriteMaterial({transparent:true,depthTest:false}));prevLabel.scale.set(6,3,1);scene.add(prevLabel);prevLabel.visible=false;
+const labelTex={impact:textTex('衝擊',null,'#bfe6ff',256,128,72),crush:textTex('碎擊',null,'#ffb0a0',256,128,72),tb:textTex('衝鋒',null,'#ffe0a0',256,128,72)};
+// 藍火：藍線沿格線慢慢延伸（不會有地板提示），要看線的走向判斷安全列
+const torchLines=new THREE.Group();torchLines.position.y=0.1;scene.add(torchLines);torchLines.visible=false;
+const lineMat=new THREE.MeshBasicMaterial({color:0x48b4ff,transparent:true,opacity:.95,depthWrite:false,side:THREE.DoubleSide});
+const tipMat=new THREE.MeshBasicMaterial({color:0xd8f2ff});
+// 軌跡（參考影片）：三條光同時跑，各自把危險區的一個直排（10×40）繞一圈框起來
+// 從 A 側（或 C 側）沿 x=-10／0／10 的格線往對面跑 → 到底轉向危險側走 10y → 沿下一條線跑回來 → 再轉回起點
+// 三條起始線在兩種情況都一樣，要等到底轉彎的方向才知道安全列在哪
+const tBars=[],tTips=[];
+for(let k=0;k<12;k++){const bar=new THREE.Mesh(new THREE.PlaneGeometry(1,1),lineMat);bar.rotation.x=-Math.PI/2;torchLines.add(bar);tBars.push(bar)}
+for(let k=0;k<3;k++){const tip=new THREE.Mesh(new THREE.SphereGeometry(0.4,12,8),tipMat);torchLines.add(tip);tTips.push(tip)}
+const LINE_START=43,LINE_SPEED=11; // 第 43 秒（第二招發動）開始畫，每秒 11 yalm：約 52 秒畫完，53 秒 AOE
+function torchPaths(){const E=19.7,v=S.vdir,d=-S.sx;
+  return [-10,0,10].map(x=>{const x2=Math.max(-E,Math.min(E,x+d*10));return [[x,v*E],[x,-v*E],[x2,-v*E],[x2,v*E],[x,v*E]]})}
+function drawTorchLines(t){const W=0.28,dist=Math.max(0,(t-LINE_START)*LINE_SPEED);
+  torchPaths().forEach((pts,pi)=>{let left=dist,tip=null;
+    for(let k=0;k<4;k++){const bar=tBars[pi*4+k],[x0,z0]=pts[k],[x1,z1]=pts[k+1],L=Math.hypot(x1-x0,z1-z0),len=Math.max(0,Math.min(L,left));left-=L;
+      bar.visible=len>0;if(!len)continue;const dx=(x1-x0)/L,dz=(z1-z0)/L;
+      bar.scale.set(dx?len:W,dz?len:W,1);bar.position.set(x0+dx*len/2,0,z0+dz*len/2);if(len<L)tip=[x0+dx*len,z0+dz*len]}
+    tTips[pi].visible=!!tip;if(tip)tTips[pi].position.set(tip[0],0.2,tip[1])})}
+
+const BE={
+  form:'beast',
+  botDelay:0.5, // 隊友反應延遲（秒）：看到機制後晚一點才動，長距離會開疾跑
+  note:'第二次獸・衝鋒①固定 A↔C、衝鋒②固定 B↔D。衝擊＝靠近落點被擊退、碎擊＝遠離落點。火光之念：四分＝兩人分攤（MT/D1 白線到場邊中間、ST/D2 在 1-2 連線、H1/D3 在 B-D 連線、H2/D4 在 3-4 連線，王在 C 時上下顛倒），二分＝四人分攤（MT組 MT/H1/D1/D2 在王那側白線到場邊中間，ST組在 B-D 連線）。',
+  T:{kb0:10,q:17,con:[19,22],ff:[25,38],show:[27,29,31,33],go:35,torchOn:36.2,tb1:38,fire:40,j1:43,tb2:46,j2:50,torch:53,end:54.5}, // t=0 為變異創身讀條（影片 6:49）
+  setup(){
+    const o=rnd()?['impact','crush']:['crush','impact'];
+    // 衝鋒①固定 A↔C（縱向），跳①在東西；衝鋒②固定 B↔D（橫向），跳②在南北
+    const st={d0:pm(),q0:rnd()?'impact':'crush',o,d1:pm(),d2:pm(),sx:pm(),b1:pm(),b2:pm(),concept:rnd()?'tetra':'di',tetraGrp:rnd()?TH:DPS,
+      diT:[shuffle(['MT','H1','D1','D2'])[0],shuffle(['ST','H2','D3','D4'])[0]]};
+    st.vdir=pm();
+    st.b1=st.d0; // 衝鋒①從王所在處（變身後跳躍的 A 或 C）出發
+    st.b2=st.d1; // 衝鋒②從跳①落點（B 或 D）出發
+    st.s1=o[0]==='impact'?st.d1:-st.d1; // 衝鋒①要站哪側黑線（x）
+    st.s2=o[1]==='impact'?st.d2:-st.d2; // 衝鋒②要站哪側黑線（z）
+    return st},
+  init(){ROLES.forEach(r=>{const a=actors[r],p=polar(PRIO.indexOf(r)*45,4);a.x=p.x;a.z=p.z;a.face=angOf(-p.x,-p.z)});
+    snakeForm.visible=false;beastForm.visible=true;bossMat.color.set(0x7a2a1c);bossMat2.color.set(0x9b3a22);
+    torchLines.visible=false},
+  safeTile(i){const col=i%4;return S.sx<0?col===0:col===3},
+  boss(t){const T=this.T,L=CFG.LAND,fz=v=>v<0?0:Math.PI,fx=v=>v>0?0.5*Math.PI:1.5*Math.PI;let x=0,z=0,face=t<T.q-6?0:fz(S.d0); // 一開始固定面向 A，轉向 A／C 與踐踏讀條同時
+    if(t<T.q-0.5){}
+    else if(t<T.torchOn){z=lerp(0,S.d0*L,(t-(T.q-0.5))/0.5);if(t>=T.q)face=fz(-S.d0)} // 落地後轉回面向場中央
+    else if(t<T.tb1-0.5){const k=(t-T.torchOn)/1.2;z=lerp(S.d0*L,S.b1*18,k);face=fz(-S.b1)}
+    else if(t<T.j1-0.5){z=lerp(S.b1*18,-S.b1*18,(t-(T.tb1-0.4))/0.4);face=fz(-S.b1)}
+    else if(t<T.tb2-1.4){const k=(t-(T.j1-0.5))/0.5;x=lerp(0,S.d1*L,k);z=lerp(-S.b1*18,0,k);face=fx(S.d1)}
+    else if(t<T.tb2-0.4){x=lerp(S.d1*L,S.b2*18,(t-(T.tb2-1.4))/0.6);face=fx(-S.b2)}
+    else if(t<T.j2-0.5){x=lerp(S.b2*18,-S.b2*18,(t-(T.tb2-0.4))/0.4);face=fx(-S.b2)}
+    else{const k=(t-(T.j2-0.5))/0.5;x=lerp(-S.b2*18,0,k);z=lerp(0,S.d2*L,k);face=fz(S.d2)}
+    return {x,z,face}},
+  pairIdx:{MT:0,D1:0,ST:1,D2:1,H1:2,D3:2,H2:3,D4:3},
+  plan(r,t){const T=this.T,i=PRIO.indexOf(r),sp=(i-3.5)*0.7,me=actors[r],cl=v=>Math.max(-15,Math.min(15,v));let pos=null;
+    if(t<T.kb0+0.6)pos=polar(i*45,4);
+    else if(t<T.q)pos=S.q0==='impact'?{x:sp*0.3,z:S.d0*14}:{x:sp*2,z:-S.d0*16};
+    else if(t<T.go)pos={x:sp*0.8,z:(i%2?1:-1)*0.8};
+    else if(t<T.fire+0.05){
+      const kbx=t>=T.tb1+0.05-((r!==myRole||AUTO)?this.botDelay:0)?CFG.TB_KB:0; // 衝鋒①擊退後在原地繼續分攤火光
+      if(S.concept==='tetra'){const k=this.pairIdx[r];pos={x:S.s1*(7.6+(TH.includes(r)?0:0.6)+kbx),z:S.b1*[15,8,0,-8][k]}} // 白線~場邊中間 / 1-2連線 / B-D連線 / 3-4連線
+      else{const A=['MT','H1','D1','D2'].includes(r),j=['MT','H1','D1','D2','ST','H2','D3','D4'].indexOf(r)%4;pos={x:S.s1*(7.6+(j%2)*0.6+kbx),z:(A?S.b1*15:0)+(j-1.5)*0.7}}} // MT組：白線~場邊中間；ST組：B-D連線
+    else if(t<T.j1+0.05)pos=S.o[0]==='impact'?{x:S.s1*15,z:sp*0.2}:{x:S.s1*(14+(i%2)*0.5),z:S.s2*(7.6+(i%3)*0.4)};
+    else if(t<T.tb2+0.05)pos=S.o[1]==='crush'?{x:cl(me.x),z:S.s2*(7.6+(i%3)*0.4)}:{x:S.sx*(4+(i%3)*0.4),z:S.s2*(7.6+(i%3)*0.4)};
+    else if(t<T.j2+0.05)pos=S.o[1]==='impact'?{x:S.sx*2.5,z:S.s2*11.6}:{x:S.sx*15,z:S.s2*15.6};
+    else pos={x:S.sx*15,z:Math.max(-17,Math.min(17,me.z))};
+    return {pos:pos||{x:me.x,z:me.z},face:null}},
+  land(ax,v){return ax==='x'?{x:v*CFG.LAND,z:0}:{x:0,z:v*CFG.LAND}},
+  jump(kind,ax,v){const L=this.land(ax,v);
+    if(kind==='impact'){flash(new THREE.RingGeometry(0.5,4,32),0x6fc3ff,L.x,L.z,0,0.8);for(const r of ROLES)knockback(r,L.x,L.z,CFG.IMPACT_KB,false)}
+    else{flash(new THREE.CircleGeometry(CFG.CRUSH_R,64),0xff3010,L.x,L.z,0,1);for(const r of ROLES){const a=actors[r];if(Math.hypot(a.x-L.x,a.z-L.z)<CFG.CRUSH_R)fail(r,'吃到踐踏碎擊（要遠離跳躍落點）')}}},
+  trailblaze(n){const vert=n===1;flash(new THREE.PlaneGeometry(2*H,2*CFG.LANE),0xff3010,0,0,vert?Math.PI/2:0,0.7);
+    for(const r of ROLES){const a=actors[r],c=vert?a.x:a.z;
+      if(Math.abs(c)<CFG.LANE)fail(r,`被第${n}次衝鋒撞死（中間一${vert?'行':'列'}，要站黑線外）`);
+      else kbDir(r,vert?Math.sign(c):0,vert?0:Math.sign(c),CFG.TB_KB)}},
+  stacks(){const isT=S.concept==='tetra',R=isT?CFG.TETRA_R:CFG.DI_R,need=isT?2:4,tg=isT?S.tetraGrp:S.diT;
+    const alive=ROLES.filter(r=>!S.dead[r]);
+    for(const t of tg){const a=actors[t];flash(new THREE.CircleGeometry(R,40),0xffd040,a.x,a.z,0,0.8,0.5)}
+    const hits={};for(const r of alive){hits[r]=tg.filter(t=>!S.dead[t]&&Math.hypot(actors[t].x-actors[r].x,actors[t].z-actors[r].z)<R)}
+    for(const t of tg){if(S.dead[t])continue;const n=alive.filter(r=>hits[r].includes(t)).length;
+      if(n<need){if(hits[myRole]&&hits[myRole].includes(t)||t===myRole)fail(myRole,`${isT?'四分火光（兩人分攤）':'二分火光（四人分攤）'}人數不足：${t} 的分攤只有 ${n} 人`);else if(n<need)wipe(`${t} 的分攤人數不足（${n}/${need}）`)}}
+    if(hits[myRole]&&hits[myRole].length>1)fail(myRole,'同時吃到兩個分攤');
+    if(hits[myRole]&&hits[myRole].length===0&&!S.dead[myRole])fail(myRole,'沒有吃到分攤');},
+  events(){const T=this.T;
+    at('kb0',T.kb0,()=>{flash(new THREE.RingGeometry(0.5,6,32),0xffe0a0,0,0,0,0.6);for(const r of ROLES)knockback(r,0,0,CFG.KB0,true)});
+    at('q',T.q,()=>this.jump(S.q0,'z',S.d0));
+    at('tb1',T.tb1,()=>this.trailblaze(1));
+    at('fire',T.fire,()=>this.stacks());
+    at('j1',T.j1,()=>this.jump(S.o[0],'x',S.d1));
+    at('tb2',T.tb2,()=>this.trailblaze(2));
+    at('j2',T.j2,()=>this.jump(S.o[1],'z',S.d2));
+    at('torch',T.torch,()=>{flash(new THREE.PlaneGeometry(30,40),0x3aa0ff,-S.sx*5,0,0,1,0.6);
+      for(const r of ROLES){const a=actors[r];if(!(S.sx<0?a.x<-10:a.x>10))fail(r,`被藍火炸到（安全列是${S.sx<0?'西側（D）':'東側（B）'}最外一列）`)}});
+  },
+  cast(t){const T=this.T;
+    if(t<3)return['變異創身',t/3];
+    if(t>=11&&t<T.q-1)return[S.q0==='impact'?'踐踏衝擊':'踐踏碎擊',(t-11)/5];
+    if(t>=T.con[0]&&t<T.con[1])return[S.concept==='tetra'?'四分火光之念':'二分火光之念',(t-T.con[0])/3];
+    if(t>=T.ff[0]&&t<T.ff[1])return['熾熱踐踏',(t-T.ff[0])/(T.ff[1]-T.ff[0])];
+    return['',0]},
+  update(){const t=S.t,T=this.T,b=this.boss(t);bossS.x=b.x;bossS.z=b.z;bossS.face=b.face;
+        torchLines.visible=t>=LINE_START&&t<T.torch+0.3;if(torchLines.visible)drawTorchLines(t);
+    // 熾熱踐踏展示
+    lanePrev.visible=impactPrev.visible=crushPrev.visible=prevLabel.visible=laneArrow.visible=false;
+    const shows=[['tb',1,S.b1],[S.o[0],'x',S.d1],['tb',2,S.b2],[S.o[1],'z',S.d2]];
+    let k=-1;T.show.forEach((s,i)=>{if(t>=s&&t<s+1.8)k=i});
+    // 展示結束後四招直接觸發，不再有任何預兆
+    const showIdx=k;
+    if(showIdx>=0){const [kind,a,v]=shows[showIdx];prevLabel.visible=true;prevLabel.material.map=labelTex[kind];prevLabel.material.needsUpdate=true;
+      if(kind==='tb'){lanePrev.visible=laneArrow.visible=true;
+        if(a===1){lanePrev.rotation.y=Math.PI/2;laneArrow.position.set(0,0.09,v*14);laneArrow.rotation.z=v*Math.PI/2;prevLabel.position.set(0,4,v*14)}
+        else{lanePrev.rotation.y=0;laneArrow.position.set(v*14,0.09,0);laneArrow.rotation.z=v>0?Math.PI:0;prevLabel.position.set(v*14,4,0)}}
+      else{const L=this.land(a,v);const g=kind==='impact'?impactPrev:crushPrev;g.visible=true;g.position.x=L.x;g.position.z=L.z;prevLabel.position.set(L.x,4,L.z)}}
+  },
+  cleanup(){torchLines.visible=false;lanePrev.visible=impactPrev.visible=crushPrev.visible=prevLabel.visible=laneArrow.visible=false},
+  tags(r){if(S.t<this.T.con[1])return'';return ''},
+  myBuffs(){return S.t>=this.T.con[1]&&S.t<this.T.fire?[`儲存：${S.concept==='tetra'?'四分火光（兩人分攤）':'二分火光（四人分攤）'}`]:[]},
+  summary(){const n={impact:'衝擊',crush:'碎擊'},ns=v=>v<0?'北（A）':'南（C）',ew=v=>v<0?'西（D）':'東（B）';
+    return [`變身後：踐踏${n[S.q0]}・${ns(S.d0)}`,`熾熱踐踏：衝鋒（A↔C）→ ${n[S.o[0]]}・${ew(S.d1)} → 衝鋒（B↔D）→ ${n[S.o[1]]}・${ns(S.d2)}`,
+      `火光之念：${S.concept==='tetra'?'四分火光（兩人分攤）':'二分火光（四人分攤）'}`,`藍火安全列：${S.sx<0?'西側（D）':'東側（B）'}`]}
+};
+// ==================== 第二次蛇 ====================
+// 時間軸（t=0 為變異創身開始讀條，對應影片 6:43；debuff 於 t=17 = 7:00）
+// 變異創身(0-3) → 身位圈鋼鐵(11) → 戈爾貢的詛咒(13-16) → 發 debuff(17) → 潛入陰影(20-22)
+// → 四隻眼睛從場中出發(29, 1 秒到白線交界) → 順/逆時針旋轉(30-35)到 ABCD(順)/1234(逆) → 蛇就位(35)
+// → 石化視線(38，面向 45° 內) → 四角分身直線 AOE(白線外那圈)＋第一波石眼/蛇毒(40)
+// → 創造幻影(42-45) → 分身出現＋第二波石眼/蛇毒(46) → 分身直線清蛇＋石光(55) → 邪毒(56)
+const PRIO2=['MT','ST','H1','H2','D1','D2','D3','D4'];
+const RING={MT:337.5,D4:22.5,ST:67.5,D2:112.5,H2:157.5,D1:202.5,H1:247.5,D3:292.5}; // 八方固定巨集（半徑 10，白線內）
+const TPAIR=[['MT','D3'],['ST','D4'],['H2','D2'],['H1','D1']]; // 傳統巨集：紅／黃／藍／紫 順時針
+const WCOL=[0xe5484d,0xe8c547,0x3d8bff,0xa05ce0],WCN=['紅','黃','藍','紫'];
+const CROWN_R=12,BREATH_R=5,BLOOD2_R=2.8,BLOCK_R=1.4,LANE_HALF=5,SNAKE_R=14.5;
+const gR_=g=>Math.hypot(g.x,g.z);
+const segDist=(ax,az,bx,bz,px,pz)=>{const dx=bx-ax,dz=bz-az,l2=dx*dx+dz*dz;const k=l2?Math.max(0,Math.min(1,((px-ax)*dx+(pz-az)*dz)/l2)):0;return Math.hypot(ax+dx*k-px,az+dz*k-pz)};
+const clones=[0,1,2,3,4].map(()=>{const g=new THREE.Group(),m=new THREE.MeshLambertMaterial({color:0xb070e0});
+  const b=new THREE.Mesh(new THREE.CylinderGeometry(1.4,2,2.6,12),m);b.position.y=1.3;g.add(b);
+  const h=new THREE.Mesh(new THREE.SphereGeometry(1.1,12,10),m);h.position.y=3.2;g.add(h);g.visible=false;scene.add(g);return g});
+function makeSN2(fixed){return {
+  form:'snake',
+  fixed,botDelay:1.0,
+  note:fixed?'第二次蛇・八方固定：站在八方位置不動，只改面向。石化視線只判定面向 45° 內，斜向往外看就安全；照眼時面向自己那隻蛇。蛇毒是遠離機制（不要打到蛇或隊友）。分身直線清掉線上兩隻蛇後，剩下兩隻：西／北＝MT/ST/H1/H2 組，東／南＝DPS 組；石光站在兩蛇連線上蛇的外側，其他人站在連線上兩蛇之間（蛇的內側）。優先級 MT>ST>H1>H2>D1>D2>D3>D4。'
+        :'第二次蛇・傳統：兩人一組站在同色標點，蛇在另一個同色標點（蛇在斜點時巨集順時針轉 45 度）。先石眼（23 秒）的人先出去（外側）照蛇，照完同組交換位置，另一人再照。石化視線只判定面向 45° 內，斜向往外看就安全。蛇毒是遠離機制（不要打到蛇或隊友）。處理完看分身位置：剩下兩隻蛇，西／北＝MT/ST/H1/H2 組，東／南＝DPS 組；石光站在兩蛇連線上蛇的外側，其他人站在連線上兩蛇之間（蛇的內側）。',
+  T:{kick:11,curse:[13,16],debuff:17,dive:[20,22],emerge:29,spin:30,land:36,gaze:38,line:40,eye:[40,46],clone:46,spit:55,crown:55,breath:56,end:58.5},
+  setup(){
+    const cw=rnd(),inter=!cw,gdeg=k=>inter?(315+90*k)%360:90*k; // 順時針→正點 ABCD，逆時針→斜點 1234
+    const gs=[0,1,2,3].map(k=>({k,deg:gdeg(k),...polar(gdeg(k),SNAKE_R),state:'up',stone:0}));
+    const pairOf={},pairs=[[],[],[],[]];
+    if(fixed){for(const r of ROLES){let best=0,bd=9;gs.forEach(g=>{const d=angDiff(g.deg*D2R,RING[r]*D2R);if(d<bd){bd=d;best=g.k}});pairOf[r]=best;pairs[best].push(r)}}
+    else TPAIR.forEach((p,k)=>{p.forEach(r=>pairOf[r]=k);pairs[k]=p.slice()});
+    // debuff：同職群相同。firstTH：TH 石眼 23／蛇毒 29，DPS 蛇毒 23／石眼 29（或反過來）
+    const firstTH=rnd(),deb={};
+    ROLES.forEach(r=>deb[r]={gi:pairOf[r],wave:(TH.includes(r)===firstTH)?0:1,type:null});
+    const crownTH=rnd(),thH=shuffle(TH).slice(0,2),dpH=shuffle(DPS).slice(0,2);
+    thH.forEach(r=>deb[r].type=crownTH?'crown':'breath');dpH.forEach(r=>deb[r].type=crownTH?'breath':'crown');
+    const byP=(a,b)=>PRIO2.indexOf(a)-PRIO2.indexOf(b),group={};
+    for(const ty of['crown','breath'])ROLES.filter(r=>deb[r].type===ty).sort(byP).forEach((r,i)=>group[r]=i);
+    ROLES.forEach(r=>{if(!(r in group))group[r]=TH.includes(r)?0:1});
+    const axis=rnd()?'v':'h',c=inter?pm()*10:0,end=pm();
+    const killed=gs.filter(g=>Math.abs((axis==='v'?g.x:g.z)-c)<LANE_HALF),rem=gs.filter(g=>!killed.includes(g));
+    rem.sort(Math.abs(rem[0].x-rem[1].x)<1?(a,b)=>a.z-b.z:(a,b)=>a.x-b.x);
+    const final={};
+    // 所有人都站在兩隻蛇的連線上：石光站蛇外側（連線上遠離另一隻蛇那邊），其他人站兩蛇之間（靠內）
+    [0,1].forEach(gi=>{const s=rem[gi],o=rem[1-gi],l=Math.hypot(o.x-s.x,o.z-s.z),ux=(o.x-s.x)/l,uz=(o.z-s.z)/l,mem=ROLES.filter(r=>group[r]===gi).sort(byP),inside=mem.filter(r=>deb[r].type!=='crown');
+      mem.filter(r=>deb[r].type==='crown').forEach(r=>final[r]={x:s.x-ux*2.2,z:s.z-uz*2.2});
+      inside.forEach((r,i)=>{const d=1.6+0.7*i;final[r]={x:s.x+ux*d,z:s.z+uz*d}})});
+    return {inter,cw,gs,pairs,pairOf,deb,group,final,rem,killed,lane:{axis,c,end}}},
+  init(){ROLES.forEach(r=>{const a=actors[r],p=polar(PRIO.indexOf(r)*45,CFG.BOSS_R+2.5);a.x=p.x;a.z=p.z;a.face=angOf(-p.x,-p.z)});
+    gorgons.forEach(g=>{g.g.visible=false;g.mound.visible=false;g.g.position.y=0});
+    snakeForm.visible=true;beastForm.visible=false;bossS.x=bossS.z=0;bossS.face=Math.PI;bossMat.color.set(0x2f6a32);bossMat2.color.set(0x3f8a3a)},
+  macro(r,t){const T=this.T,d=S.deb[r];
+    if(fixed)return polar(RING[r],10);
+    const k=d.gi,diag=!S.inter,base=diag?315+90*k:90*k,out=diag?12.6:9.6,inn=diag?8.4:6.4; // 同色標點（標點在斜點→蛇在正點）
+    return polar(base,((t<T.eye[0]+0.3)===(d.wave===0))?out:inn)}, // 先石眼的人先出去，第一波照完交換
+  plan(r,t){const T=this.T,d=S.deb[r];let pos;
+    if(t<T.kick+0.5)pos=polar(PRIO.indexOf(r)*45,CFG.BOSS_R+2.5);else if(t<T.eye[1]+0.3)pos=this.macro(r,t);else pos=S.final[r];
+    const g=S.gs[d.gi],ea=T.eye[d.wave];
+    let face=angOf(pos.x,pos.z); // 預設斜向往外看（石化視線 45° 內才判定）
+    if(t>(d.wave?ea-3:T.gaze+0.3)&&t<=ea+0.25)face=angOf(g.x-pos.x,g.z-pos.z);
+    return {pos,face}},
+  events(){const T=this.T;
+    at('kick',T.kick,()=>{flash(new THREE.CircleGeometry(CFG.BOSS_R,48),0xff4020,0,0);for(const r of ROLES){const a=actors[r];if(Math.hypot(a.x,a.z)<CFG.BOSS_R)fail(r,'吃到變身鋼鐵（目標圈內）')}});
+    at('gaze',T.gaze,()=>{for(const g of S.gs){flash(new THREE.RingGeometry(0.1,2.2,24),0xffffff,g.x,g.z,0,0.5);
+      for(const r of ROLES){const a=actors[r];if(S.dead[r])continue;if(angDiff(angOf(g.x-a.x,g.z-a.z),a.face)<CFG.GAZE_HALF*D2R){S.petrified[r]=true;fail(r,'看到小蛇被石化（面向蛇 45° 內，要斜向往外看）')}}}});
+    at('line',T.line,()=>{const m=0xb070e0;flash(new THREE.PlaneGeometry(2*H,10),m,0,-15,0,0.9,0.5);flash(new THREE.PlaneGeometry(2*H,10),m,0,15,0,0.9,0.5);
+      flash(new THREE.PlaneGeometry(2*H,10),m,-15,0,Math.PI/2,0.9,0.5);flash(new THREE.PlaneGeometry(2*H,10),m,15,0,Math.PI/2,0.9,0.5);
+      for(const r of ROLES){const a=actors[r];if(Math.max(Math.abs(a.x),Math.abs(a.z))>10)fail(r,'被四角分身的直線打到（要待在白線內）')}});
+    [0,1].forEach(w=>{
+      at('eye'+w,T.eye[w],()=>{for(const [r,d] of Object.entries(S.deb)){if(d.wave!==w)continue;const a=actors[r];
+        flash(coneGeo(CFG.EYE_LEN,CFG.EYE_HALF),0xa060ff,a.x,a.z,a.face);if(S.petrified[r]||S.dead[r])continue;
+        let own=false;for(const g of S.gs)if(g.state==='up'&&SN.inCone(a,g.x,g.z)){g.stone++;if(g.k===d.gi)own=true}
+        for(const o of ROLES){if(o===r||S.dead[o])continue;const b=actors[o];if(SN.inCone(a,b.x,b.z)){S.petrified[o]=true;fail(o,`被 ${r} 的石眼照到石化`);if(r===myRole)wipe(`你的石眼照到 ${o}，害他石化`)}}
+        if(!own&&r===myRole)fail(r,'石眼沒有照到自己顏色的蛇（要面向蛇）')}});
+      at('blood'+w,T.eye[w],()=>{for(const [r,d] of Object.entries(S.deb)){if(d.wave===w||S.dead[r])continue;const a=actors[r]; // 蛇毒：與石眼相反的那一組
+        flash(new THREE.CircleGeometry(BLOOD2_R,40),0x40d060,a.x,a.z,0,0.9,0.5);
+        for(const g of S.gs)if(g.state==='up'&&Math.hypot(g.x-a.x,g.z-a.z)<BLOOD2_R+0.6)wipe(`${r} 的蛇毒打到蛇（蛇後面還要用）`);
+        for(const o of ROLES){if(o===r||S.dead[o])continue;const b=actors[o];if(Math.hypot(b.x-a.x,b.z-a.z)<BLOOD2_R){fail(o,`吃到 ${r} 的蛇毒`);if(r===myRole)wipe(`你的蛇毒打到 ${o}`)}}}})});
+    at('spit',T.spit,()=>{const {axis,c}=S.lane;flash(new THREE.PlaneGeometry(2*H,2*LANE_HALF),0xb070e0,axis==='v'?c:0,axis==='v'?0:c,axis==='v'?Math.PI/2:0,0.9,0.5);
+      S.killed.forEach(g=>g.state='dead');
+      for(const r of ROLES){const a=actors[r];if(Math.abs((axis==='v'?a.x:a.z)-c)<LANE_HALF)fail(r,'被分身的石化直線打到（要先離開直排）')}});
+    at('crown',T.crown,()=>{for(const [h,d] of Object.entries(S.deb)){if(d.type!=='crown')continue;const a=actors[h];flash(new THREE.CircleGeometry(CROWN_R,48),0xb0a0ff,a.x,a.z,0,0.9,0.4);
+      for(const o of ROLES){if(o===h||S.dead[o])continue;const b=actors[o];if(Math.hypot(b.x-a.x,b.z-a.z)>CROWN_R)continue;
+        if(S.gs.some(g=>g.state==='up'&&segDist(a.x,a.z,b.x,b.z,g.x,g.z)<BLOCK_R))continue;
+        S.petrified[o]=true;fail(o,`被 ${h} 的石光照到石化（要躲到蛇後面）`);if(h===myRole)wipe(`你的石光照到 ${o}`)}}});
+    at('breath',T.breath,()=>{for(const [h,d] of Object.entries(S.deb)){if(d.type!=='breath')continue;const a=actors[h];flash(new THREE.CircleGeometry(BREATH_R,40),0x60e060,a.x,a.z,0,0.9,0.5);
+      for(const g of S.gs)if(g.state==='up'&&g.stone>=2&&Math.hypot(g.x-a.x,g.z-a.z)<BREATH_R+0.6)g.state='dead'}});
+    at('boom',T.breath+1,()=>{const alive=S.gs.filter(g=>g.state==='up');if(alive.length){flash(new THREE.CircleGeometry(H*1.5,48),0xff2020,0,0,0,1);wipe(`還有 ${alive.length} 隻蛇沒清掉（要石化兩次＋邪毒打到）→ 全滅`)}})},
+  cast(t){const T=this.T;
+    if(t<3)return['變異創身',t/3];
+    if(t>=T.curse[0]&&t<T.curse[1])return['戈爾貢的詛咒',(t-T.curse[0])/3];
+    if(t>=T.dive[0]&&t<T.dive[1])return['潛入陰影',(t-T.dive[0])/2];
+    if(t>=42&&t<45)return['創造幻影',(t-42)/3];
+    return['',0]},
+  update(dt){const t=S.t,T=this.T,sc=S.cw?-1:1;
+    S.gs.forEach((g,i)=>{const G=gorgons[i],gray=new THREE.Color(0x8a8a8a),base=new THREE.Color(WCOL[g.k]);
+      const moving=t>=T.emerge&&t<T.land,a0=g.deg+(S.cw?-135:90); // 順時針：從斜點轉 135° 到正點；逆時針：從斜點轉 90° 到斜點
+      let mp={x:g.x,z:g.z};
+      if(t<T.spin){const k=Math.max(0,(t-T.emerge)/(T.spin-T.emerge));mp=polar(a0,14.14*k)}
+      else if(t<T.land){const k=(t-T.spin)/(T.land-T.spin);mp=polar(a0+(S.cw?135:-90)*k,14.14+(SNAKE_R-14.14)*k)}
+      G.g.visible=t>=T.emerge;G.mound.visible=moving&&g.state!=='dead';
+      G.g.children[0].visible=G.g.children[1].visible=t>=T.land;G.eye.visible=moving;
+      if(g.state==='dead')G.g.position.y=Math.max(-3,G.g.position.y-dt*3);else G.g.position.y=t<T.land?0:-3+3*Math.min(1,t-T.land);
+      G.g.position.x=G.mound.position.x=mp.x;G.g.position.z=G.mound.position.z=mp.z;
+      G.mat.color.copy(g.state==='dead'?new THREE.Color(0x553333):g.stone>=2?gray:g.stone===1?base.lerp(gray,.5):base);
+      G.mound.children[0].material.color.set(WCOL[g.k]);G.mound.children[0].material.opacity=.7});
+    const cs=[[-21,-21],[21,-21],[-21,21],[21,21]];
+    cs.forEach((p,i)=>{const c=clones[i];c.visible=t>=T.dive[1]+9&&t<T.line+1.5;c.position.set(p[0],0,p[1]);c.rotation.y=Math.PI-angOf(-p[0],-p[1])});
+    {const c=clones[4],L=S.lane;c.visible=t>=T.clone&&t<T.spit+1.5;if(c.visible){const p=L.axis==='v'?{x:L.c,z:L.end*21}:{x:L.end*21,z:L.c};c.position.set(p.x,0,p.z);c.rotation.y=Math.PI-angOf(-p.x,-p.z)}}},
+  cleanup(){gorgons.forEach(g=>{g.g.visible=false;g.mound.visible=false;g.g.children[0].visible=g.g.children[1].visible=true});clones.forEach(c=>c.visible=false)},
+  icons(r,dp){const d=S.deb[r],T=this.T,items=[];
+    const add=(n,title,at)=>{if(S.t<at)items.push(`<span class="ic" title="${title}"><img src="icons/${n}.png" alt="${title}"></span> ${(at-S.t).toFixed(dp)}`)};
+    const o=[['eye','石眼',T.eye[d.wave]],['blood','蛇毒',T.eye[1-d.wave]]];if(d.type==='crown')o.push(['stonelight','石光',T.crown]);if(d.type==='breath')o.push(['venom','邪毒',T.breath]);
+    o.sort((x,y)=>x[2]-y[2]).forEach(x=>add(...x));
+    return items.join(' ')},
+  tags(r){if(S.t<this.T.debuff)return'';const s=this.icons(r,0);return s?`<span class="tag">${s}</span>`:''},
+  myBuffs(){if(S.t<this.T.debuff)return[];const s=this.icons(myRole,1);return s?[s]:[]},
+  summary(){const d=S.deb[myRole],g=S.gs[d.gi],nm=k=>S.inter?['1','2','3','4'][k]:['A','B','C','D'][k];
+    return [`你的負責：${WCN[g.k]}色蛇（${nm(g.k)}）・石眼 ${d.wave?29:23} 秒／蛇毒 ${d.wave?23:29} 秒${d.type?'・'+(d.type==='crown'?'石光':'邪毒'):''}`,
+      `本次：蛇${S.cw?'順':'逆'}時針轉到${S.inter?'斜點（1~4）':'正點（A~D）'}，分身清掉 ${S.killed.map(g=>nm(g.k)).join('、')}，留下 ${S.rem.map(g=>nm(g.k)).join('、')}`,
+      `你的小組：${S.group[myRole]?'東／南':'西／北'}邊的蛇`]}
+}}
+const SN2T=makeSN2(false),SN2F=makeSN2(true);
+const MECHS={snake1:SN,beast2:BE,snake2t:SN2T,snake2f:SN2F};
+
+// ===== 流程 =====
+function finish(){S.done=true;running=false;
+  const ok=!S.fails.length;$('rTitle').textContent=ok?'成功！':'失敗';$('rTitle').style.color=ok?'var(--ok)':'var(--bad)';
+  const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;');
+  $('rList').innerHTML=(ok?['漂亮，全部處理完成。']:S.fails).concat(M.summary()).map(s=>`<li>${esc(s)}</li>`).join('');
+  $('result').style.display='block'}
+function start(){
+  for(const k in keys)keys[k]=false; // 清掉卡住的按鍵（下拉選單開著時放開的按鍵收不到 keyup）
+  $('side').classList.add('min');$('smin').textContent='+';
+  if(M)M.cleanup();
+  M=MECHS[$('mech').value];myRole=$('role').value;
+  S={t:0,fails:[],dead:{},petrified:{},fired:{},sprintT:0,sprintCD:0,armsT:0,armsCD:0,done:false,...M.setup()};
+  if(AUTO){window.S=S;window.A=actors}
+  ROLES.forEach(r=>{actors[r].mat.color.set(rc(r));actors[r].kb=null});
+  M.init();humanForm.visible=true;snakeForm.visible=beastForm.visible=false;bossS.face=0;running=true;$('result').style.display='none';$('note').textContent=M.note;cam.yaw=0;
+}
+
+// ===== 輸入 =====
+const keys={};
+// 快捷鍵設定（存在這台瀏覽器）
+// 快捷鍵：單鍵，或 Ctrl／Alt／Shift 加一個鍵；兩個修飾鍵的組合可用 Ctrl+Alt、Alt+Shift、Ctrl+Shift（三個同按不行）
+let binds={sprint:{code:'Digit1',ctrl:false,alt:false,shift:false,label:'1'},arms:{code:'Digit2',ctrl:false,alt:false,shift:false,label:'2'}},waiting=null;
+try{const v=JSON.parse(localStorage.getItem('p8s-binds'));if(v&&v.sprint&&v.sprint.code&&v.arms&&v.arms.code)for(const k of['sprint','arms'])binds[k]={ctrl:false,alt:false,shift:false,...v[k]}}catch(e){}
+const MODS=['ControlLeft','ControlRight','AltLeft','AltRight','ShiftLeft','ShiftRight','MetaLeft','MetaRight','OSLeft','OSRight'];
+const PLAIN_RESERVED=['KeyW','KeyA','KeyS','KeyD','KeyR']; // 單按時用於移動和重新開始
+const BROWSER_CTRL=['KeyW','KeyT','KeyN','Tab','PageUp','PageDown']; // Ctrl+這些會被瀏覽器搶走
+function baseLabel(e){const c=e.code,m={Space:'Space',Tab:'Tab',CapsLock:'Caps',Enter:'Enter',Backspace:'BS',Backquote:'`',Minus:'-',Equal:'=',BracketLeft:'[',BracketRight:']',Semicolon:';',Quote:"'",Comma:',',Period:'.',Slash:'/',Backslash:'\\',ArrowUp:'↑',ArrowDown:'↓',ArrowLeft:'←',ArrowRight:'→',Insert:'Ins',Delete:'Del',Home:'Home',End:'End',PageUp:'PgUp',PageDown:'PgDn'};
+  if(c.startsWith('Digit'))return c.slice(5);if(c.startsWith('Key'))return c.slice(3);if(c.startsWith('Numpad'))return 'Num'+c.slice(6);if(/^F\d+$/.test(c))return c;return m[c]||(e.key&&e.key.length<=3?e.key.toUpperCase():c)}
+const comboOf=e=>({code:e.code,ctrl:e.ctrlKey,alt:e.altKey,shift:e.shiftKey,label:(e.ctrlKey?'Ctrl+':'')+(e.altKey?'Alt+':'')+(e.shiftKey?'Shift+':'')+baseLabel(e)});
+const sameCombo=(a,b)=>a.code===b.code&&!!a.ctrl===!!b.ctrl&&!!a.alt===!!b.alt&&!!a.shift===!!b.shift;
+const hit=(e,b)=>e.code===b.code&&e.ctrlKey===!!b.ctrl&&e.altKey===!!b.alt&&e.shiftKey===!!b.shift;
+function renderBinds(){for(const k of['sprint','arms']){$('kb'+k).textContent=waiting===k?'請按鍵…':binds[k].label;$('kb'+k).classList.toggle('wait',waiting===k);$('lb'+k).textContent=binds[k].label}}
+const HELP='點按鈕後按下按鍵，可搭配 Ctrl／Alt／Shift（最多兩個），Esc 取消';
+$('kbhelp').textContent=HELP;
+for(const k of['sprint','arms'])$('kb'+k).onclick=e=>{e.currentTarget.blur();waiting=waiting===k?null:k;$('kbhelp').textContent=HELP;renderBinds()};
+renderBinds();
+addEventListener('keydown',e=>{
+  if(waiting){e.preventDefault();
+    if(e.code==='Escape'){waiting=null;$('kbhelp').textContent=HELP;renderBinds();return}
+    if(MODS.includes(e.code)||e.metaKey)return; // 只按修飾鍵時繼續等主鍵
+    const c=comboOf(e),nMod=(c.ctrl?1:0)+(c.alt?1:0)+(c.shift?1:0);
+    if(nMod===3){$('kbhelp').textContent='Ctrl+Alt+Shift 三個同時按不支援，請最多搭配兩個修飾鍵';return}
+    if(!nMod&&PLAIN_RESERVED.includes(e.code)){$('kbhelp').textContent='單按 W、A、S、D、R 已用於移動和重新開始；可以加上 Ctrl／Alt／Shift，或換一個鍵';return}
+    if(c.ctrl&&!c.alt&&BROWSER_CTRL.includes(e.code)){$('kbhelp').textContent=`${c.label} 會被瀏覽器攔截（關分頁、開新視窗等），請換一個組合`;return}
+    const other=waiting==='sprint'?'arms':'sprint';if(sameCombo(binds[other],c))binds[other]=binds[waiting]; // 撞鍵就互換
+    binds[waiting]=c;waiting=null;try{localStorage.setItem('p8s-binds',JSON.stringify(binds))}catch(err){}
+    $('kbhelp').textContent='已儲存';renderBinds();return}
+  if(e.target.tagName==='SELECT')return;
+  if(e.ctrlKey&&!e.altKey&&(e.code==='ArrowUp'||e.code==='ArrowDown')){e.preventDefault();cam.tilt=Math.min(0.26,Math.max(-0.26,cam.tilt+(e.code==='ArrowUp'?0.02:-0.02)));return}
+  const isSprint=hit(e,binds.sprint),isArms=hit(e,binds.arms);
+  if(isSprint||isArms||['KeyW','KeyA','KeyS','KeyD','KeyR','Space','AltLeft','AltRight'].includes(e.code))e.preventDefault();
+  keys[e.code]=true;
+  if(e.code==='KeyR'&&!e.ctrlKey&&!e.altKey&&!e.shiftKey&&!isSprint&&!isArms)start();
+  if(!S||!running)return;
+  if(isSprint&&S.sprintCD<=0){S.sprintT=CFG.SPRINT_DUR;S.sprintCD=CFG.SPRINT_CD}
+  if(isArms&&S.armsCD<=0){S.armsT=CFG.ARMS_DUR;S.armsCD=CFG.ARMS_CD}});
+addEventListener('keyup',e=>keys[e.code]=false);
+addEventListener('blur',()=>{for(const k in keys)keys[k]=false});
+addEventListener('focusin',e=>{if(e.target.tagName==='SELECT'||e.target.tagName==='BUTTON')for(const k in keys)keys[k]=false});
+const cam={yaw:0,pitch:0.85,dist:25,tilt:0}; // tilt：Ctrl+↑/↓ 攝影機位置不動、視線上下旋轉（約 ±15°）
+let drag=null;
+canvas.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY};canvas.setPointerCapture(e.pointerId)});
+canvas.addEventListener('pointermove',e=>{if(!drag)return;cam.yaw-=(e.clientX-drag.x)*0.006;cam.pitch=Math.min(1.45,Math.max(0.12,cam.pitch+(e.clientY-drag.y)*0.005));drag={x:e.clientX,y:e.clientY}});
+canvas.addEventListener('pointerup',()=>drag=null);
+canvas.addEventListener('contextmenu',e=>e.preventDefault());
+canvas.addEventListener('wheel',e=>{e.preventDefault();cam.dist=Math.min(25,Math.max(6,cam.dist+e.deltaY*0.02))},{passive:false});
+
+// ===== UI =====
+$('role').innerHTML=ROLES.map(r=>`<option${r==='D3'?' selected':''}>${r}</option>`).join('');
+$('go').onclick=e=>{e.currentTarget.blur();$('side').classList.add('min');$('smin').textContent='+';start()};$('again').onclick=e=>{e.currentTarget.blur();start()};
+$('role').onchange=e=>{e.target.blur();if(!running)myRole=e.target.value}; // 準備畫面換職責立刻切換視角
+$('smin').onclick=e=>{const m=$('side').classList.toggle('min');e.currentTarget.textContent=m?'+':'–';e.currentTarget.blur()};
+{const P=$('party');let d=null;
+ $('phead').addEventListener('pointerdown',e=>{const r=P.getBoundingClientRect();d={dx:e.clientX-r.left,dy:e.clientY-r.top};e.currentTarget.setPointerCapture(e.pointerId)});
+ $('phead').addEventListener('pointermove',e=>{if(!d)return;P.style.left=Math.max(0,Math.min(innerWidth-60,e.clientX-d.dx))+'px';P.style.top=Math.max(0,Math.min(innerHeight-40,e.clientY-d.dy))+'px'});
+ $('phead').addEventListener('pointerup',()=>d=null)}
+$('speed').onchange=e=>timeScale=+e.target.value;
+$('mech').onchange=()=>{$('note').textContent=MECHS[$('mech').value].note};
+$('note').textContent=SN.note;
+function renderUI(){
+  if(!S||!M)return;
+  const [nm,pr]=M.cast(S.t);$('castName').textContent=nm;$('castBar').style.width=Math.min(100,Math.max(0,pr)*100)+'%';$('clock').textContent=S.t.toFixed(1)+' 秒';
+  $('plist').innerHTML=ROLES.map(r=>`<div class="r${r===myRole?' me':''}${S.dead[r]?' dead':''}"><span>${r}${S.petrified[r]?'（石化）':''}</span>${M.tags(r)}</div>`).join('');
+  const sk=(id,cd,max)=>{const e=$(id);e.querySelector('.cd').style.height=(cd>0?cd/max*100:0)+'%';e.querySelector('.cdt').textContent=cd>0?Math.ceil(cd):''};
+  sk('sk1',S.sprintCD,CFG.SPRINT_CD);sk('sk2',S.armsCD,CFG.ARMS_CD);
+  const b=[];if(S.sprintT>0)b.push(`疾跑 ${S.sprintT.toFixed(0)}`);if(S.armsT>0)b.push(`防擊退 ${S.armsT.toFixed(0)}`);
+  $('buffs').innerHTML=b.concat(M.myBuffs()).map(x=>`<span class="bf">${x}</span>`).join('');
+}
+
+// ===== 主迴圈 =====
+let last=performance.now(),uiT=0;
+function moveActor(a,vx,vz,dt,moving){a.x+=vx*dt;a.z+=vz*dt;if(moving){a.face=angOf(vx,vz);a.walk+=dt*10}else a.walk*=0.8}
+function tick(now){
+  const rdt=Math.min(0.05,(now-last)/1000);last=now;const dt=rdt*timeScale;
+  if(S&&running){
+    S.t+=dt;
+    S.sprintT=Math.max(0,S.sprintT-dt);S.sprintCD=Math.max(0,S.sprintCD-dt);S.armsT=Math.max(0,S.armsT-dt);S.armsCD=Math.max(0,S.armsCD-dt);
+    for(const r of ROLES){const a=actors[r];
+      if(a.kb){a.x+=a.kb.vx*dt;a.z+=a.kb.vz*dt;if((a.kb.t-=dt)<=1e-6)a.kb=null;continue}
+      if(S.dead[r]||S.petrified[r]){a.walk=0;continue}
+      if(r===myRole&&!AUTO){
+        const f=(keys.KeyW?1:0)-(keys.KeyS?1:0),s=(keys.KeyD?1:0)-(keys.KeyA?1:0);
+        const fx=-Math.sin(cam.yaw),fz=-Math.cos(cam.yaw),rx=-fz,rz=fx;
+        const vx=fx*f+rx*s,vz=fz*f+rz*s,l=Math.hypot(vx,vz),sp=CFG.SPEED*(S.sprintT>0?CFG.SPRINT:1);
+        if(l>0)moveActor(a,vx/l*sp,vz/l*sp,dt,true);else moveActor(a,0,0,dt,false);
+      }else{
+        const p=M.plan(r,Math.max(0,S.t-(M.botDelay||0))),dx=p.pos.x-a.x,dz=p.pos.z-a.z,l=Math.hypot(dx,dz);
+        if(l>0.15){const sp=Math.min(CFG.SPEED*(M.botDelay&&l>8?CFG.SPRINT:1),l/dt);moveActor(a,dx/l*sp,dz/l*sp,dt,true)}else moveActor(a,0,0,dt,false);
+        if(p.face!==null&&(l<=0.6||p.force))a.face=p.face}
+    }
+    for(const r of ROLES){const a=actors[r];if(Math.abs(a.x)>H-0.3||Math.abs(a.z)>H-0.3){a.x=Math.max(-H+0.3,Math.min(H-0.3,a.x));a.z=Math.max(-H+0.3,Math.min(H-0.3,a.z));a.kb=null;fail(r,'碰到場邊火焰')}}
+    M.update(dt);M.events();
+    {const hm=S.t<MORPH;humanForm.visible=hm;snakeForm.visible=!hm&&M.form==='snake';beastForm.visible=!hm&&M.form==='beast'}
+    if(S.t>=M.T.end)finish();
+  }
+  boss.position.set(bossS.x,0,bossS.z);boss.rotation.y=Math.PI-bossS.face;
+  for(const r of ROLES){const a=actors[r];a.g.position.set(a.x,0,a.z);a.g.rotation.y=Math.PI-a.face;
+    const sw=Math.sin(a.walk)*0.6;a.legL.rotation.x=sw;a.legR.rotation.x=-sw;a.armL.rotation.x=-sw*0.8;a.armR.rotation.x=sw*0.8;
+    if(S&&S.petrified[r])a.mat.color.set(0x9a9a9a)}
+  const me=actors[myRole];myRing.position.x=me.x;myRing.position.z=me.z;
+  if(S&&running&&M){const p=M.plan(myRole,S.t);hintMk.visible=$('hint').checked&&!S.dead[myRole];hintMk.position.x=p.pos.x;hintMk.position.z=p.pos.z}else hintMk.visible=false;
+  for(let i=flashes.length-1;i>=0;i--){const f=flashes[i];f.life-=rdt;f.g.children[0].material.opacity=f.op*f.life/f.max;if(f.life<=0){scene.remove(f.g);flashes.splice(i,1)}}
+  if(toastT>0&&(toastT-=rdt)<=0)$('toast').style.display='none';
+  const hz=cam.dist*Math.cos(cam.pitch);
+  camera.position.set(me.x+Math.sin(cam.yaw)*hz,cam.dist*Math.sin(cam.pitch)+1,me.z+Math.cos(cam.yaw)*hz);
+  camera.lookAt(me.x,1.2,me.z);camera.rotateX(cam.tilt); // 攝影機位置不動，只上下旋轉視線
+  if((uiT+=rdt)>0.1){uiT=0;renderUI()}
+  renderer.render(scene,camera);requestAnimationFrame(tick);
+}
+// 初始畫面
+ROLES.forEach(r=>{const a=actors[r],p=polar(PRIO.indexOf(r)*45,4);a.x=p.x;a.z=p.z;a.face=angOf(-p.x,-p.z)});
+snakeForm.visible=false;
+requestAnimationFrame(tick);
+}
+</script>
+</body>
+</html>
