@@ -4,7 +4,7 @@
 ---
 
 本頁連結: https://tsukiyo10884.github.io  
-![https://tsukiyo10884.github.io](/QR.webp)  
+![https://tsukiyo10884.github.io](QR.webp)  
 
 ---
 
@@ -36,6 +36,12 @@ javascript:(function(){
 - 刪除曲來源：[maimai中文維基](https://maimai.fandom.com/zh/wiki/%E5%88%AA%E9%99%A4%E6%9B%B2%E4%B8%80%E8%A6%BD)  
 - rating 計算方法來源：[sgimera](https://sgimera.github.io/mai_RatingAnalyzer/maidx_calc.html)
 - 部分功能靈感來源：[Ming-yuen Jien](https://github.com/myjian/)
+
+---
+
+### [FF14 副本模擬器]
+
+- [P8S門神](https://tsukiyo10884.github.io/ffxiv/simulator/P8S/index.html)
 
 ---
 
