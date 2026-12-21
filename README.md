@@ -46,6 +46,16 @@ javascript:(function(){
 ### [FF14 私人幻化衣櫃](https://tsukiyo10884.github.io/ffxiv/glam/index.html)
 只給自己看的幻化紀錄本，上傳後預設不公開。
 
+#### 目前可用功能
+- 記錄每套幻化各部位的裝備與染劑，可附截圖
+- 用中、日、英文搜尋裝備與染劑，也能貼上文字或 Eorzea Collection 列表快速填入
+- 適用職業可多選，自動註記最低等級與待7.4幻化解禁
+- 另有「預計想穿」分類、最愛與標籤
+
+#### ※補充
+- 資料存在自己的瀏覽器，換裝置請用匯出備份與匯入備份
+- 裝備資料來源：[thewakingsands/ffxiv-datamining-tc](https://github.com/thewakingsands/ffxiv-datamining-tc)、[InfSein/ffxiv-datamining-mixed](https://github.com/InfSein/ffxiv-datamining-mixed)
+
 ---
 
 ### [x to twitter](https://tsukiyo10884.github.io/it-is-twitter/index.html)
