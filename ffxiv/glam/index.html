@@ -263,7 +263,7 @@ function slotIcons(){SLOTS.forEach(([k])=>{const I=$("s_"+k),it=I.dataset.iid&&B
 /* ---------- jobs ---------- */
 let JOBLIST=[];
 const GROUPS=[
- ["全職業","全部 全職業 全职业 all 戰鬥 生產 採集",null],
+ ["全職業","全部 全職業 全职业 不限 不限職業 all",null],
  ["戰鬥職業","戰鬥 战斗 戦闘 combat battle dow dom",["PLD","WAR","DRK","GNB","WHM","SCH","AST","SGE","MNK","DRG","NIN","SAM","RPR","VPR","BRD","MCH","DNC","BLM","SMN","RDM","PCT","BLU"]],
  ["坦克","坦克 tank タンク 防護 t",["PLD","WAR","DRK","GNB"]],
  ["補師","補師 治療 治疗 奶 healer ヒーラー h",["WHM","SCH","AST","SGE"]],
@@ -277,7 +277,7 @@ function buildJobs(jl){
   const byAb=new Map(),tcOf=a=>byAb.get(a).tc;
   const jobs=jl.map(([ab,tc,chs,ja,en])=>{const o={ab,tc,chs:chs||tc,ja,en,members:[tc],sub:[en,ab,ja].filter(Boolean).join(" · "),k:[tc,chs||tc,ja,en,ab].map(norm)};byAb.set(ab,o);return o});
   const all=jobs.filter(o=>GROUPS.slice(1).some(g=>g[2]&&g[2].includes(o.ab))).map(o=>o.ab);
-  const gs=GROUPS.map(([tc,al,mem])=>{const m=(mem||all).map(a=>tcOf(a));return{tc,members:m,sub:"一次加入："+m.join("、"),k:[tc,...al.split(" ")].map(norm),grp:1}});
+  const gs=GROUPS.map(([tc,al,mem])=>{const m=(mem||all).map(a=>tcOf(a));return{tc,members:m,clear:!mem,sub:mem?"一次加入："+m.join("、"):"清空職業列表，表示不限職業",k:[tc,...al.split(" ")].map(norm),grp:1}});
   JOBLIST=[...gs,...jobs];
   JOBKEY=new Map();for(const o of jobs)for(const k of o.k)JOBKEY.set(k,o.ab);
 }
@@ -344,7 +344,7 @@ async function acShow(inp){
 }
 function acPick(i){
   const r=acRes[i];if(!r||!acInput)return;const [o]=r,inp=acInput;
-  if(inp.dataset.ac==="job"){addJobs(o.members);inp.value="";acClose();return}
+  if(inp.dataset.ac==="job"){if(o.clear){jobs=[];drawJobs()}else addJobs(o.members);inp.value="";acClose();return}
   inp.value=o.tc;
   if(inp.dataset.ac==="item"){inp.dataset.iid=o.id;inp.dataset.iname=o.tc;markDye(inp,o.dye);slotIcons()}
   acClose();inp.dispatchEvent(new Event("input",{bubbles:true}));acClose();
