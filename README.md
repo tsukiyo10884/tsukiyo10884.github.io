@@ -43,8 +43,8 @@ javascript:(function(){
 
 - [P8S門神](https://tsukiyo10884.github.io/ffxiv/simulator/P8S/index.html)
 
-### [FF14 私人幻化衣櫥](https://tsukiyo10884.github.io/ffxiv/glam/index.html)
-資料只存在使用者自己的瀏覽器（IndexedDB），可匯出／匯入備份
+### [FF14 私人幻化衣櫃](https://tsukiyo10884.github.io/ffxiv/glam/index.html)
+只給自己看的幻化紀錄本，上傳後預設不公開。
 
 ---
 

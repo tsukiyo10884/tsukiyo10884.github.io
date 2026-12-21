@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>我的幻化衣櫥</title>
+<title>我的幻化衣櫃</title>
 <meta name="description" content="私人的 FF14 幻化紀錄本，資料只存在自己的瀏覽器中。">
 <meta name="robots" content="noindex">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -47,7 +47,7 @@ header p{margin:8px 0 0;color:var(--mute);max-width:60ch;font-size:15px}
 #status{font-size:13px;color:var(--mute);padding:8px 20px 0;max-width:1240px;margin:0 auto}
 </style>
 <header><div class="wrap">
-  <div><a class="back" href="../../index.html">← 回首頁</a><h1>我的幻化衣櫥</h1><p>只有你看得到的幻化紀錄本，不限格數。記下每個部位的裝備與染劑，想穿時再到投影台搭回來。</p></div>
+  <div><a class="back" href="../../index.html">← 回首頁</a><h1>我的幻化衣櫃</h1><p>只有你看得到的幻化紀錄本，不限格數。記下每個部位的裝備與染劑，想穿時再到投影台搭回來。</p></div>
   <div id="count">0<small>套幻化</small></div>
 </div></header>
 <div class="bar"><div class="wrap">
@@ -369,7 +369,7 @@ function render(){
   $("grid").innerHTML=list.length?list.map(o=>{
     const u=imgUrl(o),filled=SLOTS.filter(([k])=>((o.slots||{})[k]||{}).item).length;
     return `<button class="card" data-id="${esc(o.id)}"><div class="ph">${u?`<img src="${esc(u)}" alt="" loading="lazy">`:SIL}${o.wish?'<span class="wishb">預計想穿</span>':""}${o.fav?'<span class="fav" aria-label="最愛">★</span>':""}</div><div class="bd"><h3>${esc(o.name||"未命名")}</h3><div class="meta">${esc(o.job||"不限職業")} · ${filled} 個部位${o.plate?` · 投影台 ${esc(o.plate)}`:""}</div>${tagsOf(o).length?`<div class="tags">${tagsOf(o).map(t=>`<span class="tg">${esc(t)}</span>`).join("")}</div>`:""}</div></button>`}).join("")
-    :`<div class="empty">${items.length?"<h2>找不到符合的幻化</h2>換個關鍵字或標籤試試。":"<h2>衣櫥還是空的</h2>按「＋ 新增幻化」記下你的第一套裝扮。"}</div>`;
+    :`<div class="empty">${items.length?"<h2>找不到符合的幻化</h2>換個關鍵字或標籤試試。":"<h2>衣櫃還是空的</h2>按「＋ 新增幻化」記下你的第一套裝扮。"}</div>`;
 }
 
 /* ---------- storage: IndexedDB（outfits 存套裝、images 存截圖 Blob） ---------- */
