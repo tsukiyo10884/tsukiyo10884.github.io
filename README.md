@@ -55,6 +55,7 @@ javascript:(function(){
 #### ※補充
 - 資料存在自己的瀏覽器，換裝置請用匯出備份與匯入備份
 - 裝備資料來源：[thewakingsands/ffxiv-datamining-tc](https://github.com/thewakingsands/ffxiv-datamining-tc)、[InfSein/ffxiv-datamining-mixed](https://github.com/InfSein/ffxiv-datamining-mixed)
+- 繁中服染劑取得方式來源：[繁中版染料取得方式整理表](https://docs.google.com/spreadsheets/d/1LRdWgEo362j52PCA2T8JdjSsF_tDpdWvtSe7C1YXJtk/edit?gid=0#gid=0)
 
 ---
 
