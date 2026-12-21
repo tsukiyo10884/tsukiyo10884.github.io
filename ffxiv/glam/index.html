@@ -40,6 +40,7 @@ header p{margin:8px 0 0;color:var(--mute);max-width:60ch;font-size:15px}
 .bar .wrap{display:flex;flex-wrap:wrap;gap:10px;padding-block:12px;align-items:center}
 #q{flex:1 1 220px;min-height:44px;border:1px solid var(--line);border-radius:3px;padding:0 14px;background:var(--inset)}
 #q:focus{border-color:var(--glow)}
+#catrow{display:flex;gap:8px;overflow-x:auto;padding:0 20px 10px;max-width:1240px;margin:0 auto}
 #tagrow{display:flex;gap:8px;overflow-x:auto;padding:0 20px 12px;max-width:1240px;margin:0 auto}
 .chip{flex:none;min-height:36px;border-radius:3px;padding:0 14px;font-size:14px}
 .chip[aria-pressed=true]{background:linear-gradient(#3b5a6b,#27404d);border-color:var(--glow);color:#e6f6ff}
@@ -56,6 +57,7 @@ header p{margin:8px 0 0;color:var(--mute);max-width:60ch;font-size:15px}
   <button id="bexp" class="chip">匯出備份</button><button id="bimp" class="chip">匯入備份</button><button id="bcloud" class="chip">☁ 登入同步</button>
   <input id="f_imp" type="file" accept="application/json,.json" hidden>
 </div>
+<div id="catrow"></div>
 <div id="tagrow"></div></div>
 <div id="status">載入中…</div>
 
@@ -67,6 +69,7 @@ main{padding-block:20px 60px}
 .card .ph{aspect-ratio:3/4;background:var(--inset);display:grid;place-items:center;color:#3a3d4a;overflow:hidden;position:relative;margin:8px 8px 0;border:1px solid #2c2f3a}
 .card .ph img{width:100%;height:100%;object-fit:cover;display:block}
 .card .ph svg{width:46%}
+.card .wishb{position:absolute;top:8px;left:8px;background:#14161ccc;border:1px solid var(--gold);color:var(--gold);font-size:12px;padding:0 8px;border-radius:2px}
 .card .fav{position:absolute;top:6px;right:8px;color:#ffd84a;font-size:22px;text-shadow:0 1px 3px #000}
 .card .bd{padding:12px 14px 16px}
 .card h3{font-size:18px;color:#f4ecd2}
@@ -166,7 +169,7 @@ footer{border-top:1px solid var(--line);color:var(--mute);font-size:13px;padding
     </div>
     <div class="df">
       <div><button type="button" id="edel" class="danger" hidden>刪除</button></div>
-      <div><label style="display:flex;align-items:center;gap:6px;min-height:44px"><input type="checkbox" id="f_fav" style="width:20px;height:20px">加入最愛</label><button type="submit" class="pri" id="esave">儲存</button></div>
+      <div><label style="display:flex;align-items:center;gap:6px;min-height:44px"><input type="checkbox" id="f_wish" style="width:20px;height:20px">還沒搭過（預計想穿）</label><label style="display:flex;align-items:center;gap:6px;min-height:44px"><input type="checkbox" id="f_fav" style="width:20px;height:20px">加入最愛</label><button type="submit" class="pri" id="esave">儲存</button></div>
     </div>
   </form>
 </dialog>
@@ -174,7 +177,7 @@ footer{border-top:1px solid var(--line);color:var(--mute);font-size:13px;padding
 <dialog id="view" aria-labelledby="vt">
   <div class="dh"><h2 id="vt"></h2><button type="button" id="vclose">關閉</button></div>
   <div class="db" id="vb"></div>
-  <div class="df"><div><button type="button" id="vdel" class="danger">刪除</button><button type="button" id="vcopy">複製成文字</button></div><div><button type="button" id="vedit" class="pri">編輯</button></div></div>
+  <div class="df"><div><button type="button" id="vdel" class="danger">刪除</button><button type="button" id="vdone" hidden>✓ 已經搭好了</button><button type="button" id="vcopy">複製成文字</button></div><div><button type="button" id="vedit" class="pri">編輯</button></div></div>
 </dialog>
 
 <dialog id="confirm" aria-labelledby="ct" style="width:min(420px,100vw - 24px)">
@@ -195,7 +198,7 @@ footer{border-top:1px solid var(--line);color:var(--mute);font-size:13px;padding
 <dialog id="paste" aria-labelledby="pt" style="width:min(600px,100vw - 24px)">
   <div class="dh"><h2 id="pt">貼上文字快速填入</h2><button type="button" id="pclose">關閉</button></div>
   <div class="db">
-    <label class="f">一行一件裝備，染劑寫在括號裡，用 / 分隔（可省略）
+    <label class="f">一行一件裝備，染劑寫在括號裡，用 / 分隔（可省略）。也可以直接貼上 Eorzea Collection 的裝備列表
       <textarea id="ptext" rows="7" placeholder="阿拉米格長外衣(天空藍)&#10;甲片(天空藍/素雪白)&#10;休閒五分褲(素雪白)&#10;薩維奈涼鞋"></textarea></label>
     <div id="pres" aria-live="polite" style="font-size:14px"></div>
   </div>
@@ -210,7 +213,7 @@ const SLOTS=[["main","主手"],["off","副手"],["head","頭部"],["body","身�
 const $=i=>document.getElementById(i);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const COL="outfits";
-let db=null,assets=null,items=[],filterTag="",onlyFav=false,editing=null,viewing=null,pendingImg=null,clearImg=false,mode="loading";
+let db=null,assets=null,items=[],filterTag="",cat="all",onlyFav=false,editing=null,viewing=null,pendingImg=null,clearImg=false,mode="loading";
 
 const SLOTIDX={main:0,off:1,head:2,body:3,hands:4,legs:5,feet:6,ears:7,neck:8,wrist:9,ringR:10,ringL:10};
 const AC='role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="ac" autocomplete="off"';
@@ -337,15 +340,17 @@ const SIL='<svg viewBox="0 0 64 96" fill="currentColor" aria-hidden="true"><circ
 
 function render(){
   const q=$("q").value.trim().toLowerCase();
-  const list=items.filter(o=>(!onlyFav||o.fav)&&(!filterTag||tagsOf(o).includes(filterTag))&&(!q||hay(o).includes(q)))
+  const list=items.filter(o=>(cat==="all"||(cat==="wish")===!!o.wish)&&(!onlyFav||o.fav)&&(!filterTag||tagsOf(o).includes(filterTag))&&(!q||hay(o).includes(q)))
     .sort((a,b)=>(b.fav?1:0)-(a.fav?1:0)||(b.updated||0)-(a.updated||0));
   $("count").innerHTML=`${items.length}<small>套幻化</small>`;
+  const nw=items.filter(o=>o.wish).length;
+  $("catrow").innerHTML=[["all","全部",items.length],["done","已搭配",items.length-nw],["wish","預計想穿",nw]].map(([k,n,c])=>`<button class="chip" data-cat="${k}" aria-pressed="${cat===k}">${n} ${c}</button>`).join("");
   const tags=[...new Set(items.flatMap(tagsOf))].sort();
   if(filterTag&&!tags.includes(filterTag))filterTag="";
   $("tagrow").innerHTML=tags.length?[`<button class="chip" data-tag="" aria-pressed="${!filterTag}">全部</button>`,...tags.map(t=>`<button class="chip" data-tag="${esc(t)}" aria-pressed="${filterTag===t}">${esc(t)}</button>`)].join(""):"";
   $("grid").innerHTML=list.length?list.map(o=>{
     const u=imgUrl(o),filled=SLOTS.filter(([k])=>((o.slots||{})[k]||{}).item).length;
-    return `<button class="card" data-id="${esc(o.id)}"><div class="ph">${u?`<img src="${esc(u)}" alt="" loading="lazy">`:SIL}${o.fav?'<span class="fav" aria-label="最愛">★</span>':""}</div><div class="bd"><h3>${esc(o.name||"未命名")}</h3><div class="meta">${esc(o.job||"不限職業")} · ${filled} 個部位${o.plate?` · 投影台 ${esc(o.plate)}`:""}</div>${tagsOf(o).length?`<div class="tags">${tagsOf(o).map(t=>`<span class="tg">${esc(t)}</span>`).join("")}</div>`:""}</div></button>`}).join("")
+    return `<button class="card" data-id="${esc(o.id)}"><div class="ph">${u?`<img src="${esc(u)}" alt="" loading="lazy">`:SIL}${o.wish?'<span class="wishb">預計想穿</span>':""}${o.fav?'<span class="fav" aria-label="最愛">★</span>':""}</div><div class="bd"><h3>${esc(o.name||"未命名")}</h3><div class="meta">${esc(o.job||"不限職業")} · ${filled} 個部位${o.plate?` · 投影台 ${esc(o.plate)}`:""}</div>${tagsOf(o).length?`<div class="tags">${tagsOf(o).map(t=>`<span class="tg">${esc(t)}</span>`).join("")}</div>`:""}</div></button>`}).join("")
     :`<div class="empty">${items.length?"<h2>找不到符合的幻化</h2>換個關鍵字或標籤試試。":"<h2>衣櫥還是空的</h2>按「＋ 新增幻化」記下你的第一套裝扮。"}</div>`;
 }
 
@@ -464,14 +469,14 @@ function fill(o){
   editing=o;pendingImg=null;clearImg=false;
   $("et").textContent=o.id?"編輯幻化":"新增幻化";
   $("f_name").value=o.name||"";jobs=splitJobs(o.job);drawJobs();$("f_jobin").value="";$("f_tags").value=tagsOf(o).join(" ");$("f_plate").value=o.plate||"";
-  $("f_notes").value=o.notes||"";$("f_fav").checked=!!o.fav;$("f_img").value="";
+  $("f_notes").value=o.notes||"";$("f_fav").checked=!!o.fav;$("f_wish").checked=!!o.wish;$("f_img").value="";
   SLOTS.forEach(([k])=>{const s=(o.slots||{})[k]||{};const I=$("s_"+k);I.value=s.item||"";if(s.id){I.dataset.iid=s.id;I.dataset.iname=s.item||""}else{delete I.dataset.iid;delete I.dataset.iname}markDye(I,s.dye??null);$("s_"+k+"_1").value=s.d1||"";$("s_"+k+"_2").value=s.d2||""});
   $("edel").hidden=!o.id;showPv(imgUrl(o));slotIcons();loadData();
 }
 function showPv(u){$("pv").innerHTML=u?`<img src="${esc(u)}" alt="截圖預覽">`:"尚無截圖";$("rmimg").hidden=!u}
 function readForm(){
   const slots={};SLOTS.forEach(([k])=>{const item=$("s_"+k).value.trim(),d1=$("s_"+k+"_1").value.trim(),d2=$("s_"+k+"_2").value.trim();const I=$("s_"+k),id=I.dataset.iid&&I.dataset.iname===item?+I.dataset.iid:0,it=id&&BYID.get(id);if(item||d1||d2){slots[k]={item,d1,d2};if(id){slots[k].id=id;if(it)slots[k].dye=it.dye}}});
-  return{name:$("f_name").value.trim(),job:[...new Set([...jobs,...splitJobs($("f_jobin").value)])].join("、"),tags:[...new Set($("f_tags").value.split(/[,，、\s]+/).map(s=>s.trim()).filter(Boolean))],plate:$("f_plate").value.trim(),notes:$("f_notes").value,fav:$("f_fav").checked,slots};
+  return{name:$("f_name").value.trim(),job:[...new Set([...jobs,...splitJobs($("f_jobin").value)])].join("、"),tags:[...new Set($("f_tags").value.split(/[,，、\s]+/).map(s=>s.trim()).filter(Boolean))],plate:$("f_plate").value.trim(),notes:$("f_notes").value,fav:$("f_fav").checked,wish:$("f_wish").checked,slots};
 }
 /* ---------- paste import ---------- */
 const LBL={"主手":0,"副手":1,"頭部":2,"頭":2,"身體":3,"身":3,"手部":4,"手":4,"腿部":5,"腿":5,"腳部":6,"腳":6,"耳飾":7,"項鍊":8,"手鐲":9,"右指環":10,"左指環":10,"指環":10,"戒指":10};
@@ -486,6 +491,31 @@ function similar(list,q,hint,limit){
     if(v>=Math.min(max*.4,2))sc.push([v,o])}
   return sc.sort((x,y)=>y[0]-x[0]||x[1].tc.length-y[1].tc.length).slice(0,limit).map(x=>x[1]);
 }
+/* Eorzea Collection 的裝備列表：先轉成「部位：名稱(染劑/染劑)」再交給 parsePaste */
+const ECH=[[/^head$/i,"頭部"],[/^body$/i,"身體"],[/^hands?$/i,"手部"],[/^legs$/i,"腿部"],[/^feet$/i,"腳部"],[/^(weapon|main[- ]?hand)$/i,"主手"],[/^(off[- ]?hand|shield)$/i,"副手"],[/^ear(rings?)?$/i,"耳飾"],[/^necklace$/i,"項鍊"],[/^(bracelets?|wrists?)$/i,"手鐲"],[/^(rings?|(left |right )?ring( \(?[lr]\)?)?)$/i,"指環"]];
+function ecConvert(text){
+  const L=text.split(/\r?\n/).map(x=>x.trim());
+  if(!L.some(l=>ECH.some(([re])=>re.test(l))))return null;
+  const out=[];let cur=null;
+  const flush=()=>{if(cur&&cur.name)out.push(cur.lbl+"："+cur.name+(cur.dyes.length?"("+cur.dyes.join("/")+")":""));cur=null};
+  for(const l of L){
+    if(!l)continue;
+    const h=ECH.find(([re])=>re.test(l));
+    if(h){flush();cur={lbl:h[1],name:"",dyes:[]};continue}
+    if(/^[—–-]+.*[—–-]+$/.test(l)||/^equipment$/i.test(l)||!cur)continue;
+    const d=l.match(/^[⬤●○◉•◆■□]\s*(.+)$/);
+    if(d){if(cur.dyes.length<2)cur.dyes.push(d[1].trim());continue}
+    if(!cur.name){const mk=l.match(/^\[([^\]]+)\]\([^)]*\)$/);cur.name=mk?mk[1]:l}   // 之後的重複行、Seasonal 等一律略過
+  }
+  flush();return out.join("\n");
+}
+function tokenize(t){
+  const out=[];
+  for(const p of t.split(/[\/／、,，+＋]+/).map(x=>x.trim()).filter(Boolean)){
+    if(stainOf(p)||!/\s/.test(p))out.push(p);else out.push(...p.split(/\s+/));
+  }
+  return out;
+}
 function parsePaste(text){
   const used=new Set(),res=[];
   text.split(/\r?\n/).forEach((raw,li)=>{
@@ -494,13 +524,15 @@ function parsePaste(text){
     let hint=null;const m=line.match(/^(主手|副手|頭部|頭|身體|身|手部|手|腿部|腿|腳部|腳|耳飾|項鍊|手鐲|右指環|左指環|指環|戒指)\s*[:：]\s*/);
     if(m){hint=LBL[m[1]];line=line.slice(m[0].length)}
     let toks=[],nameLine=line;const dm=line.match(/[（(［\[]([^）)］\]]*)[）)］\]]\s*$/);
-    if(dm){toks=dm[1].split(/[\/／、,，+＋\s]+/).map(x=>x.trim()).filter(Boolean);nameLine=line.slice(0,dm.index).trim()}
+    if(dm){toks=tokenize(dm[1]);nameLine=line.slice(0,dm.index).trim()}
     if(!norm(nameLine)){res.pop();return}
     const byHint=l=>hint==null?l:(l.some(o=>o.slot===hint)?l.filter(o=>o.slot===hint):l);
     const find=nm=>{const n=norm(nm);if(!n)return{c:[],f:[]};
       const c=byHint(ITEMS.filter(o=>o.k.some(k=>k===n)));if(c.length)return{c};
       const f=byHint(ITEMS.filter(o=>o.k.some(k=>k.includes(n))));return f.length===1?{c:f,fuzzy:true}:{c:[],f}};
-    let fd=find(nameLine);
+    let fd=null;
+    if(dm){const e=find(line);if(e.c.length&&!e.fuzzy){fd=e;toks=[]}}   // 名稱本身帶括號（如「（複製品）」）優先
+    if(!fd)fd=find(nameLine);
     if(!fd.c.length&&dm){const f2=find(line);if(f2.c.length){fd=f2;toks=[]}}   // 名稱本身就帶括號，例如「…（複製品）」
     if(!fd.c.length){
       r.err=fd.f.length?"有多個可能，請選一個或寫得更完整":"找不到這件裝備";
@@ -535,13 +567,13 @@ async function pasteRender(){
   $("pyes").disabled=!ok.length;$("pyes").textContent=ok.length?`套用 ${ok.length} 件到表單`:"套用到表單";
 }
 $("bpaste").onclick=()=>{loadData();$("ptext").value="";pasteRender();$("paste").showModal();$("ptext").focus()};
-$("ptext").oninput=pasteRender;
+$("ptext").oninput=()=>{const c=ecConvert($("ptext").value);if(c!==null&&c!==$("ptext").value)$("ptext").value=c;pasteRender()};
 $("pres").onclick=e=>{const b=e.target.closest("button[data-ri]");if(!b)return;
   const r=pasteRes[+b.dataset.ri],f=r.fix[+b.dataset.j],ls=$("ptext").value.split(/\r?\n/);
   ls[r.li]=ls[r.li].replace(f.from,f.to);$("ptext").value=ls.join("\n");pasteRender()};
 $("pclose").onclick=$("pno").onclick=()=>$("paste").close();
 $("pyes").onclick=()=>{const ok=pasteRes.filter(r=>r.item);ok.forEach(setSlot);slotIcons();$("paste").close();toast("已填入 "+ok.length+" 件，可再手動調整")};
-$("add").onclick=()=>{fill({});$("edit").showModal();$("f_name").focus()};
+$("add").onclick=()=>{fill({wish:cat==="wish"});$("edit").showModal();$("f_name").focus()};
 $("ecancel").onclick=()=>$("edit").close();
 $("f_img").onchange=async e=>{const f=e.target.files[0];if(!f)return;try{pendingImg=await shrink(f);clearImg=false;showPv(URL.createObjectURL(pendingImg))}catch{toast("無法讀取這張圖片")}};
 $("rmimg").onclick=()=>{pendingImg=null;clearImg=true;$("f_img").value="";showPv("")};
@@ -552,7 +584,7 @@ $("ef").onsubmit=async e=>{
     delete o.imgData;const del=[];let blob=null;
     if(clearImg||pendingImg){if(old.imgId)del.push(old.imgId);delete o.imgId}
     if(pendingImg){blob=pendingImg;o.imgId="i"+uid()}
-    await persist(o,blob,del);$("edit").close();toast("已儲存");
+    await persist(o,blob,del);if(cat!=="all"&&cat!==(o.wish?"wish":"done")){cat=o.wish?"wish":"done";render()}$("edit").close();toast("已儲存");
     if(viewing&&viewing.id===o.id)openView(o);
   }catch(err){toast("儲存失敗，請再試一次")}
   finally{btn.disabled=false;btn.textContent="儲存"}
@@ -569,19 +601,21 @@ function asText(o){
   if(o.notes)L.push("備註："+o.notes);return L.join("\n");
 }
 function openView(o){loadData();
-  viewing=o;$("vt").textContent=o.name||"未命名";const u=imgUrl(o);
+  viewing=o;$("vt").textContent=o.name||"未命名";$("vdone").hidden=!o.wish;const u=imgUrl(o);
   const rows=SLOTS.filter(([k])=>{const s=(o.slots||{})[k];return s&&(s.item||s.d1||s.d2)});
   $("vb").innerHTML=(u?`<img class="big" src="${esc(u)}" alt="${esc(o.name)} 截圖">`:"")+
-    `<div class="meta" style="color:var(--mute)">${esc(o.job||"不限職業")}${o.plate?` · 目前在投影台第 ${esc(o.plate)} 格`:""}${tagsOf(o).length?" · "+tagsOf(o).map(esc).join("、"):""}</div>`+
+    `<div class="meta" style="color:var(--mute)">${o.wish?"預計想穿 · ":""}${esc(o.job||"不限職業")}${o.plate?` · 目前在投影台第 ${esc(o.plate)} 格`:""}${tagsOf(o).length?" · "+tagsOf(o).map(esc).join("、"):""}</div>`+
     (rows.length?`<table class="vt stack"><thead><tr><th>部位</th><th>裝備</th><th>染劑 1</th><th>染劑 2</th></tr></thead><tbody>${rows.map(([k,n])=>{const s=o.slots[k];return`<tr><td>${n}</td><td>${iconImg(s.id&&BYID.get(s.id),"ic")}${esc(s.item)}</td><td>${swatch(s.d1)}${esc(s.d1)}</td><td>${swatch(s.d2)}${esc(s.d2)}</td></tr>`}).join("")}</tbody></table>`:`<p style="color:var(--mute);margin:0">還沒有填寫裝備。</p>`)+
     (o.notes?`<div class="notes">${esc(o.notes)}</div>`:"");
   if(!$("view").open)$("view").showModal();
 }
 $("vclose").onclick=()=>{$("view").close();viewing=null};
+$("vdone").onclick=async()=>{const o={...viewing,wish:false,updated:Date.now()};try{await persist(o);openView(o);toast("已移到「已搭配」")}catch{toast("更新失敗")}};
 $("vedit").onclick=()=>{fill(viewing);$("edit").showModal()};
 $("vcopy").onclick=async()=>{try{await navigator.clipboard.writeText(asText(viewing));toast("已複製")}catch{toast("無法複製，請手動選取")}};
 
 $("grid").onclick=e=>{const c=e.target.closest(".card");if(!c)return;const o=items.find(x=>x.id===c.dataset.id);if(o)openView(o)};
+$("catrow").onclick=e=>{const c=e.target.closest("[data-cat]");if(!c)return;cat=c.dataset.cat;render()};
 $("tagrow").onclick=e=>{const c=e.target.closest(".chip");if(!c)return;filterTag=c.dataset.tag;render()};
 $("favbtn").onclick=()=>{onlyFav=!onlyFav;$("favbtn").setAttribute("aria-pressed",onlyFav);render()};
 $("q").oninput=()=>{render();if(!ITEMS)loadData()?.then(render)};
