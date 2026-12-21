@@ -50,6 +50,13 @@ for row in en_rows:
 json.dump(out, open('items.json','w',encoding='utf-8'), ensure_ascii=False, separators=(',',':'))
 print('items', len(out))
 
+# 繁中服取得方式與繁中服名稱別名是手動從試算表合併的，不在遊戲資料裡：重產前先記下，依色碼帶回去
+import os
+old_extra = {}
+if os.path.exists('stains.json'):
+    for s in json.load(open('stains.json', encoding='utf-8')):
+        if len(s) > 6: old_extra[s[1]] = s[6:]
+
 sn = {}; en_st = None
 for l in ['tc','chs','ja','en']:
     rs = rows(l, 'Stain')
@@ -62,8 +69,9 @@ for row in en_st:
     i = int(row[0]); n = sn.get(i, {})
     if i == 0 or not (n.get('en') or n.get('chs')): continue
     chs = n.get('chs', ''); tc = n.get('tc') or (cc.convert(chs) if chs else '')
-    # [id, 顏色, 繁中, 簡中, 日, 英]
-    st.append([i, '#%06x' % int(row[1]), tc, chs if chs != tc else '', n.get('ja',''), n.get('en','').strip()])
+    # [id, 顏色, 繁中, 簡中, 日, 英, 繁中服取得方式, 繁中服名稱別名(與資料名稱不同時才有)]
+    color = '#%06x' % int(row[1])
+    st.append([i, color, tc, chs if chs != tc else '', n.get('ja',''), n.get('en','').strip()] + old_extra.get(color, []))
 json.dump(st, open('stains.json','w',encoding='utf-8'), ensure_ascii=False, separators=(',',':'))
 print('stains', len(st))
 

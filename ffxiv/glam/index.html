@@ -149,6 +149,7 @@ legend{font-family:"Noto Sans TC",system-ui,sans-serif;font-weight:600;font-size
 #ac .msg{color:var(--mute);font-size:14px;cursor:default}
 .sw{flex:none;width:18px;height:18px;border-radius:2px;border:1px solid #fff4;display:inline-block;vertical-align:-3px}
 .vt .sw{margin-right:6px}
+.vt .acq{display:block;margin-top:2px;font-size:12px;color:var(--mute);line-height:1.5}
 .slot .del{min-width:44px;padding:0;display:grid;place-items:center;color:var(--mute)}
 .slot .del:hover{color:var(--red);border-color:#7a3a30}
 @media(max-width:600px){.slot{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 44px}.slot span{grid-column:1/3;grid-row:1}.slot .del{grid-column:3;grid-row:1}.slot input.it{grid-column:1/-1}.slot input[data-ac=dye]:nth-of-type(3){grid-column:2/4}.slothead{display:none!important}}
@@ -299,7 +300,7 @@ function loadData(){
   if(!dataP)dataP=Promise.all([fetch("items.json").then(r=>r.json()),fetch("stains.json").then(r=>r.json()),fetch("jobs.json").then(r=>r.json()),fetch("jobcats.json").then(r=>r.json())]).then(([it,st,jl,jc])=>{
     JOBCAT=new Map(Object.entries(jc).map(([k,v])=>[+k,[v[0],new Set(v[1])]]));
     ITEMS=it.map(([id,slot,dye,tc,chs,ja,en,icon,lv,cat,cv])=>{const o={id,slot,dye,tc,chs:chs||tc,ja,en,icon,lv,cat,cv};o.k=[tc,o.chs,ja,en].map(norm);BYID.set(id,o);return o});
-    STAINS=st.map(([id,color,tc,chs,ja,en])=>{const o={id,color,tc,chs:chs||tc,ja,en:en.trim()};o.k=[tc,o.chs,ja,o.en].map(norm);DYEBY.set(tc,o);return o});
+    STAINS=st.map(([id,color,tc,chs,ja,en,acq,alt])=>{const o={id,color,tc,chs:chs||tc,ja,en:en.trim(),acq:acq||"",alt:alt||""};o.k=[tc,o.chs,ja,o.en].concat(o.alt?[o.alt]:[]).map(norm);DYEBY.set(tc,o);if(o.alt)DYEBY.set(o.alt,o);return o});
     buildJobs(jl);slotIcons();backfill();
     if(viewing&&$("view").open)openView(viewing);
   }).catch(()=>{dataP=null;toast("裝備資料載入失敗，仍可手動輸入")});
@@ -365,10 +366,11 @@ $("jobbox").addEventListener("keydown",e=>{const t=e.target;if(t.id!=="f_jobin")
   if(e.key==="Backspace"&&!t.value&&jobs.length){jobs.pop();drawJobs()}
   else if(e.key==="Enter"||e.key===","||e.key==="、"||e.key==="，"){e.preventDefault();const v=t.value.trim();if(v&&($("ac").hidden||acSel<0)){addJobs([v]);t.value="";acClose()}}
 });
+const acqHTML=name=>{const s=DYEBY.get(name);return s&&s.acq?`<small class="acq">${esc(s.acq).replace(/\n/g,"<br>")}</small>`:""};
 const swatch=name=>{const s=DYEBY.get(name);return s?`<i class="sw" style="background:${esc(s.color)}"></i>`:""};
 function search(list,q,max){
   const n=norm(q);if(!n)return[];const a=[],b=[];
-  for(const o of list){let hit=-1,pre=false;for(let i=0;i<4;i++){const p=o.k[i].indexOf(n);if(p>=0){hit=i;pre=p===0;break}}
+  for(const o of list){let hit=-1,pre=false;for(let i=0;i<o.k.length;i++){const p=o.k[i].indexOf(n);if(p>=0){hit=i;pre=p===0;break}}
     if(hit<0)continue;(pre?a:b).push([o,hit]);if(a.length>=max)break}
   const by=(x,y)=>x[0].tc.length-y[0].tc.length;
   return [...a.sort(by),...b.sort(by)].slice(0,max);
@@ -390,7 +392,7 @@ async function acShow(inp){
   }
   const isDye=inp.dataset.ac==="dye",slot=+inp.dataset.slot;
   acRes=search(isDye?STAINS:ITEMS.filter(o=>o.slot===slot),q,isDye?20:40);acSel=acRes.length?0:-1;
-  ac.innerHTML=acRes.length?acRes.map(([o,h],i)=>`<li role="option" id="ac${i}" data-i="${i}" aria-selected="${i===acSel}">${isDye?`<i class="sw" style="background:${esc(o.color)}"></i>`:iconImg(o,"ic")}<div><b>${esc(o.tc)}</b>${o.cv?'<small style="display:inline;margin-left:6px">繁中服尚未實裝・暫譯</small>':''}${h>0?`<small>${LANG[h]}：${esc(h===1?o.chs:h===2?o.ja:o.en)}</small>`:(!isDye&&o.en?`<small>${esc(o.en)}</small>`:"")}</div>${!isDye&&o.lv?`<span class="lvt">Lv${o.lv}${catName(o)?" · "+esc(catName(o)):""}</span>`:""}</li>`).join(""):'<li class="msg">找不到，也可以直接輸入名稱</li>';
+  ac.innerHTML=acRes.length?acRes.map(([o,h],i)=>`<li role="option" id="ac${i}" data-i="${i}" aria-selected="${i===acSel}">${isDye?`<i class="sw" style="background:${esc(o.color)}"></i>`:iconImg(o,"ic")}<div><b>${esc(o.tc)}</b>${o.cv?'<small style="display:inline;margin-left:6px">繁中服尚未實裝・暫譯</small>':''}${h>0&&h<4?`<small>${LANG[h]}：${esc(h===1?o.chs:h===2?o.ja:o.en)}</small>`:(!isDye&&o.en?`<small>${esc(o.en)}</small>`:"")}${isDye&&o.alt?`<small>繁中服名稱：${esc(o.alt)}</small>`:""}${isDye&&o.acq?`<small>繁中服：${esc(o.acq).replace(/\n/g,"；")}</small>`:""}</div>${!isDye&&o.lv?`<span class="lvt">Lv${o.lv}${catName(o)?" · "+esc(catName(o)):""}</span>`:""}</li>`).join(""):'<li class="msg">找不到，也可以直接輸入名稱</li>';
   ac.hidden=false;inp.setAttribute("aria-expanded","true");if(acSel>=0)inp.setAttribute("aria-activedescendant","ac0");acPlace();
 }
 function acPick(i){
@@ -749,7 +751,7 @@ function openView(o){loadData();
   const rows=SLOTS.filter(([k])=>{const s=(o.slots||{})[k];return s&&(s.item||s.d1||s.d2)});
   $("vb").innerHTML=(u?`<img class="big" src="${esc(u)}" alt="${esc(o.name)} 截圖">`:"")+
     `<div class="meta" style="color:var(--mute)">${o.wish?"預計想穿 · ":""}${esc(o.job||"不限職業")}${o.plate?` · 目前在投影台第 ${esc(o.plate)} 格`:""}${tagsOf(o).length?" · "+tagsOf(o).map(esc).join("、"):""}</div>`+
-    (rows.length?`<table class="vt stack"><thead><tr><th>部位</th><th>裝備</th><th>染劑 1</th><th>染劑 2</th></tr></thead><tbody>${rows.map(([k,n])=>{const s=o.slots[k];return`<tr><td>${n}</td><td>${iconImg(s.id&&BYID.get(s.id),"ic")}${itemLink(s)}${(()=>{const it=s.id&&BYID.get(s.id);return it&&it.lv?` <small style="color:var(--mute)">Lv${it.lv}</small>`:""})()}</td><td>${swatch(s.d1)}${esc(s.d1)}</td><td>${swatch(s.d2)}${esc(s.d2)}</td></tr>`}).join("")}</tbody></table>`:`<p style="color:var(--mute);margin:0">還沒有填寫裝備。</p>`)+
+    (rows.length?`<table class="vt stack"><thead><tr><th>部位</th><th>裝備</th><th>染劑 1</th><th>染劑 2</th></tr></thead><tbody>${rows.map(([k,n])=>{const s=o.slots[k];return`<tr><td>${n}</td><td>${iconImg(s.id&&BYID.get(s.id),"ic")}${itemLink(s)}${(()=>{const it=s.id&&BYID.get(s.id);return it&&it.lv?` <small style="color:var(--mute)">Lv${it.lv}</small>`:""})()}</td><td>${swatch(s.d1)}${esc(s.d1)}${acqHTML(s.d1)}</td><td>${swatch(s.d2)}${esc(s.d2)}${acqHTML(s.d2)}</td></tr>`}).join("")}</tbody></table>`:`<p style="color:var(--mute);margin:0">還沒有填寫裝備。</p>`)+
     (o.notes?`<div class="notes">${esc(o.notes)}</div>`:"");
   if(!$("view").open)$("view").showModal();
 }
