@@ -26,7 +26,7 @@ def rows(lang, sheet):
 # EquipSlotCategory -> 部位索引：0主手 1副手 2頭 3身 4手 5腿 6腳 7耳 8頸 9腕 10指環
 SL = {1:0,13:0,14:0, 2:1, 3:2, 4:3,15:3,16:3,19:3,20:3,21:3,22:3,23:3, 5:4, 7:5,18:5, 8:6, 9:7, 10:8, 11:9, 12:10}
 
-# Item.csv 欄位：10=Name, 11=Icon, 18=EquipSlotCategory, 29=DyeCount
+# Item.csv 欄位：10=Name, 11=Icon, 18=EquipSlotCategory, 29=DyeCount, 41=Level{Equip}, 44=ClassJobCategory
 names = {}
 en_rows = None
 for l in ['tc','chs','ja','en']:
@@ -44,8 +44,8 @@ for row in en_rows:
     if not n.get('en') and not n.get('chs'): continue
     chs = n.get('chs', '')
     tc = n.get('tc') or (cc.convert(chs) if chs else '')
-    # [id, 部位, 可染色數, 繁中, 簡中(與繁中相同則空), 日, 英, 圖示id, (1=繁中服未實裝暫譯)]
-    out.append([i, SL[esc], int(row[29] or 0), tc, chs if chs != tc else '', n.get('ja',''), n.get('en',''), int(row[11] or 0)]
+    # [id, 部位, 可染色數, 繁中, 簡中(與繁中相同則空), 日, 英, 圖示id, 穿戴等級, 職業分類id, (1=繁中服未實裝暫譯)]
+    out.append([i, SL[esc], int(row[29] or 0), tc, chs if chs != tc else '', n.get('ja',''), n.get('en',''), int(row[11] or 0), int(row[41] or 0), int(row[44] or 0)]
                + ([1] if not n.get('tc') else []))
 json.dump(out, open('items.json','w',encoding='utf-8'), ensure_ascii=False, separators=(',',':'))
 print('items', len(out))
@@ -80,3 +80,21 @@ for ab, n in cj.items():
     jobs.append([ab, tc, chs if chs != tc else '', n.get('ja',''), n.get('en','')])
 json.dump(jobs, open('jobs.json','w',encoding='utf-8'), ensure_ascii=False, separators=(',',':'))
 print('jobs', len(jobs))
+
+# ClassJobCategory.csv：欄位 1=Name，欄位 2 起為各職業是否可穿（表頭是職業縮寫，ADV 不算）
+def cat_rows(lang):
+    txt = urllib.request.urlopen(SRC[lang].format('ClassJobCategory')).read().decode('utf-8-sig')
+    r = list(csv.reader(io.StringIO(txt)))
+    return r[1], r[3:]
+hdr, en_c = cat_rows('en'); _, tc_c = cat_rows('tc'); _, chs_c = cat_rows('chs')
+tcn = {int(r[0]): r[1] for r in tc_c}; chn = {int(r[0]): r[1] for r in chs_c}
+used = {o[9] for o in out}
+cats = {}
+for r in en_c:
+    i = int(r[0])
+    if i in used and i:
+        abbr = [hdr[k] for k in range(3, len(hdr)) if r[k] == 'True' and hdr[k]]   # 跳過 ADV
+        name = tcn.get(i) or (cc.convert(chn[i]) if chn.get(i) else r[1])
+        cats[i] = [name, abbr]
+json.dump(cats, open('jobcats.json','w',encoding='utf-8'), ensure_ascii=False, separators=(',',':'))
+print('jobcats', len(cats))

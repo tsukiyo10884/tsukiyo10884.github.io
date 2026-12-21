@@ -126,6 +126,9 @@ legend{font-family:"Noto Sans TC",system-ui,sans-serif;font-weight:600;font-size
 #ac{position:fixed;z-index:20;margin:0;padding:3px;list-style:none;background:#181b23;border:1px solid var(--gold);border-radius:3px;box-shadow:0 10px 30px #000b;max-height:min(320px,50vh);overflow-y:auto}
 #ac li{padding:8px 10px;border-radius:2px;cursor:pointer;display:flex;gap:10px;align-items:center;min-height:44px}
 #ac li[aria-selected=true],#ac li:hover{background:linear-gradient(90deg,#2b4656,#1f2f3a);box-shadow:inset 2px 0 0 var(--glow)}
+.an{font:500 12px "Noto Sans TC",system-ui,sans-serif;letter-spacing:0;margin-left:8px;padding:1px 7px;border:1px solid #3d3a2c;border-radius:2px;color:var(--gold);vertical-align:middle;white-space:nowrap;display:inline-block}
+.an.w{color:#e8b4a8;border-color:#7a3a30}
+.lvt{margin-left:auto;font-size:12px;color:var(--mute);text-align:right;white-space:nowrap;flex:none}
 #ac b{font-weight:500}
 #ac small{display:block;font-size:13px;color:var(--mute)}
 #ac .msg{color:var(--mute);font-size:14px;cursor:default}
@@ -241,13 +244,14 @@ const onBoth=(t,f)=>{$("slots").addEventListener(t,f);$("jobbox").addEventListen
 $("slots").innerHTML=SLOTS.map(([k,n])=>`<div class="slot"><span><img class="si" alt="" hidden>${n}</span><input class="it" id="s_${k}" data-ac="item" data-slot="${SLOTIDX[k]}" ${AC} placeholder="搜尋${n}裝備" aria-label="${n}裝備"><input id="s_${k}_1" data-ac="dye" ${AC} placeholder="染劑1" aria-label="${n}染劑1"><input id="s_${k}_2" data-ac="dye" ${AC} placeholder="染劑2" aria-label="${n}染劑2"><button type="button" class="del" aria-label="清除${n}這一列" title="清除這一列"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 10v6M14 10v6"/></svg></button></div>`).join("");
 
 /* ---------- game data (items / dyes), loaded on demand ---------- */
-let ITEMS=null,STAINS=null,BYID=new Map(),DYEBY=new Map(),dataP=null;
+let JOBCAT=new Map(),JOBKEY=new Map(),ITEMS=null,STAINS=null,BYID=new Map(),DYEBY=new Map(),dataP=null;
 const norm=s=>String(s||"").toLowerCase().replace(/[\s·・\-'’]/g,"");
 function loadData(){
-  if(!dataP)dataP=Promise.all([fetch("items.json").then(r=>r.json()),fetch("stains.json").then(r=>r.json()),fetch("jobs.json").then(r=>r.json())]).then(([it,st,jl])=>{
-    ITEMS=it.map(([id,slot,dye,tc,chs,ja,en,icon,cv])=>{const o={id,slot,dye,tc,chs:chs||tc,ja,en,icon,cv};o.k=[tc,o.chs,ja,en].map(norm);BYID.set(id,o);return o});
+  if(!dataP)dataP=Promise.all([fetch("items.json").then(r=>r.json()),fetch("stains.json").then(r=>r.json()),fetch("jobs.json").then(r=>r.json()),fetch("jobcats.json").then(r=>r.json())]).then(([it,st,jl,jc])=>{
+    JOBCAT=new Map(Object.entries(jc).map(([k,v])=>[+k,[v[0],new Set(v[1])]]));
+    ITEMS=it.map(([id,slot,dye,tc,chs,ja,en,icon,lv,cat,cv])=>{const o={id,slot,dye,tc,chs:chs||tc,ja,en,icon,lv,cat,cv};o.k=[tc,o.chs,ja,en].map(norm);BYID.set(id,o);return o});
     STAINS=st.map(([id,color,tc,chs,ja,en])=>{const o={id,color,tc,chs:chs||tc,ja,en:en.trim()};o.k=[tc,o.chs,ja,o.en].map(norm);DYEBY.set(tc,o);return o});
-    buildJobs(jl);slotIcons();
+    buildJobs(jl);slotIcons();backfill();
     if(viewing&&$("view").open)openView(viewing);
   }).catch(()=>{dataP=null;toast("裝備資料載入失敗，仍可手動輸入")});
   return dataP;
@@ -275,12 +279,31 @@ function buildJobs(jl){
   const all=jobs.filter(o=>GROUPS.slice(1).some(g=>g[2]&&g[2].includes(o.ab))).map(o=>o.ab);
   const gs=GROUPS.map(([tc,al,mem])=>{const m=(mem||all).map(a=>tcOf(a));return{tc,members:m,sub:"一次加入："+m.join("、"),k:[tc,...al.split(" ")].map(norm),grp:1}});
   JOBLIST=[...gs,...jobs];
+  JOBKEY=new Map();for(const o of jobs)for(const k of o.k)JOBKEY.set(k,o.ab);
 }
 function jobSearch(q){
   const n=norm(q);if(!n)return[];const a=[],b=[];
   for(const o of JOBLIST){let hit=false,pre=false;for(const k of o.k){const p=k.indexOf(n);if(p>=0){hit=true;if(p===0)pre=true}}if(hit)(pre?a:b).push(o)}
   return[...a,...b].slice(0,30);
 }
+/* ---------- 自動註記：最低等級、待 7.4 幻化解禁（顯示在名稱後面，不是標籤） ---------- */
+const AUTO_TAG=/^(Lv\d+|待7\.4幻化解禁)$/;   // 舊版曾存成標籤，儲存時清掉
+function annot(slots,jobNames){
+  const its=Object.values(slots||{}).map(s=>s.id&&BYID.get(s.id)).filter(Boolean);
+  if(!its.length)return{lv:0,wait:false};
+  const lv=Math.max(...its.map(i=>i.lv||0));
+  let I=null;   // 全部裝備都能穿的職業交集
+  for(const it of its){const c=JOBCAT.get(it.cat);if(!c)continue;I=I?new Set([...I].filter(a=>c[1].has(a))):new Set(c[1])}
+  let wait=false;
+  if(I){const sel=jobNames.map(j=>JOBKEY.get(norm(j))).filter(Boolean);wait=I.size===0||sel.some(a=>!I.has(a))}
+  return{lv,wait};
+}
+const noteHTML=o=>(o.lv?`<span class="an">Lv${o.lv}</span>`:"")+(o.wait74?`<span class="an w">待7.4幻化解禁</span>`:"");
+async function backfill(){   // 舊的幻化第一次載入裝備資料後補上註記
+  for(const o of items.filter(x=>x.lv===undefined&&Object.values(x.slots||{}).some(s=>s.id))){
+    const a=annot(o.slots,splitJobs(o.job));try{await persist({...o,lv:a.lv,wait74:a.wait})}catch{}}
+}
+const catName=o=>{const c=JOBCAT.get(o.cat);return c&&o.cat!==1?c[0]:""};
 let jobs=[];
 const splitJobs=t=>[...new Set(String(t||"").split(/[、,，\/／]+/).map(x=>x.trim()).filter(Boolean))];
 function drawJobs(){$("jobchips").innerHTML=jobs.map((j,i)=>`<span class="jc">${esc(j)}<button type="button" data-ji="${i}" aria-label="移除 ${esc(j)}">×</button></span>`).join("")}
@@ -316,7 +339,7 @@ async function acShow(inp){
   }
   const isDye=inp.dataset.ac==="dye",slot=+inp.dataset.slot;
   acRes=search(isDye?STAINS:ITEMS.filter(o=>o.slot===slot),q,isDye?20:40);acSel=acRes.length?0:-1;
-  ac.innerHTML=acRes.length?acRes.map(([o,h],i)=>`<li role="option" id="ac${i}" data-i="${i}" aria-selected="${i===acSel}">${isDye?`<i class="sw" style="background:${esc(o.color)}"></i>`:iconImg(o,"ic")}<div><b>${esc(o.tc)}</b>${o.cv?'<small style="display:inline;margin-left:6px">繁中服尚未實裝・暫譯</small>':''}${h>0?`<small>${LANG[h]}：${esc(h===1?o.chs:h===2?o.ja:o.en)}</small>`:(!isDye&&o.en?`<small>${esc(o.en)}</small>`:"")}</div></li>`).join(""):'<li class="msg">找不到，也可以直接輸入名稱</li>';
+  ac.innerHTML=acRes.length?acRes.map(([o,h],i)=>`<li role="option" id="ac${i}" data-i="${i}" aria-selected="${i===acSel}">${isDye?`<i class="sw" style="background:${esc(o.color)}"></i>`:iconImg(o,"ic")}<div><b>${esc(o.tc)}</b>${o.cv?'<small style="display:inline;margin-left:6px">繁中服尚未實裝・暫譯</small>':''}${h>0?`<small>${LANG[h]}：${esc(h===1?o.chs:h===2?o.ja:o.en)}</small>`:(!isDye&&o.en?`<small>${esc(o.en)}</small>`:"")}</div>${!isDye&&o.lv?`<span class="lvt">Lv${o.lv}${catName(o)?" · "+esc(catName(o)):""}</span>`:""}</li>`).join(""):'<li class="msg">找不到，也可以直接輸入名稱</li>';
   ac.hidden=false;inp.setAttribute("aria-expanded","true");if(acSel>=0)inp.setAttribute("aria-activedescendant","ac0");acPlace();
 }
 function acPick(i){
@@ -371,7 +394,7 @@ function render(){
   $("tagrow").innerHTML=tags.length?[`<button class="chip" data-tag="" aria-pressed="${!filterTag}">全部</button>`,...tags.map(t=>`<button class="chip" data-tag="${esc(t)}" aria-pressed="${filterTag===t}">${esc(t)}</button>`)].join(""):"";
   $("grid").innerHTML=list.length?list.map(o=>{
     const u=imgUrl(o),filled=SLOTS.filter(([k])=>((o.slots||{})[k]||{}).item).length;
-    return `<button class="card" data-id="${esc(o.id)}"><div class="ph">${u?`<img src="${esc(u)}" alt="" loading="lazy">`:SIL}${o.wish?'<span class="wishb">預計想穿</span>':""}${o.fav?'<span class="fav" aria-label="最愛">★</span>':""}</div><div class="bd"><h3>${esc(o.name||"未命名")}</h3><div class="meta">${esc(o.job||"不限職業")} · ${filled} 個部位${o.plate?` · 投影台 ${esc(o.plate)}`:""}</div>${tagsOf(o).length?`<div class="tags">${tagsOf(o).map(t=>`<span class="tg">${esc(t)}</span>`).join("")}</div>`:""}</div></button>`}).join("")
+    return `<button class="card" data-id="${esc(o.id)}"><div class="ph">${u?`<img src="${esc(u)}" alt="" loading="lazy">`:SIL}${o.wish?'<span class="wishb">預計想穿</span>':""}${o.fav?'<span class="fav" aria-label="最愛">★</span>':""}</div><div class="bd"><h3>${esc(o.name||"未命名")}${noteHTML(o)}</h3><div class="meta">${esc(o.job||"不限職業")} · ${filled} 個部位${o.plate?` · 投影台 ${esc(o.plate)}`:""}</div>${tagsOf(o).length?`<div class="tags">${tagsOf(o).map(t=>`<span class="tg">${esc(t)}</span>`).join("")}</div>`:""}</div></button>`}).join("")
     :`<div class="empty">${items.length?"<h2>找不到符合的幻化</h2>換個關鍵字或標籤試試。":"<h2>衣櫃還是空的</h2>按「＋ 新增幻化」記下你的第一套裝扮。"}</div>`;
 }
 
@@ -415,6 +438,7 @@ async function boot(){
     setStatus("這個瀏覽器無法使用本機儲存（可能是無痕模式），關閉頁面後資料會消失，請務必「匯出備份」。");
   }
   render();
+  if(items.some(o=>o.lv===undefined&&Object.values(o.slots||{}).some(s=>s.id)))loadData();
 }
 
 /* o：套裝資料；blob：新截圖（可無）；del：要刪除的舊截圖 id */
@@ -643,6 +667,8 @@ $("ef").onsubmit=async e=>{
   e.preventDefault();const btn=$("esave");if(btn.disabled)return;btn.disabled=true;btn.textContent="儲存中…";
   try{
     const old=editing||{};const o={...old,...readForm(),id:old.id||("g"+uid()),created:old.created||Date.now(),updated:Date.now()};
+    await loadData();
+    const an=annot(o.slots,splitJobs(o.job));o.lv=an.lv;o.wait74=an.wait;o.tags=(o.tags||[]).filter(t=>!AUTO_TAG.test(t));
     delete o.imgData;const del=[];let blob=null;
     if(clearImg||pendingImg){if(old.imgId)del.push(old.imgId);delete o.imgId}
     if(pendingImg){blob=pendingImg;o.imgId="i"+uid()}
@@ -658,16 +684,16 @@ $("cyes").onclick=async()=>{const o=editing;$("confirm").close();$("edit").close
 
 /* ---------- viewer ---------- */
 function asText(o){
-  const L=[`【${o.name||"未命名"}】`];if(o.job)L.push("職業："+o.job);if(tagsOf(o).length)L.push("標籤："+tagsOf(o).join("、"));
+  const L=[`【${o.name||"未命名"}】`+(o.lv||o.wait74?`（${[o.lv?"Lv"+o.lv:"",o.wait74?"待7.4幻化解禁":""].filter(Boolean).join("・")}）`:"")];if(o.job)L.push("職業："+o.job);if(tagsOf(o).length)L.push("標籤："+tagsOf(o).join("、"));
   SLOTS.forEach(([k,n])=>{const s=(o.slots||{})[k];if(s&&(s.item||s.d1||s.d2))L.push(`${n}：${s.item||"—"}${s.d1||s.d2?`（${[s.d1,s.d2].filter(Boolean).join(" / ")}）`:""}`)});
   if(o.notes)L.push("備註："+o.notes);return L.join("\n");
 }
 function openView(o){loadData();
-  viewing=o;$("vt").textContent=o.name||"未命名";$("vdone").hidden=!o.wish;const u=imgUrl(o);
+  viewing=o;$("vt").innerHTML=esc(o.name||"未命名")+noteHTML(o);$("vdone").hidden=!o.wish;const u=imgUrl(o);
   const rows=SLOTS.filter(([k])=>{const s=(o.slots||{})[k];return s&&(s.item||s.d1||s.d2)});
   $("vb").innerHTML=(u?`<img class="big" src="${esc(u)}" alt="${esc(o.name)} 截圖">`:"")+
     `<div class="meta" style="color:var(--mute)">${o.wish?"預計想穿 · ":""}${esc(o.job||"不限職業")}${o.plate?` · 目前在投影台第 ${esc(o.plate)} 格`:""}${tagsOf(o).length?" · "+tagsOf(o).map(esc).join("、"):""}</div>`+
-    (rows.length?`<table class="vt stack"><thead><tr><th>部位</th><th>裝備</th><th>染劑 1</th><th>染劑 2</th></tr></thead><tbody>${rows.map(([k,n])=>{const s=o.slots[k];return`<tr><td>${n}</td><td>${iconImg(s.id&&BYID.get(s.id),"ic")}${esc(s.item)}</td><td>${swatch(s.d1)}${esc(s.d1)}</td><td>${swatch(s.d2)}${esc(s.d2)}</td></tr>`}).join("")}</tbody></table>`:`<p style="color:var(--mute);margin:0">還沒有填寫裝備。</p>`)+
+    (rows.length?`<table class="vt stack"><thead><tr><th>部位</th><th>裝備</th><th>染劑 1</th><th>染劑 2</th></tr></thead><tbody>${rows.map(([k,n])=>{const s=o.slots[k];return`<tr><td>${n}</td><td>${iconImg(s.id&&BYID.get(s.id),"ic")}${esc(s.item)}${(()=>{const it=s.id&&BYID.get(s.id);return it&&it.lv?` <small style="color:var(--mute)">Lv${it.lv}</small>`:""})()}</td><td>${swatch(s.d1)}${esc(s.d1)}</td><td>${swatch(s.d2)}${esc(s.d2)}</td></tr>`}).join("")}</tbody></table>`:`<p style="color:var(--mute);margin:0">還沒有填寫裝備。</p>`)+
     (o.notes?`<div class="notes">${esc(o.notes)}</div>`:"");
   if(!$("view").open)$("view").showModal();
 }
