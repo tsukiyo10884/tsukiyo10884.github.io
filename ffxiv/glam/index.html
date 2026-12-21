@@ -101,6 +101,8 @@ label.f input:focus,label.f textarea:focus,.slot input:focus{border-color:var(--
 .si{width:28px;height:28px;flex:none;border:1px solid #3d3a2c;background:var(--inset);border-radius:2px}
 .si[hidden]{display:none}
 .slot span{display:flex;align-items:center;gap:6px}
+.wk{color:var(--ink);text-decoration:underline dotted var(--gold);text-underline-offset:4px}
+.wk:hover{color:var(--gold)}
 .vt .ic{width:28px;height:28px;margin-right:8px;vertical-align:middle}
 #cwrap{display:grid;place-items:center;background:var(--inset);border:1px solid #2c2f3a;padding:8px}
 #cstage{position:relative;display:inline-block;overflow:hidden;line-height:0;touch-action:none;user-select:none}
@@ -298,6 +300,8 @@ function annot(slots,jobNames){
   if(I){const sel=jobNames.map(j=>JOBKEY.get(norm(j))).filter(Boolean);wait=I.size===0||sel.some(a=>!I.has(a))}
   return{lv,wait};
 }
+const wikiUrl=it=>"https://ff14.huijiwiki.com/wiki/"+encodeURIComponent("物品:"+it.chs.replace(/ /g,"_"));
+const itemLink=s=>{const it=s.id&&BYID.get(s.id);return it&&it.tc===s.item?`<a class="wk" href="${esc(wikiUrl(it))}" target="_blank" rel="noopener noreferrer" title="在灰機 wiki 查看（新分頁）">${esc(s.item)}</a>`:esc(s.item)};
 const noteHTML=o=>(o.lv?`<span class="an">Lv${o.lv}</span>`:"")+(o.wait74?`<span class="an w">待7.4幻化解禁</span>`:"");
 async function backfill(){   // 舊的幻化第一次載入裝備資料後補上註記
   for(const o of items.filter(x=>x.lv===undefined&&Object.values(x.slots||{}).some(s=>s.id))){
@@ -693,7 +697,7 @@ function openView(o){loadData();
   const rows=SLOTS.filter(([k])=>{const s=(o.slots||{})[k];return s&&(s.item||s.d1||s.d2)});
   $("vb").innerHTML=(u?`<img class="big" src="${esc(u)}" alt="${esc(o.name)} 截圖">`:"")+
     `<div class="meta" style="color:var(--mute)">${o.wish?"預計想穿 · ":""}${esc(o.job||"不限職業")}${o.plate?` · 目前在投影台第 ${esc(o.plate)} 格`:""}${tagsOf(o).length?" · "+tagsOf(o).map(esc).join("、"):""}</div>`+
-    (rows.length?`<table class="vt stack"><thead><tr><th>部位</th><th>裝備</th><th>染劑 1</th><th>染劑 2</th></tr></thead><tbody>${rows.map(([k,n])=>{const s=o.slots[k];return`<tr><td>${n}</td><td>${iconImg(s.id&&BYID.get(s.id),"ic")}${esc(s.item)}${(()=>{const it=s.id&&BYID.get(s.id);return it&&it.lv?` <small style="color:var(--mute)">Lv${it.lv}</small>`:""})()}</td><td>${swatch(s.d1)}${esc(s.d1)}</td><td>${swatch(s.d2)}${esc(s.d2)}</td></tr>`}).join("")}</tbody></table>`:`<p style="color:var(--mute);margin:0">還沒有填寫裝備。</p>`)+
+    (rows.length?`<table class="vt stack"><thead><tr><th>部位</th><th>裝備</th><th>染劑 1</th><th>染劑 2</th></tr></thead><tbody>${rows.map(([k,n])=>{const s=o.slots[k];return`<tr><td>${n}</td><td>${iconImg(s.id&&BYID.get(s.id),"ic")}${itemLink(s)}${(()=>{const it=s.id&&BYID.get(s.id);return it&&it.lv?` <small style="color:var(--mute)">Lv${it.lv}</small>`:""})()}</td><td>${swatch(s.d1)}${esc(s.d1)}</td><td>${swatch(s.d2)}${esc(s.d2)}</td></tr>`}).join("")}</tbody></table>`:`<p style="color:var(--mute);margin:0">還沒有填寫裝備。</p>`)+
     (o.notes?`<div class="notes">${esc(o.notes)}</div>`:"");
   if(!$("view").open)$("view").showModal();
 }
