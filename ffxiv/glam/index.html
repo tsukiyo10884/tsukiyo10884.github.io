@@ -31,6 +31,7 @@ header::after{content:"";position:absolute;left:0;right:0;bottom:-4px;height:1px
 header .wrap{display:flex;flex-wrap:wrap;gap:16px;align-items:end;justify-content:space-between;padding-block:26px 22px}
 header .back{color:var(--mute);font-size:14px;display:inline-block;margin-bottom:8px;text-decoration:none}
 header .back:hover{color:var(--gold)}
+.hr{display:grid;justify-items:end;gap:14px;align-self:stretch;align-content:space-between}
 header h1{font-size:clamp(28px,4.5vw,40px);color:#f4ecd2}
 header h1::before{content:"◆ ";color:var(--gold);font-size:.6em;vertical-align:.25em}
 header p{margin:8px 0 0;color:var(--mute);max-width:60ch;font-size:15px}
@@ -48,7 +49,7 @@ header p{margin:8px 0 0;color:var(--mute);max-width:60ch;font-size:15px}
 </style>
 <header><div class="wrap">
   <div><a class="back" href="../../index.html">← 回首頁</a><h1>我的幻化衣櫃</h1><p>只有你看得到的幻化紀錄本，不限格數。記下每個部位的裝備與染劑，想穿時再到投影台搭回來。</p></div>
-  <div id="count">0<small>套幻化</small></div>
+  <div class="hr"><button type="button" id="bhelp" class="chip">？ 使用說明</button><div id="count">0<small>套幻化</small></div></div>
 </div></header>
 <div class="bar"><div class="wrap">
   <input id="q" type="search" placeholder="搜尋名稱、裝備、染劑、職業…" aria-label="搜尋">
@@ -111,6 +112,10 @@ label.f input:focus,label.f textarea:focus,.slot input:focus{border-color:var(--
 #cbox i{position:absolute;width:24px;height:24px;background:var(--gold);border-radius:2px;opacity:.9}
 #cbox i[data-h=nw]{left:-2px;top:-2px;cursor:nwse-resize}#cbox i[data-h=ne]{right:-2px;top:-2px;cursor:nesw-resize}
 #cbox i[data-h=sw]{left:-2px;bottom:-2px;cursor:nesw-resize}#cbox i[data-h=se]{right:-2px;bottom:-2px;cursor:nwse-resize}
+.helptxt{gap:18px}
+.helptxt h3{font-size:16px;color:var(--gold);margin-bottom:6px}
+.helptxt ul{margin:0;padding-left:1.2em;display:grid;gap:6px}
+.helptxt code{background:var(--inset);border:1px solid #2c2f3a;border-radius:2px;padding:1px 6px;font-size:14px;word-break:break-all}
 #pres ul{margin:0;padding:0;list-style:none;display:grid;gap:4px}
 #pres li{display:flex;gap:8px;align-items:center;flex-wrap:wrap;border-bottom:1px solid #2c2f3a;padding:4px 0}
 #pres .ok{color:#8fd19e}#pres .bad{color:var(--red)}#pres .nt{color:var(--mute);font-size:13px}
@@ -208,6 +213,27 @@ footer{border-top:1px solid var(--line);color:var(--mute);font-size:13px;padding
   <p>裝備資料來源：<a href="https://github.com/thewakingsands/ffxiv-datamining-tc">thewakingsands/ffxiv-datamining-tc</a>（繁中）、<a href="https://github.com/InfSein/ffxiv-datamining-mixed">InfSein/ffxiv-datamining-mixed</a>（簡中、日、英）；裝備圖示來自 <a href="https://v2.xivapi.com/">XIVAPI</a>。</p>
   <p>FINAL FANTASY XIV © SQUARE ENIX CO., LTD. All Rights Reserved.<br>本站為玩家自製工具，與 SQUARE ENIX 無關。</p>
 </div></footer>
+
+<dialog id="help" aria-labelledby="hlt" style="width:min(640px,100vw - 24px)">
+  <div class="dh"><h2 id="hlt">使用說明</h2><button type="button" id="hclose">關閉</button></div>
+  <div class="db helptxt">
+    <section><h3>搜尋裝備與染劑</h3><ul>
+      <li>在各部位欄位輸入中文（繁、簡）、日文或英文的任何一段名稱，都會列出該部位的裝備，也看得到圖示、等級和可穿職業。</li>
+      <li>打的字找不到任何結果，離開欄位時會自動清空。</li>
+      <li>每列最右邊的垃圾桶可以清空整列。</li></ul></section>
+    <section><h3>貼上清單快速填入</h3><ul>
+      <li>按「貼上文字快速填入」，一行寫一件裝備，染劑放在括號裡，例如 <code>阿拉米格長外衣(天空藍/素雪白)</code>。</li>
+      <li>也可以直接貼上 Eorzea Collection 的裝備列表，部位和染劑會自動分好。</li>
+      <li>如果名稱打錯或找不到，預覽會列出相近的名稱，點一下就能改。</li></ul></section>
+    <section><h3>職業與註記</h3><ul>
+      <li>適用職業可以多選，輸入「近戰」「坦克」「補師」等分類會一次加入整組；選「全職業」則清空，代表不限職業。</li>
+      <li>儲存時會依裝備自動在名稱後面註記最低等級，若裝備與你選的職業不合，會標「待7.4幻化解禁」。</li></ul></section>
+    <section><h3>其他</h3><ul>
+      <li>「預計想穿」可以放還沒配過的搭配，配好後按「已經搭好了」就會移到「已搭配」。</li>
+      <li>截圖上傳時可以裁切，也會自動壓縮。</li>
+      <li>資料只存在這個瀏覽器；換裝置請用「匯出備份」，再到另一個瀏覽器「匯入備份」。</li></ul></section>
+  </div>
+</dialog>
 
 <dialog id="cinfo" aria-labelledby="cit" style="width:min(480px,100vw - 24px)">
   <div class="dh"><h2 id="cit">登入前請先看</h2></div>
@@ -813,6 +839,8 @@ $("bcloud").onclick=async()=>{
   $("cinfo").showModal();
 };
 $("cgo").onclick=()=>{$("cinfo").close();cloudLogin()};
+$("bhelp").onclick=()=>$("help").showModal();
+$("hclose").onclick=()=>$("help").close();
 $("ccancel").onclick=()=>$("cinfo").close();
 
 render();boot().then(cloudInit);
