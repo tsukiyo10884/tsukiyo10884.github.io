@@ -102,6 +102,13 @@ label.f input:focus,label.f textarea:focus,.slot input:focus{border-color:var(--
 .si[hidden]{display:none}
 .slot span{display:flex;align-items:center;gap:6px}
 .vt .ic{width:28px;height:28px;margin-right:8px;vertical-align:middle}
+#cwrap{display:grid;place-items:center;background:var(--inset);border:1px solid #2c2f3a;padding:8px}
+#cstage{position:relative;display:inline-block;overflow:hidden;line-height:0;touch-action:none;user-select:none}
+#cimg{max-width:100%;max-height:56vh;display:block;-webkit-user-drag:none}
+#cbox{position:absolute;border:2px solid var(--gold);box-shadow:0 0 0 9999px #000a;cursor:move;touch-action:none}
+#cbox i{position:absolute;width:24px;height:24px;background:var(--gold);border-radius:2px;opacity:.9}
+#cbox i[data-h=nw]{left:-2px;top:-2px;cursor:nwse-resize}#cbox i[data-h=ne]{right:-2px;top:-2px;cursor:nesw-resize}
+#cbox i[data-h=sw]{left:-2px;bottom:-2px;cursor:nesw-resize}#cbox i[data-h=se]{right:-2px;bottom:-2px;cursor:nwse-resize}
 #pres ul{margin:0;padding:0;list-style:none;display:grid;gap:4px}
 #pres li{display:flex;gap:8px;align-items:center;flex-wrap:wrap;border-bottom:1px solid #2c2f3a;padding:4px 0}
 #pres .ok{color:#8fd19e}#pres .bad{color:var(--red)}#pres .nt{color:var(--mute);font-size:13px}
@@ -154,7 +161,7 @@ footer{border-top:1px solid var(--line);color:var(--mute);font-size:13px;padding
         <div class="pv" id="pv">尚無截圖</div>
         <div style="display:grid;gap:8px">
           <label class="f">截圖（遊戲內拍照或螢幕截圖）<input id="f_img" type="file" accept="image/png,image/jpeg,image/webp"></label>
-          <button type="button" id="rmimg" hidden>移除截圖</button>
+          <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" id="recrop" hidden>重新裁切</button><button type="button" id="rmimg" hidden>移除截圖</button></div>
         </div>
       </div>
       <fieldset>
@@ -194,6 +201,17 @@ footer{border-top:1px solid var(--line);color:var(--mute);font-size:13px;padding
   <p>裝備資料來源：<a href="https://github.com/thewakingsands/ffxiv-datamining-tc">thewakingsands/ffxiv-datamining-tc</a>（繁中）、<a href="https://github.com/InfSein/ffxiv-datamining-mixed">InfSein/ffxiv-datamining-mixed</a>（簡中、日、英）；裝備圖示來自 <a href="https://v2.xivapi.com/">XIVAPI</a>。</p>
   <p>FINAL FANTASY XIV © SQUARE ENIX CO., LTD. All Rights Reserved.<br>本站為玩家自製工具，與 SQUARE ENIX 無關。</p>
 </div></footer>
+
+<dialog id="crop" aria-labelledby="crt" style="width:min(640px,100vw - 24px)">
+  <div class="dh"><h2 id="crt">裁切截圖</h2><button type="button" id="crcancel">取消</button></div>
+  <div class="db">
+    <div id="cras" style="display:flex;gap:8px;flex-wrap:wrap"><span style="color:var(--mute);align-self:center;font-size:14px">比例</span>
+      <button type="button" class="chip" data-ar="0.75" aria-pressed="true">3:4（卡片）</button><button type="button" class="chip" data-ar="1" aria-pressed="false">1:1</button><button type="button" class="chip" data-ar="0" aria-pressed="false">自由</button></div>
+    <div id="cwrap"><div id="cstage"><img id="cimg" alt="要裁切的截圖" draggable="false"><div id="cbox"><i data-h="nw"></i><i data-h="ne"></i><i data-h="sw"></i><i data-h="se"></i></div></div></div>
+    <p style="margin:0;font-size:13px;color:var(--mute)">拖曳框框移動位置，拖曳四個角調整大小。</p>
+  </div>
+  <div class="df"><div><button type="button" id="crfull">不裁切，用原圖</button></div><div><button type="button" id="crok" class="pri">裁切並使用</button></div></div>
+</dialog>
 
 <dialog id="paste" aria-labelledby="pt" style="width:min(600px,100vw - 24px)">
   <div class="dh"><h2 id="pt">貼上文字快速填入</h2><button type="button" id="pclose">關閉</button></div>
@@ -473,7 +491,7 @@ function fill(o){
   SLOTS.forEach(([k])=>{const s=(o.slots||{})[k]||{};const I=$("s_"+k);I.value=s.item||"";if(s.id){I.dataset.iid=s.id;I.dataset.iname=s.item||""}else{delete I.dataset.iid;delete I.dataset.iname}markDye(I,s.dye??null);$("s_"+k+"_1").value=s.d1||"";$("s_"+k+"_2").value=s.d2||""});
   $("edel").hidden=!o.id;showPv(imgUrl(o));slotIcons();loadData();
 }
-function showPv(u){$("pv").innerHTML=u?`<img src="${esc(u)}" alt="截圖預覽">`:"尚無截圖";$("rmimg").hidden=!u}
+function showPv(u){$("pv").innerHTML=u?`<img src="${esc(u)}" alt="截圖預覽">`:"尚無截圖";$("rmimg").hidden=!u;$("recrop").hidden=!u}
 function readForm(){
   const slots={};SLOTS.forEach(([k])=>{const item=$("s_"+k).value.trim(),d1=$("s_"+k+"_1").value.trim(),d2=$("s_"+k+"_2").value.trim();const I=$("s_"+k),id=I.dataset.iid&&I.dataset.iname===item?+I.dataset.iid:0,it=id&&BYID.get(id);if(item||d1||d2){slots[k]={item,d1,d2};if(id){slots[k].id=id;if(it)slots[k].dye=it.dye}}});
   return{name:$("f_name").value.trim(),job:[...new Set([...jobs,...splitJobs($("f_jobin").value)])].join("、"),tags:[...new Set($("f_tags").value.split(/[,，、\s]+/).map(s=>s.trim()).filter(Boolean))],plate:$("f_plate").value.trim(),notes:$("f_notes").value,fav:$("f_fav").checked,wish:$("f_wish").checked,slots};
@@ -575,7 +593,46 @@ $("pclose").onclick=$("pno").onclick=()=>$("paste").close();
 $("pyes").onclick=()=>{const ok=pasteRes.filter(r=>r.item);ok.forEach(setSlot);slotIcons();$("paste").close();toast("已填入 "+ok.length+" 件，可再手動調整")};
 $("add").onclick=()=>{fill({wish:cat==="wish"});$("edit").showModal();$("f_name").focus()};
 $("ecancel").onclick=()=>$("edit").close();
-$("f_img").onchange=async e=>{const f=e.target.files[0];if(!f)return;try{pendingImg=await shrink(f);clearImg=false;showPv(URL.createObjectURL(pendingImg))}catch{toast("無法讀取這張圖片")}};
+/* ---------- crop ---------- */
+function cropFlow(file){
+  return new Promise(resolve=>{
+    const d=$("crop"),img=$("cimg"),box=$("cbox"),url=URL.createObjectURL(file);
+    let B={x:0,y:0,w:0,h:0},R={w:1,h:1},ar=3/4,drag=null,fin=false;
+    const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+    const apply=()=>Object.assign(box.style,{left:B.x+"px",top:B.y+"px",width:B.w+"px",height:B.h+"px"});
+    const fit=()=>{if(ar){let w=R.w,h=w/ar;if(h>R.h){h=R.h;w=h*ar}w*=.9;h*=.9;B={w,h,x:(R.w-w)/2,y:(R.h-h)/2}}else B={x:R.w*.05,y:R.h*.05,w:R.w*.9,h:R.h*.9};apply()};
+    const done=v=>{if(fin)return;fin=true;if(d.open)d.close();URL.revokeObjectURL(url);img.removeAttribute("src");resolve(v)};
+    img.onload=()=>{R={w:img.clientWidth,h:img.clientHeight};fit()};
+    document.querySelectorAll("#cras .chip").forEach(b=>{b.setAttribute("aria-pressed",+b.dataset.ar===0.75);b.onclick=()=>{ar=+b.dataset.ar||null;document.querySelectorAll("#cras .chip").forEach(x=>x.setAttribute("aria-pressed",x===b));fit()}});
+    box.onpointerdown=e=>{e.preventDefault();box.setPointerCapture(e.pointerId);drag={h:e.target.dataset.h||"",sx:e.clientX,sy:e.clientY,o:{...B}}};
+    box.onpointermove=e=>{
+      if(!drag)return;const dx=e.clientX-drag.sx,dy=e.clientY-drag.sy,o=drag.o,h=drag.h;
+      if(!h){B.x=clamp(o.x+dx,0,R.w-o.w);B.y=clamp(o.y+dy,0,R.h-o.h)}
+      else{
+        const sx=h.includes("e")?1:-1,sy=h.includes("s")?1:-1,ax=sx>0?o.x:o.x+o.w,ay=sy>0?o.y:o.y+o.h;
+        const px=clamp((sx>0?o.x+o.w:o.x)+dx,0,R.w),py=clamp((sy>0?o.y+o.h:o.y)+dy,0,R.h);
+        let w=Math.max(30,Math.abs(px-ax)),hh=Math.max(30,Math.abs(py-ay));
+        if(ar){if(w/hh>ar)w=hh*ar;else hh=w/ar}
+        B={w,h:hh,x:sx>0?ax:ax-w,y:sy>0?ay:ay-hh};
+      }
+      apply()};
+    box.onpointerup=box.onpointercancel=()=>{drag=null};
+    $("crok").onclick=()=>{
+      const sc=img.naturalWidth/R.w,c=document.createElement("canvas");
+      c.width=Math.round(B.w*sc);c.height=Math.round(B.h*sc);
+      c.getContext("2d").drawImage(img,B.x*sc,B.y*sc,B.w*sc,B.h*sc,0,0,c.width,c.height);
+      c.toBlob(b=>done(b||file),"image/jpeg",.92)};
+    $("crfull").onclick=()=>done(file);
+    $("crcancel").onclick=()=>done(null);
+    d.oncancel=e=>{e.preventDefault();done(null)};
+    d.showModal();img.src=url;
+  });
+}
+$("f_img").onchange=async e=>{const f=e.target.files[0];if(!f)return;
+  try{const c=await cropFlow(f);if(!c){e.target.value="";return}pendingImg=await shrink(c);clearImg=false;showPv(URL.createObjectURL(pendingImg))}catch{toast("無法讀取這張圖片")}};
+$("recrop").onclick=async()=>{
+  try{const src=pendingImg||(editing&&editing.imgId?await getBlob(editing.imgId):null);if(!src)return;
+    const c=await cropFlow(src);if(!c)return;pendingImg=await shrink(c);clearImg=false;showPv(URL.createObjectURL(pendingImg))}catch{toast("無法裁切這張圖片")}};
 $("rmimg").onclick=()=>{pendingImg=null;clearImg=true;$("f_img").value="";showPv("")};
 $("ef").onsubmit=async e=>{
   e.preventDefault();const btn=$("esave");if(btn.disabled)return;btn.disabled=true;btn.textContent="儲存中…";
