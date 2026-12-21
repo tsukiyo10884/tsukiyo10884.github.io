@@ -70,6 +70,11 @@ main{padding-block:20px 60px}
 .card .ph{aspect-ratio:3/4;background:var(--inset);display:grid;place-items:center;color:#3a3d4a;overflow:hidden;position:relative;margin:8px 8px 0;border:1px solid #2c2f3a}
 .card .ph img{width:100%;height:100%;object-fit:cover;display:block}
 .card .ph svg{width:46%}
+.cw{position:relative;display:flex}
+.cw .card{flex:1}
+.favb{position:absolute;top:14px;right:14px;width:40px;height:40px;min-height:40px;padding:0;border-radius:50%;background:#14161ccc;border:1px solid #4a4636;color:#bdb6a2;font-size:22px;line-height:1;display:grid;place-items:center}
+.favb[aria-pressed=true]{color:#ffd84a;border-color:var(--gold)}
+.favb:hover{color:#ffd84a}
 .card .wishb{position:absolute;top:8px;left:8px;background:#14161ccc;border:1px solid var(--gold);color:var(--gold);font-size:12px;padding:0 8px;border-radius:2px}
 .card .fav{position:absolute;top:6px;right:8px;color:#ffd84a;font-size:22px;text-shadow:0 1px 3px #000}
 .card .bd{padding:12px 14px 16px}
@@ -437,7 +442,7 @@ function render(){
   $("tagrow").innerHTML=tags.length?[`<button class="chip" data-tag="" aria-pressed="${!filterTag}">全部</button>`,...tags.map(t=>`<button class="chip" data-tag="${esc(t)}" aria-pressed="${filterTag===t}">${esc(t)}</button>`)].join(""):"";
   $("grid").innerHTML=list.length?list.map(o=>{
     const u=imgUrl(o),filled=SLOTS.filter(([k])=>((o.slots||{})[k]||{}).item).length;
-    return `<button class="card" data-id="${esc(o.id)}"><div class="ph">${u?`<img src="${esc(u)}" alt="" loading="lazy">`:SIL}${o.wish?'<span class="wishb">預計想穿</span>':""}${o.fav?'<span class="fav" aria-label="最愛">★</span>':""}</div><div class="bd"><h3>${esc(o.name||"未命名")}${noteHTML(o)}</h3><div class="meta">${esc(o.job||"不限職業")} · ${filled} 個部位${o.plate?` · 投影台 ${esc(o.plate)}`:""}</div>${tagsOf(o).length?`<div class="tags">${tagsOf(o).map(t=>`<span class="tg">${esc(t)}</span>`).join("")}</div>`:""}</div></button>`}).join("")
+    return `<div class="cw"><button class="card" data-id="${esc(o.id)}"><div class="ph">${u?`<img src="${esc(u)}" alt="" loading="lazy">`:SIL}${o.wish?'<span class="wishb">預計想穿</span>':""}</div><div class="bd"><h3>${esc(o.name||"未命名")}${noteHTML(o)}</h3><div class="meta">${esc(o.job||"不限職業")} · ${filled} 個部位${o.plate?` · 投影台 ${esc(o.plate)}`:""}</div>${tagsOf(o).length?`<div class="tags">${tagsOf(o).map(t=>`<span class="tg">${esc(t)}</span>`).join("")}</div>`:""}</div></button><button type="button" class="favb" data-fav="${esc(o.id)}" aria-pressed="${!!o.fav}" aria-label="${o.fav?"取消最愛":"加入最愛"}：${esc(o.name||"未命名")}" title="${o.fav?"取消最愛":"加入最愛"}">${o.fav?"★":"☆"}</button></div>`}).join("")
     :`<div class="empty">${items.length?"<h2>找不到符合的幻化</h2>換個關鍵字或標籤試試。":"<h2>衣櫃還是空的</h2>按「＋ 新增幻化」記下你的第一套裝扮。"}</div>`;
 }
 
@@ -750,6 +755,9 @@ $("vdone").onclick=async()=>{const o={...viewing,wish:false,updated:Date.now()};
 $("vedit").onclick=()=>{fill(viewing);$("edit").showModal()};
 $("vcopy").onclick=async()=>{try{await navigator.clipboard.writeText(asText(viewing));toast("已複製")}catch{toast("無法複製，請手動選取")}};
 
+$("grid").addEventListener("click",async e=>{const f=e.target.closest(".favb");if(!f)return;
+  const o=items.find(x=>x.id===f.dataset.fav);if(!o)return;
+  const nf=!o.fav;try{await persist({...o,fav:nf,updated:Date.now()});toast(nf?"已加入最愛":"已取消最愛")}catch{toast("更新失敗")}});
 $("grid").onclick=e=>{const c=e.target.closest(".card");if(!c)return;const o=items.find(x=>x.id===c.dataset.id);if(o)openView(o)};
 $("catrow").onclick=e=>{const c=e.target.closest("[data-cat]");if(!c)return;cat=c.dataset.cat;render()};
 $("tagrow").onclick=e=>{const c=e.target.closest(".chip");if(!c)return;filterTag=c.dataset.tag;render()};
