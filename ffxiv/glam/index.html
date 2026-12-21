@@ -209,6 +209,19 @@ footer{border-top:1px solid var(--line);color:var(--mute);font-size:13px;padding
   <p>FINAL FANTASY XIV © SQUARE ENIX CO., LTD. All Rights Reserved.<br>本站為玩家自製工具，與 SQUARE ENIX 無關。</p>
 </div></footer>
 
+<dialog id="cinfo" aria-labelledby="cit" style="width:min(480px,100vw - 24px)">
+  <div class="dh"><h2 id="cit">登入前請先看</h2></div>
+  <div class="db">
+    <ul style="margin:0;padding-left:1.2em;display:grid;gap:8px">
+      <li>只有指定人員可以使用同步功能（因為流量會爆 QQ）。</li>
+      <li>不在名單內的帳號仍可登入，但只能登入、不能同步。</li>
+      <li>想同步資料到別台裝置？請先「匯出備份」，再到另一個瀏覽器「匯入備份」。</li>
+    </ul>
+    <p style="margin:0;font-size:13px;color:var(--mute)">不登入也能正常使用，資料只存在這個瀏覽器。</p>
+  </div>
+  <div class="df"><div><button type="button" id="ccancel">取消</button></div><div><button type="button" id="cgo" class="pri">我知道了，繼續登入</button></div></div>
+</dialog>
+
 <dialog id="crop" aria-labelledby="crt" style="width:min(640px,100vw - 24px)">
   <div class="dh"><h2 id="crt">裁切截圖</h2><button type="button" id="crcancel">取消</button></div>
   <div class="db">
@@ -468,10 +481,15 @@ async function shrinkBlob(file,max,q){
   c.getContext("2d").drawImage(bmp,0,0,c.width,c.height);
   return await new Promise(r=>c.toBlob(r,"image/jpeg",q));
 }
-const shrink=f=>shrinkBlob(f,1400,.86);
-const cloudErr=()=>toast("雲端同步失敗，已先存在本機");
-async function persist(o,blob,del=[]){await localPut(o,blob,del);if(user)cloudPut(o,blob,del).catch(cloudErr)}
-async function remove(o){await localDel(o);if(user)cloudDel(o).catch(cloudErr)}
+/* 自動壓縮：長邊最多 1000px，並逐步降低畫質／尺寸，直到小於約 180KB */
+async function shrink(f){
+  let max=1000,q=.82,b=await shrinkBlob(f,max,q);
+  while(b.size>180000&&(q>.52||max>600)){if(q>.52)q-=.08;else max=Math.round(max*.85);b=await shrinkBlob(f,max,q)}
+  return b;
+}
+const cloudErr=e=>{if(e&&e.code==="permission-denied")denied();else toast("雲端同步失敗，已先存在本機")};
+async function persist(o,blob,del=[]){await localPut(o,blob,del);if(user&&!noSync)cloudPut(o,blob,del).catch(cloudErr)}
+async function remove(o){await localDel(o);if(user&&!noSync)cloudDel(o).catch(cloudErr)}
 
 /* ---------- backup ---------- */
 const toDataURL=b=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=()=>rej(r.error);r.readAsDataURL(b)});
@@ -714,7 +732,7 @@ $("q").oninput=()=>{render();if(!ITEMS)loadData()?.then(render)};
 
 /* ---------- cloud sync (Firebase Auth + Firestore，選用) ---------- */
 const FBCFG={apiKey:"AIzaSyDN2ouRAv-avuWpzYSuXSePbM0BUEpOUSM",authDomain:"ffxivraidplanner-544da.firebaseapp.com",projectId:"ffxivraidplanner-544da",storageBucket:"ffxivraidplanner-544da.firebasestorage.app",messagingSenderId:"900507836825",appId:"1:900507836825:web:b0977bcbd7815a30aeb308"};
-let fb=null,user=null,unsub=null,chain=Promise.resolve();
+let fb=null,user=null,noSync=false,unsub=null,chain=Promise.resolve();
 const CKEY="ff14-glam-cloud";
 async function fbLoad(){
   if(fb)return fb;
@@ -728,12 +746,12 @@ const cDoc=(col,id)=>fb.F.doc(fb.db,"users",user.uid,col,id);
 const clean=o=>JSON.parse(JSON.stringify(o));
 function cloudUI(){
   const b=$("bcloud");
-  b.textContent=user?"☁ 已同步（登出）":"☁ 登入同步";
-  b.title=user?("目前登入：" + (user.email||"")):"用 Google 帳號登入，讓幻化同步到雲端";
-  setStatus(user?"已登入 Google，幻化會同步到你自己的 Firebase 雲端空間（只有你的帳號讀得到），本機也留一份。":NOTE);
+  b.textContent=user?(noSync?"☁ 已登入・未同步（登出）":"☁ 已同步（登出）"):"☁ 登入同步";
+  b.title=user?("目前登入：" + (user.email||"")):"用 Google 帳號登入（僅限指定人員可同步）";
+  setStatus(user?(noSync?"已登入，但這個帳號未開放雲端同步，資料只存在本機。要換裝置請先「匯出備份」，再到另一個瀏覽器「匯入備份」。":"已登入 Google，幻化會同步到你自己的 Firebase 雲端空間（只有你的帳號讀得到），本機也留一份。"):NOTE);
 }
 async function cloudPut(o,blob,del=[]){
-  if(!user)return;
+  if(!user||noSync)return;
   if(blob){
     let b=blob;if(b.size>550000)b=await shrinkBlob(b,1000,.7);
     await fb.F.setDoc(cDoc("images",o.imgId),{data:await toDataURL(b)});
@@ -742,7 +760,7 @@ async function cloudPut(o,blob,del=[]){
   for(const k of del)await fb.F.deleteDoc(cDoc("images",k)).catch(()=>{});
 }
 async function cloudDel(o){
-  if(!user)return;
+  if(!user||noSync)return;
   await fb.F.deleteDoc(cDoc("outfits",o.id));
   if(o.imgId)await fb.F.deleteDoc(cDoc("images",o.imgId)).catch(()=>{});
 }
@@ -770,24 +788,32 @@ function startSync(){
   if(unsub)unsub();let first=true;
   unsub=fb.F.onSnapshot(fb.F.collection(fb.db,"users",user.uid,"outfits"),snap=>{
     const f=first;first=false;
-    chain=chain.then(()=>onRemote(snap,f)).catch(()=>toast("雲端同步失敗，資料仍保留在本機"));
-  },()=>toast("無法讀取雲端（請確認 Firestore 規則與登入）"));
+    chain=chain.then(()=>onRemote(snap,f)).catch(cloudErr);
+  },e=>{if(e&&e.code==="permission-denied")denied();else toast("無法讀取雲端，資料仍保留在本機")});
+}
+function denied(){   // 不在白名單：維持登入，但停止同步，只用本機＋匯出匯入備份
+  if(noSync)return;noSync=true;
+  if(unsub){unsub();unsub=null}
+  cloudUI();toast("這個帳號未開放同步，資料只存在本機，請用匯出／匯入備份");
 }
 let inited=false;
 async function cloudInit(){
   if(inited)return;inited=true;
   try{
     await fbLoad();
-    fb.Au.onAuthStateChanged(fb.auth,u=>{user=u;cloudUI();if(u){localStorage.setItem(CKEY,"1");startSync()}else if(unsub){unsub();unsub=null}});
+    fb.Au.onAuthStateChanged(fb.auth,u=>{user=u;noSync=false;cloudUI();if(u){localStorage.setItem(CKEY,"1");startSync()}else if(unsub){unsub();unsub=null}});
   }catch{inited=false;toast("無法載入 Firebase，僅使用本機儲存")}
 }
+async function cloudLogin(){
+  try{await cloudInit();await fb.Au.signInWithPopup(fb.auth,new fb.Au.GoogleAuthProvider())}
+  catch(e){if(e&&e.code!=="auth/popup-closed-by-user"&&e.code!=="auth/cancelled-popup-request")toast("登入失敗："+(e.code||"請再試一次"))}
+}
 $("bcloud").onclick=async()=>{
-  try{
-    await cloudInit();
-    if(user){await fb.Au.signOut(fb.auth);localStorage.removeItem(CKEY);toast("已登出，本機資料保留");return}
-    await fb.Au.signInWithPopup(fb.auth,new fb.Au.GoogleAuthProvider());
-  }catch(e){if(e&&e.code!=="auth/popup-closed-by-user"&&e.code!=="auth/cancelled-popup-request")toast("登入失敗："+(e.code||"請再試一次"))}
+  if(user){try{await fb.Au.signOut(fb.auth)}catch{}localStorage.removeItem(CKEY);toast("已登出，本機資料保留");return}
+  $("cinfo").showModal();
 };
+$("cgo").onclick=()=>{$("cinfo").close();cloudLogin()};
+$("ccancel").onclick=()=>$("cinfo").close();
 
 render();boot().then(cloudInit);
 }
