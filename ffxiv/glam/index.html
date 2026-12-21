@@ -1,0 +1,670 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>我的幻化衣櫥</title>
+<meta name="description" content="私人的 FF14 幻化紀錄本，資料只存在自己的瀏覽器中。">
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#14161c;--panel:#1d2029;--ink:#ebe5d3;--mute:#9a9484;--gold:#cdb67a;--teal:#cdb67a;--glow:#7fc6e8;--line:#4a4636;--card:#1d2029;--inset:#0f1116;--red:#d9664f}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:radial-gradient(1200px 500px at 50% -120px,#262b38,transparent),var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:inherit;line-height:1.2;margin:0;font-weight:700;letter-spacing:.04em}
+a{color:var(--gold)}
+button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
+button{cursor:pointer;min-height:44px;border-radius:3px;border:1px solid var(--line);background:linear-gradient(#2a2d38,#1e212a);padding:0 16px;color:var(--ink)}
+button:hover{border-color:var(--gold);box-shadow:0 0 8px #cdb67a33}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid var(--glow);outline-offset:2px}
+.pri{background:linear-gradient(#5a4c2c,#3d3420);border-color:var(--gold);color:#fff3cf;font-weight:700}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{border-bottom:1px solid var(--line);position:relative}
+header::after{content:"";position:absolute;left:0;right:0;bottom:-4px;height:1px;background:linear-gradient(90deg,transparent,var(--gold),transparent);opacity:.6}
+header .wrap{display:flex;flex-wrap:wrap;gap:16px;align-items:end;justify-content:space-between;padding-block:26px 22px}
+header .back{color:var(--mute);font-size:14px;display:inline-block;margin-bottom:8px;text-decoration:none}
+header .back:hover{color:var(--gold)}
+header h1{font-size:clamp(28px,4.5vw,40px);color:#f4ecd2}
+header h1::before{content:"◆ ";color:var(--gold);font-size:.6em;vertical-align:.25em}
+header p{margin:8px 0 0;color:var(--mute);max-width:60ch;font-size:15px}
+#count{font-family:"Noto Sans TC",system-ui,sans-serif;font-size:36px;color:var(--gold);line-height:1;text-align:end}
+#count small{display:block;font:13px "Noto Sans TC";color:var(--mute);margin-top:4px;letter-spacing:.1em}
+.bar{position:sticky;top:0;z-index:5;background:#14161ce8;backdrop-filter:blur(6px);border-bottom:1px solid var(--line);margin-top:4px}
+.bar .wrap{display:flex;flex-wrap:wrap;gap:10px;padding-block:12px;align-items:center}
+#q{flex:1 1 220px;min-height:44px;border:1px solid var(--line);border-radius:3px;padding:0 14px;background:var(--inset)}
+#q:focus{border-color:var(--glow)}
+#tagrow{display:flex;gap:8px;overflow-x:auto;padding:0 20px 12px;max-width:1240px;margin:0 auto}
+.chip{flex:none;min-height:36px;border-radius:3px;padding:0 14px;font-size:14px}
+.chip[aria-pressed=true]{background:linear-gradient(#3b5a6b,#27404d);border-color:var(--glow);color:#e6f6ff}
+#status{font-size:13px;color:var(--mute);padding:8px 20px 0;max-width:1240px;margin:0 auto}
+</style>
+<header><div class="wrap">
+  <div><a class="back" href="../../index.html">← 回首頁</a><h1>我的幻化衣櫥</h1><p>只有你看得到的幻化紀錄本，不限格數。記下每個部位的裝備與染劑，想穿時再到投影台搭回來。</p></div>
+  <div id="count">0<small>套幻化</small></div>
+</div></header>
+<div class="bar"><div class="wrap">
+  <input id="q" type="search" placeholder="搜尋名稱、裝備、染劑、職業…" aria-label="搜尋">
+  <button id="favbtn" class="chip" aria-pressed="false">★ 只看最愛</button>
+  <button id="add" class="pri">＋ 新增幻化</button>
+  <button id="bexp" class="chip">匯出備份</button><button id="bimp" class="chip">匯入備份</button><button id="bcloud" class="chip">☁ 登入同步</button>
+  <input id="f_imp" type="file" accept="application/json,.json" hidden>
+</div>
+<div id="tagrow"></div></div>
+<div id="status">載入中…</div>
+
+<style>
+main{padding-block:20px 60px}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr));gap:16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:3px;overflow:hidden;display:flex;flex-direction:column;text-align:start;padding:0;min-height:0;cursor:pointer;color:var(--ink);box-shadow:inset 0 0 0 3px #14161c,inset 0 0 0 4px #3a3729}
+.card:hover{border-color:var(--gold);box-shadow:inset 0 0 0 3px #14161c,inset 0 0 0 4px var(--gold),0 0 14px #cdb67a33}
+.card .ph{aspect-ratio:3/4;background:var(--inset);display:grid;place-items:center;color:#3a3d4a;overflow:hidden;position:relative;margin:8px 8px 0;border:1px solid #2c2f3a}
+.card .ph img{width:100%;height:100%;object-fit:cover;display:block}
+.card .ph svg{width:46%}
+.card .fav{position:absolute;top:6px;right:8px;color:#ffd84a;font-size:22px;text-shadow:0 1px 3px #000}
+.card .bd{padding:12px 14px 16px}
+.card h3{font-size:18px;color:#f4ecd2}
+.card .meta{font-size:13px;color:var(--mute);margin-top:4px}
+.card .tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.tg{font-size:12px;border-radius:2px;padding:1px 8px;background:#2a2d38;border:1px solid #3d3a2c;color:var(--gold)}
+.empty{grid-column:1/-1;text-align:center;padding:60px 20px;color:var(--mute)}
+.empty h2{color:var(--ink);font-size:24px;margin-bottom:10px}
+</style>
+<main class="wrap"><div id="grid"></div></main>
+
+<style>
+dialog{border:1px solid var(--gold);border-radius:3px;padding:0;width:min(760px,100vw - 24px);max-height:calc(100dvh - 24px);background:var(--panel);color:var(--ink);box-shadow:0 0 0 3px #14161c,0 0 0 4px #4a4636,0 20px 60px #000a}
+dialog::backdrop{background:#05060acc}
+.dh{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:14px 20px;background:linear-gradient(#2a2d38,#1d2029);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:2}
+.dh h2{font-size:22px;color:#f4ecd2}
+.db{padding:18px 20px;display:grid;gap:16px}
+label.f,.f{display:grid;gap:4px;font-size:14px;color:var(--mute)}
+label.f input,label.f textarea,.slot input{border:1px solid var(--line);border-radius:3px;padding:10px 12px;background:var(--inset);min-height:44px;width:100%}
+label.f input:focus,label.f textarea:focus,.slot input:focus{border-color:var(--glow)}
+#jobbox{display:flex;flex-wrap:wrap;gap:6px;align-items:center;border:1px solid var(--line);border-radius:3px;background:var(--inset);padding:6px;min-height:44px}
+#jobbox:focus-within{border-color:var(--glow)}
+#jobchips{display:contents}
+.jc{display:inline-flex;align-items:center;gap:2px;background:#2a2d38;border:1px solid #3d3a2c;color:var(--gold);padding:0 2px 0 9px;border-radius:2px;font-size:14px;min-height:30px}
+.jc button{min-height:28px;min-width:28px;padding:0;border:0;background:none;color:var(--mute);font-size:18px;line-height:1}
+.jc button:hover{color:var(--red);box-shadow:none}
+#f_jobin{flex:1 1 120px;border:0!important;background:transparent!important;outline:0!important;min-height:30px!important;padding:0 6px!important;width:auto!important}
+.ic{width:36px;height:36px;flex:none;border:1px solid #3d3a2c;background:var(--inset);border-radius:2px}
+.si{width:28px;height:28px;flex:none;border:1px solid #3d3a2c;background:var(--inset);border-radius:2px}
+.si[hidden]{display:none}
+.slot span{display:flex;align-items:center;gap:6px}
+.vt .ic{width:28px;height:28px;margin-right:8px;vertical-align:middle}
+#pres ul{margin:0;padding:0;list-style:none;display:grid;gap:4px}
+#pres li{display:flex;gap:8px;align-items:center;flex-wrap:wrap;border-bottom:1px solid #2c2f3a;padding:4px 0}
+#pres .ok{color:#8fd19e}#pres .bad{color:var(--red)}#pres .nt{color:var(--mute);font-size:13px}
+#ptext{font-family:inherit}
+.two{align-items:start;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px}
+.shot{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.shot .pv{width:96px;aspect-ratio:3/4;border-radius:3px;background:var(--inset);border:1px dashed var(--line);overflow:hidden;display:grid;place-items:center;font-size:12px;color:var(--mute);text-align:center}
+.shot .pv img{width:100%;height:100%;object-fit:cover}
+fieldset{border:0;padding:0;margin:0}
+legend{font-family:"Noto Sans TC",system-ui,sans-serif;font-weight:600;font-size:17px;margin-bottom:8px;color:var(--gold)}
+.slot{display:grid;grid-template-columns:5em minmax(0,2fr) minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:center;padding:6px 0;border-top:1px solid #2c2f3a}
+.slot span{font-weight:500;font-size:15px;color:#d8d0b8}
+.slot .hd{font-size:12px;color:var(--mute)}
+.slot input[data-nodye]{opacity:.4}
+#ac{position:fixed;z-index:20;margin:0;padding:3px;list-style:none;background:#181b23;border:1px solid var(--gold);border-radius:3px;box-shadow:0 10px 30px #000b;max-height:min(320px,50vh);overflow-y:auto}
+#ac li{padding:8px 10px;border-radius:2px;cursor:pointer;display:flex;gap:10px;align-items:center;min-height:44px}
+#ac li[aria-selected=true],#ac li:hover{background:linear-gradient(90deg,#2b4656,#1f2f3a);box-shadow:inset 2px 0 0 var(--glow)}
+#ac b{font-weight:500}
+#ac small{display:block;font-size:13px;color:var(--mute)}
+#ac .msg{color:var(--mute);font-size:14px;cursor:default}
+.sw{flex:none;width:18px;height:18px;border-radius:2px;border:1px solid #fff4;display:inline-block;vertical-align:-3px}
+.vt .sw{margin-right:6px}
+@media(max-width:600px){.slot{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.slot span{grid-column:1/-1}.slot input.it{grid-column:1/-1}.slothead{display:none!important}}
+.df{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;padding:14px 20px;border-top:1px solid var(--line);position:sticky;bottom:0;background:var(--panel)}
+.df div{display:flex;gap:10px;flex-wrap:wrap}
+.danger{color:var(--red);border-color:#7a3a30}
+#view .db img.big{width:100%;max-height:60vh;object-fit:contain;border-radius:3px;background:var(--inset);border:1px solid #2c2f3a}
+.vt{width:100%;border-collapse:collapse;font-size:15px}
+.vt th,.vt td{text-align:start;padding:7px 8px;border-bottom:1px solid #2c2f3a;vertical-align:top}
+.vt th{font-size:13px;color:var(--gold);font-weight:500}
+.notes{white-space:pre-wrap;background:var(--inset);border:1px solid #2c2f3a;border-radius:3px;padding:12px}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#252833;border:1px solid var(--gold);color:var(--ink);padding:10px 18px;border-radius:3px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:50}
+#toast.on{opacity:1}
+footer{border-top:1px solid var(--line);color:var(--mute);font-size:13px;padding-block:18px 40px}footer p{margin:4px 0}
+</style>
+
+<dialog id="edit" aria-labelledby="et">
+  <form id="ef" method="dialog">
+    <div class="dh"><h2 id="et">新增幻化</h2><button type="button" id="ecancel">關閉</button></div>
+    <div class="db">
+      <div class="two">
+        <label class="f">名稱<input id="f_name" required placeholder="例：雪夜白魔"></label>
+        <div class="f" id="jobf"><span id="joblbl">適用職業（可多選，可輸入「近戰」「坦克」等分類）</span><div id="jobbox"><span id="jobchips"></span><input id="f_jobin" data-ac="job" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="ac" autocomplete="off" placeholder="輸入職業…" aria-labelledby="joblbl"></div></div>
+      </div>
+      <div class="two">
+        <label class="f">標籤（用逗號或空白分隔）<input id="f_tags" placeholder="例：冬季 正式 戰鬥"></label>
+        <label class="f">目前存在投影台第幾格（選填）<input id="f_plate" inputmode="numeric" placeholder="例：7"></label>
+      </div>
+      <div class="shot">
+        <div class="pv" id="pv">尚無截圖</div>
+        <div style="display:grid;gap:8px">
+          <label class="f">截圖（遊戲內拍照或螢幕截圖）<input id="f_img" type="file" accept="image/png,image/jpeg,image/webp"></label>
+          <button type="button" id="rmimg" hidden>移除截圖</button>
+        </div>
+      </div>
+      <fieldset>
+        <legend>各部位裝備與染劑</legend>
+        <button type="button" id="bpaste" class="chip" style="margin-bottom:8px">📋 貼上文字快速填入</button>
+        <div class="slot slothead"><span></span><span class="hd">裝備名稱</span><span class="hd">染劑 1</span><span class="hd">染劑 2</span></div>
+        <div id="slots"></div>
+        <p style="font-size:13px;color:var(--mute);margin:8px 0 0">輸入中、日、英文任一關鍵字都會列出該部位的裝備，選了之後會填入繁中服的正式名稱；繁中服還沒實裝的新裝備會先用簡中轉換的暫譯。</p>
+      </fieldset>
+      <ul id="ac" role="listbox" hidden></ul>
+      <label class="f">備註<textarea id="f_notes" rows="3" placeholder="例：配戴 /hat 關閉頭盔；搭配表情「優雅鞠躬」拍照"></textarea></label>
+    </div>
+    <div class="df">
+      <div><button type="button" id="edel" class="danger" hidden>刪除</button></div>
+      <div><label style="display:flex;align-items:center;gap:6px;min-height:44px"><input type="checkbox" id="f_fav" style="width:20px;height:20px">加入最愛</label><button type="submit" class="pri" id="esave">儲存</button></div>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="view" aria-labelledby="vt">
+  <div class="dh"><h2 id="vt"></h2><button type="button" id="vclose">關閉</button></div>
+  <div class="db" id="vb"></div>
+  <div class="df"><div><button type="button" id="vdel" class="danger">刪除</button><button type="button" id="vcopy">複製成文字</button></div><div><button type="button" id="vedit" class="pri">編輯</button></div></div>
+</dialog>
+
+<dialog id="confirm" aria-labelledby="ct" style="width:min(420px,100vw - 24px)">
+  <div class="db"><h2 id="ct" style="font-size:22px">確定刪除這套幻化？</h2><p style="margin:0;color:var(--mute)">刪除後無法復原。</p></div>
+  <div class="df"><div></div><div><button type="button" id="cno">取消</button><button type="button" id="cyes" class="pri">刪除</button></div></div>
+</dialog>
+
+<dialog id="imp" aria-labelledby="it" style="width:min(440px,100vw - 24px)">
+  <div class="db"><h2 id="it" style="font-size:22px">有 <span id="impn">0</span> 套幻化的 ID 已存在</h2><p style="margin:0;color:var(--mute)">要用備份檔的內容覆蓋現有的，還是略過這些？（不重複的會照常匯入）</p></div>
+  <div class="df"><div><button type="button" id="icancel">取消匯入</button></div><div><button type="button" id="iskip">略過</button><button type="button" id="iover" class="pri">覆蓋</button></div></div>
+</dialog>
+
+<footer><div class="wrap">
+  <p>裝備資料來源：<a href="https://github.com/thewakingsands/ffxiv-datamining-tc">thewakingsands/ffxiv-datamining-tc</a>（繁中）、<a href="https://github.com/InfSein/ffxiv-datamining-mixed">InfSein/ffxiv-datamining-mixed</a>（簡中、日、英）；裝備圖示來自 <a href="https://v2.xivapi.com/">XIVAPI</a>。</p>
+  <p>FINAL FANTASY XIV © SQUARE ENIX CO., LTD. All Rights Reserved.<br>本站為玩家自製工具，與 SQUARE ENIX 無關。</p>
+</div></footer>
+
+<dialog id="paste" aria-labelledby="pt" style="width:min(600px,100vw - 24px)">
+  <div class="dh"><h2 id="pt">貼上文字快速填入</h2><button type="button" id="pclose">關閉</button></div>
+  <div class="db">
+    <label class="f">一行一件裝備，染劑寫在括號裡，用 / 分隔（可省略）
+      <textarea id="ptext" rows="7" placeholder="阿拉米格長外衣(天空藍)&#10;甲片(天空藍/素雪白)&#10;休閒五分褲(素雪白)&#10;薩維奈涼鞋"></textarea></label>
+    <div id="pres" aria-live="polite" style="font-size:14px"></div>
+  </div>
+  <div class="df"><div></div><div><button type="button" id="pno">取消</button><button type="button" id="pyes" class="pri" disabled>套用到表單</button></div></div>
+</dialog>
+
+<div id="toast" role="status"></div>
+
+<script>
+{
+const SLOTS=[["main","主手"],["off","副手"],["head","頭部"],["body","身體"],["hands","手部"],["legs","腿部"],["feet","腳部"],["ears","耳飾"],["neck","項鍊"],["wrist","手鐲"],["ringR","右指環"],["ringL","左指環"]];
+const $=i=>document.getElementById(i);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const COL="outfits";
+let db=null,assets=null,items=[],filterTag="",onlyFav=false,editing=null,viewing=null,pendingImg=null,clearImg=false,mode="loading";
+
+const SLOTIDX={main:0,off:1,head:2,body:3,hands:4,legs:5,feet:6,ears:7,neck:8,wrist:9,ringR:10,ringL:10};
+const AC='role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="ac" autocomplete="off"';
+const onBoth=(t,f)=>{$("slots").addEventListener(t,f);$("jobbox").addEventListener(t,f)};
+$("slots").innerHTML=SLOTS.map(([k,n])=>`<div class="slot"><span><img class="si" alt="" hidden>${n}</span><input class="it" id="s_${k}" data-ac="item" data-slot="${SLOTIDX[k]}" ${AC} placeholder="搜尋${n}裝備" aria-label="${n}裝備"><input id="s_${k}_1" data-ac="dye" ${AC} placeholder="染劑1" aria-label="${n}染劑1"><input id="s_${k}_2" data-ac="dye" ${AC} placeholder="染劑2" aria-label="${n}染劑2"></div>`).join("");
+
+/* ---------- game data (items / dyes), loaded on demand ---------- */
+let ITEMS=null,STAINS=null,BYID=new Map(),DYEBY=new Map(),dataP=null;
+const norm=s=>String(s||"").toLowerCase().replace(/[\s·・\-'’]/g,"");
+function loadData(){
+  if(!dataP)dataP=Promise.all([fetch("items.json").then(r=>r.json()),fetch("stains.json").then(r=>r.json()),fetch("jobs.json").then(r=>r.json())]).then(([it,st,jl])=>{
+    ITEMS=it.map(([id,slot,dye,tc,chs,ja,en,icon,cv])=>{const o={id,slot,dye,tc,chs:chs||tc,ja,en,icon,cv};o.k=[tc,o.chs,ja,en].map(norm);BYID.set(id,o);return o});
+    STAINS=st.map(([id,color,tc,chs,ja,en])=>{const o={id,color,tc,chs:chs||tc,ja,en:en.trim()};o.k=[tc,o.chs,ja,o.en].map(norm);DYEBY.set(tc,o);return o});
+    buildJobs(jl);slotIcons();
+    if(viewing&&$("view").open)openView(viewing);
+  }).catch(()=>{dataP=null;toast("裝備資料載入失敗，仍可手動輸入")});
+  return dataP;
+}
+const icon=id=>"https://v2.xivapi.com/api/asset?path=ui/icon/"+String(Math.floor(id/1000)*1000).padStart(6,"0")+"/"+String(id).padStart(6,"0")+".tex&format=png";
+const iconImg=(it,cls)=>it&&it.icon?`<img class="${cls}" src="${icon(it.icon)}" alt="">`:"";
+function slotIcons(){SLOTS.forEach(([k])=>{const I=$("s_"+k),it=I.dataset.iid&&BYID.get(+I.dataset.iid),im=I.closest(".slot").querySelector(".si");
+  if(it&&it.icon){im.src=icon(it.icon);im.hidden=false}else{im.hidden=true;im.removeAttribute("src")}})}
+/* ---------- jobs ---------- */
+let JOBLIST=[];
+const GROUPS=[
+ ["全職業","全部 全職業 全职业 all 戰鬥 生產 採集",null],
+ ["戰鬥職業","戰鬥 战斗 戦闘 combat battle dow dom",["PLD","WAR","DRK","GNB","WHM","SCH","AST","SGE","MNK","DRG","NIN","SAM","RPR","VPR","BRD","MCH","DNC","BLM","SMN","RDM","PCT","BLU"]],
+ ["坦克","坦克 tank タンク 防護 t",["PLD","WAR","DRK","GNB"]],
+ ["補師","補師 治療 治疗 奶 healer ヒーラー h",["WHM","SCH","AST","SGE"]],
+ ["輸出職業","輸出 输出 dps アタッカー",["MNK","DRG","NIN","SAM","RPR","VPR","BRD","MCH","DNC","BLM","SMN","RDM","PCT","BLU"]],
+ ["近戰","近戰 近战 近接 melee",["MNK","DRG","NIN","SAM","RPR","VPR"]],
+ ["遠程物理","遠程物理 遠距物理 远程物理 遠物 ranged 物理遠程 レンジド",["BRD","MCH","DNC"]],
+ ["魔法遠程","魔法遠程 魔法 法系 法師 法师 caster キャスター 遠程魔法",["BLM","SMN","RDM","PCT","BLU"]],
+ ["生產職業","生產 生产 製作 制作 クラフター crafter doh",["CRP","BSM","ARM","GSM","LTW","WVR","ALC","CUL"]],
+ ["採集職業","採集 采集 ギャザラー gatherer dol",["MIN","BTN","FSH"]]];
+function buildJobs(jl){
+  const byAb=new Map(),tcOf=a=>byAb.get(a).tc;
+  const jobs=jl.map(([ab,tc,chs,ja,en])=>{const o={ab,tc,chs:chs||tc,ja,en,members:[tc],sub:[en,ab,ja].filter(Boolean).join(" · "),k:[tc,chs||tc,ja,en,ab].map(norm)};byAb.set(ab,o);return o});
+  const all=jobs.filter(o=>GROUPS.slice(1).some(g=>g[2]&&g[2].includes(o.ab))).map(o=>o.ab);
+  const gs=GROUPS.map(([tc,al,mem])=>{const m=(mem||all).map(a=>tcOf(a));return{tc,members:m,sub:"一次加入："+m.join("、"),k:[tc,...al.split(" ")].map(norm),grp:1}});
+  JOBLIST=[...gs,...jobs];
+}
+function jobSearch(q){
+  const n=norm(q);if(!n)return[];const a=[],b=[];
+  for(const o of JOBLIST){let hit=false,pre=false;for(const k of o.k){const p=k.indexOf(n);if(p>=0){hit=true;if(p===0)pre=true}}if(hit)(pre?a:b).push(o)}
+  return[...a,...b].slice(0,30);
+}
+let jobs=[];
+const splitJobs=t=>[...new Set(String(t||"").split(/[、,，\/／]+/).map(x=>x.trim()).filter(Boolean))];
+function drawJobs(){$("jobchips").innerHTML=jobs.map((j,i)=>`<span class="jc">${esc(j)}<button type="button" data-ji="${i}" aria-label="移除 ${esc(j)}">×</button></span>`).join("")}
+function addJobs(l){for(const j of l)if(!jobs.includes(j))jobs.push(j);drawJobs()}
+$("jobchips").onclick=e=>{const b=e.target.closest("button[data-ji]");if(!b)return;jobs.splice(+b.dataset.ji,1);drawJobs();$("f_jobin").focus()};
+$("jobbox").addEventListener("click",e=>{if(e.target.id==="jobbox")$("f_jobin").focus()});
+$("jobbox").addEventListener("keydown",e=>{const t=e.target;if(t.id!=="f_jobin")return;
+  if(e.key==="Backspace"&&!t.value&&jobs.length){jobs.pop();drawJobs()}
+  else if(e.key==="Enter"||e.key===","||e.key==="、"||e.key==="，"){e.preventDefault();const v=t.value.trim();if(v&&($("ac").hidden||acSel<0)){addJobs([v]);t.value="";acClose()}}
+});
+const swatch=name=>{const s=DYEBY.get(name);return s?`<i class="sw" style="background:${esc(s.color)}"></i>`:""};
+function search(list,q,max){
+  const n=norm(q);if(!n)return[];const a=[],b=[];
+  for(const o of list){let hit=-1,pre=false;for(let i=0;i<4;i++){const p=o.k[i].indexOf(n);if(p>=0){hit=i;pre=p===0;break}}
+    if(hit<0)continue;(pre?a:b).push([o,hit]);if(a.length>=max)break}
+  const by=(x,y)=>x[0].tc.length-y[0].tc.length;
+  return [...a.sort(by),...b.sort(by)].slice(0,max);
+}
+const LANG=["","簡中","日","英"];
+let acInput=null,acRes=[],acSel=-1;
+function acClose(){$("ac").hidden=true;if(acInput)acInput.setAttribute("aria-expanded","false");acInput?.removeAttribute("aria-activedescendant");acInput=null;acRes=[];acSel=-1}
+function acPlace(){if(!acInput)return;const r=acInput.getBoundingClientRect(),ac=$("ac"),w=Math.max(r.width,Math.min(340,innerWidth-16));
+  ac.style.width=w+"px";ac.style.left=Math.max(8,Math.min(r.left,innerWidth-w-8))+"px";
+  const below=innerHeight-r.bottom;if(below<200&&r.top>below){ac.style.top="";ac.style.bottom=(innerHeight-r.top+4)+"px"}else{ac.style.bottom="";ac.style.top=(r.bottom+4)+"px"}}
+async function acShow(inp){
+  acInput=inp;const ac=$("ac"),q=inp.value.trim();
+  if(!q){acClose();return}
+  if(!ITEMS){ac.innerHTML='<li class="msg">裝備資料載入中…</li>';ac.hidden=false;acPlace();await loadData();if(acInput!==inp||!ITEMS)return}
+  if(inp.dataset.ac==="job"){
+    acRes=jobSearch(q).map(o=>[o,0]);acSel=acRes.length?0:-1;
+    ac.innerHTML=acRes.length?acRes.map(([o],i)=>`<li role="option" id="ac${i}" data-i="${i}" aria-selected="${i===acSel}"><div><b>${o.grp?"◆ ":""}${esc(o.tc)}</b><small>${esc(o.sub)}</small></div></li>`).join(""):'<li class="msg">找不到，按 Enter 可直接加入輸入的名稱</li>';
+    ac.hidden=false;inp.setAttribute("aria-expanded","true");if(acSel>=0)inp.setAttribute("aria-activedescendant","ac0");acPlace();return;
+  }
+  const isDye=inp.dataset.ac==="dye",slot=+inp.dataset.slot;
+  acRes=search(isDye?STAINS:ITEMS.filter(o=>o.slot===slot),q,isDye?20:40);acSel=acRes.length?0:-1;
+  ac.innerHTML=acRes.length?acRes.map(([o,h],i)=>`<li role="option" id="ac${i}" data-i="${i}" aria-selected="${i===acSel}">${isDye?`<i class="sw" style="background:${esc(o.color)}"></i>`:iconImg(o,"ic")}<div><b>${esc(o.tc)}</b>${o.cv?'<small style="display:inline;margin-left:6px">繁中服尚未實裝・暫譯</small>':''}${h>0?`<small>${LANG[h]}：${esc(h===1?o.chs:h===2?o.ja:o.en)}</small>`:(!isDye&&o.en?`<small>${esc(o.en)}</small>`:"")}</div></li>`).join(""):'<li class="msg">找不到，也可以直接輸入名稱</li>';
+  ac.hidden=false;inp.setAttribute("aria-expanded","true");if(acSel>=0)inp.setAttribute("aria-activedescendant","ac0");acPlace();
+}
+function acPick(i){
+  const r=acRes[i];if(!r||!acInput)return;const [o]=r,inp=acInput;
+  if(inp.dataset.ac==="job"){addJobs(o.members);inp.value="";acClose();return}
+  inp.value=o.tc;
+  if(inp.dataset.ac==="item"){inp.dataset.iid=o.id;inp.dataset.iname=o.tc;markDye(inp,o.dye);slotIcons()}
+  acClose();inp.dispatchEvent(new Event("input",{bubbles:true}));acClose();
+  const row=inp.closest(".slot").querySelectorAll("input");const nx=[...row][[...row].indexOf(inp)+1];if(nx&&!nx.dataset.nodye)nx.focus();
+}
+function markDye(inp,n){const ins=[...inp.closest(".slot").querySelectorAll("input")].slice(1);
+  ins.forEach((d,j)=>{const off=n!=null&&j>=n;if(off){d.dataset.nodye="1";d.placeholder="不可染色"}else{delete d.dataset.nodye;d.placeholder="染劑"+(j+1)}})}
+onBoth("input",e=>{const t=e.target;if(!t.dataset.ac)return;
+  if(t.dataset.ac==="item"&&t.value!==t.dataset.iname){delete t.dataset.iid;delete t.dataset.iname;markDye(t,null);slotIcons()}
+  if(e.isTrusted)acShow(t)});
+onBoth("focusin",e=>{if(e.target.dataset.ac)loadData()});
+onBoth("keydown",e=>{
+  if($("ac").hidden||e.target!==acInput)return;const n=acRes.length;
+  if(e.key==="ArrowDown"||e.key==="ArrowUp"){e.preventDefault();if(!n)return;acSel=(acSel+(e.key==="ArrowDown"?1:n-1))%n;
+    [...$("ac").children].forEach((li,i)=>li.setAttribute("aria-selected",i===acSel));acInput.setAttribute("aria-activedescendant","ac"+acSel);$("ac"+acSel)?.scrollIntoView({block:"nearest"})}
+  else if(e.key==="Enter"){if(acSel>=0){e.preventDefault();acPick(acSel)}}
+  else if(e.key==="Tab"&&!e.shiftKey&&acSel>=0){const was=document.activeElement;acPick(acSel);if(document.activeElement!==was)e.preventDefault()}
+  else if(e.key==="Escape"){e.preventDefault();e.stopPropagation();acClose()}
+});
+$("ac").addEventListener("pointerdown",e=>{const li=e.target.closest("li[data-i]");if(li){e.preventDefault();acPick(+li.dataset.i)}});
+onBoth("focusin",e=>{if(e.target.dataset.ac)e.target.dataset.orig=e.target.value});
+/* 離開欄位時，如果剛打的字搜不到任何結果，就清空保持空白 */
+onBoth("focusout",e=>{const t=e.target,k=t.dataset.ac;if(!k||!t.value.trim()||!ITEMS||t.value===t.dataset.orig)return;
+  const none=k==="job"?!jobSearch(t.value).length:k==="dye"?!search(STAINS,t.value,1).length:!search(ITEMS.filter(o=>o.slot===+t.dataset.slot),t.value,1).length;
+  if(!none)return;t.value="";delete t.dataset.iid;delete t.dataset.iname;if(k==="item"){markDye(t,null);slotIcons()}});
+onBoth("focusout",()=>setTimeout(()=>{if(acInput&&document.activeElement!==acInput)acClose()},120));
+$("edit").addEventListener("scroll",acPlace,true);addEventListener("resize",acPlace);
+$("edit").addEventListener("close",acClose);
+$("edit").addEventListener("cancel",e=>{if(!$("ac").hidden){e.preventDefault();acClose()}});
+
+const toast=m=>{const t=$("toast");t.textContent=m;t.classList.add("on");clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove("on"),2200)};
+const imgUrl=o=>o.imgId?(imgUrls.get(o.imgId)||""):"";
+const tagsOf=o=>Array.isArray(o.tags)?o.tags:[];
+const hay=o=>[o.name,o.job,o.notes,...tagsOf(o),...SLOTS.flatMap(([k])=>{const s=(o.slots||{})[k]||{};const it=s.id&&BYID.get(s.id);return[s.item,s.d1,s.d2,...(it?[it.chs,it.ja,it.en]:[])]})].join(" ").toLowerCase();
+const SIL='<svg viewBox="0 0 64 96" fill="currentColor" aria-hidden="true"><circle cx="32" cy="16" r="11"/><path d="M14 34c4-5 11-7 18-7s14 2 18 7l6 30h-9l-3-16-2 44h-8l-2-26-2 26h-8l-2-44-3 16H8z"/></svg>';
+
+function render(){
+  const q=$("q").value.trim().toLowerCase();
+  const list=items.filter(o=>(!onlyFav||o.fav)&&(!filterTag||tagsOf(o).includes(filterTag))&&(!q||hay(o).includes(q)))
+    .sort((a,b)=>(b.fav?1:0)-(a.fav?1:0)||(b.updated||0)-(a.updated||0));
+  $("count").innerHTML=`${items.length}<small>套幻化</small>`;
+  const tags=[...new Set(items.flatMap(tagsOf))].sort();
+  if(filterTag&&!tags.includes(filterTag))filterTag="";
+  $("tagrow").innerHTML=tags.length?[`<button class="chip" data-tag="" aria-pressed="${!filterTag}">全部</button>`,...tags.map(t=>`<button class="chip" data-tag="${esc(t)}" aria-pressed="${filterTag===t}">${esc(t)}</button>`)].join(""):"";
+  $("grid").innerHTML=list.length?list.map(o=>{
+    const u=imgUrl(o),filled=SLOTS.filter(([k])=>((o.slots||{})[k]||{}).item).length;
+    return `<button class="card" data-id="${esc(o.id)}"><div class="ph">${u?`<img src="${esc(u)}" alt="" loading="lazy">`:SIL}${o.fav?'<span class="fav" aria-label="最愛">★</span>':""}</div><div class="bd"><h3>${esc(o.name||"未命名")}</h3><div class="meta">${esc(o.job||"不限職業")} · ${filled} 個部位${o.plate?` · 投影台 ${esc(o.plate)}`:""}</div>${tagsOf(o).length?`<div class="tags">${tagsOf(o).map(t=>`<span class="tg">${esc(t)}</span>`).join("")}</div>`:""}</div></button>`}).join("")
+    :`<div class="empty">${items.length?"<h2>找不到符合的幻化</h2>換個關鍵字或標籤試試。":"<h2>衣櫥還是空的</h2>按「＋ 新增幻化」記下你的第一套裝扮。"}</div>`;
+}
+
+/* ---------- storage: IndexedDB（outfits 存套裝、images 存截圖 Blob） ---------- */
+const LKEY="ff14-glam-local";
+const NOTE="資料只存在這台裝置的瀏覽器中，不會上傳到任何地方；清除瀏覽器資料或換裝置就看不到，建議定期按「匯出備份」。";
+let idb=null;const imgUrls=new Map(),memBlobs=new Map();
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const rq=r=>new Promise((res,rej)=>{r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
+const txDone=t=>new Promise((res,rej)=>{t.oncomplete=()=>res();t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error||new Error("abort"))});
+function idbOpen(){return new Promise((res,rej)=>{if(!window.indexedDB)return rej(new Error("no idb"));
+  const r=indexedDB.open("ff14-glam",1);
+  r.onupgradeneeded=()=>{r.result.createObjectStore("outfits",{keyPath:"id"});r.result.createObjectStore("images")};
+  r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);r.onblocked=()=>rej(new Error("blocked"))})}
+const setUrl=(id,blob)=>{if(imgUrls.has(id))URL.revokeObjectURL(imgUrls.get(id));imgUrls.set(id,URL.createObjectURL(blob))};
+const dropUrl=id=>{if(imgUrls.has(id)){URL.revokeObjectURL(imgUrls.get(id));imgUrls.delete(id)}};
+function setStatus(m){$("status").textContent=m;$("status").hidden=!m}
+
+async function migrate(){
+  let old;try{old=JSON.parse(localStorage.getItem(LKEY)||"null")}catch{return}
+  if(!Array.isArray(old))return;
+  for(const o of old){
+    if(!o||!o.id)continue;let blob=null;
+    if(o.imgData){try{blob=await (await fetch(o.imgData)).blob()}catch{}}
+    delete o.imgData;if(blob)o.imgId="i"+uid();
+    const t=idb.transaction(["outfits","images"],"readwrite");
+    t.objectStore("outfits").put(o);if(blob)t.objectStore("images").put(blob,o.imgId);await txDone(t);
+  }
+  try{localStorage.removeItem(LKEY)}catch{}
+}
+
+async function boot(){
+  try{
+    idb=await idbOpen();await migrate();
+    const t=idb.transaction(["outfits","images"]),im=t.objectStore("images");
+    const [os,blobs,keys]=await Promise.all([rq(t.objectStore("outfits").getAll()),rq(im.getAll()),rq(im.getAllKeys())]);
+    items=os;blobs.forEach((b,i)=>setUrl(keys[i],b));
+    setStatus(NOTE);navigator.storage?.persist?.().catch(()=>{});
+  }catch{
+    idb=null;items=[];
+    setStatus("這個瀏覽器無法使用本機儲存（可能是無痕模式），關閉頁面後資料會消失，請務必「匯出備份」。");
+  }
+  render();
+}
+
+/* o：套裝資料；blob：新截圖（可無）；del：要刪除的舊截圖 id */
+async function localPut(o,blob,del=[]){
+  if(idb){
+    const t=idb.transaction(["outfits","images"],"readwrite"),im=t.objectStore("images");
+    t.objectStore("outfits").put(o);if(blob)im.put(blob,o.imgId);del.forEach(k=>im.delete(k));await txDone(t);
+  }else{if(blob)memBlobs.set(o.imgId,blob);del.forEach(k=>memBlobs.delete(k))}
+  del.forEach(dropUrl);if(blob)setUrl(o.imgId,blob);
+  const i=items.findIndex(x=>x.id===o.id);if(i<0)items.push(o);else items[i]=o;render();
+}
+async function localDel(o){
+  if(idb){
+    const t=idb.transaction(["outfits","images"],"readwrite");
+    t.objectStore("outfits").delete(o.id);if(o.imgId)t.objectStore("images").delete(o.imgId);await txDone(t);
+  }else if(o.imgId)memBlobs.delete(o.imgId);
+  if(o.imgId)dropUrl(o.imgId);items=items.filter(x=>x.id!==o.id);render();
+}
+
+async function shrinkBlob(file,max,q){
+  const bmp=await createImageBitmap(file);const s=Math.min(1,max/Math.max(bmp.width,bmp.height));
+  const c=document.createElement("canvas");c.width=Math.round(bmp.width*s);c.height=Math.round(bmp.height*s);
+  c.getContext("2d").drawImage(bmp,0,0,c.width,c.height);
+  return await new Promise(r=>c.toBlob(r,"image/jpeg",q));
+}
+const shrink=f=>shrinkBlob(f,1400,.86);
+const cloudErr=()=>toast("雲端同步失敗，已先存在本機");
+async function persist(o,blob,del=[]){await localPut(o,blob,del);if(user)cloudPut(o,blob,del).catch(cloudErr)}
+async function remove(o){await localDel(o);if(user)cloudDel(o).catch(cloudErr)}
+
+/* ---------- backup ---------- */
+const toDataURL=b=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=()=>rej(r.error);r.readAsDataURL(b)});
+const getBlob=id=>idb?rq(idb.transaction("images").objectStore("images").get(id)):Promise.resolve(memBlobs.get(id));
+$("bexp").onclick=async()=>{
+  if(!items.length)return toast("目前沒有資料可匯出");
+  try{
+    const outfits=[];
+    for(const o of items){const c={...o};delete c.imgId;if(o.imgId){const b=await getBlob(o.imgId);if(b)c.imgData=await toDataURL(b)}outfits.push(c)}
+    const blob=new Blob([JSON.stringify({app:"ff14-glam",version:1,exported:new Date().toISOString(),outfits})],{type:"application/json"});
+    const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="glam-backup-"+new Date().toISOString().slice(0,10)+".json";
+    document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000);toast("已匯出 "+outfits.length+" 套");
+  }catch{toast("匯出失敗")}
+};
+const askImport=n=>new Promise(res=>{
+  const d=$("imp");$("impn").textContent=n;
+  const done=v=>{d.onclose=null;d.close();res(v)};
+  $("iover").onclick=()=>done("over");$("iskip").onclick=()=>done("skip");$("icancel").onclick=()=>done("cancel");
+  d.oncancel=()=>{d.close();res("cancel")};d.showModal();
+});
+$("bimp").onclick=()=>$("f_imp").click();
+$("f_imp").onchange=async e=>{
+  const f=e.target.files[0];e.target.value="";if(!f)return;
+  try{
+    const d=JSON.parse(await f.text());const list=Array.isArray(d)?d:d.outfits;if(!Array.isArray(list))throw 0;
+    const valid=list.filter(o=>o&&typeof o==="object"&&typeof o.id==="string"&&o.id);
+    if(!valid.length)throw 0;
+    const have=new Set(items.map(x=>x.id)),dup=valid.filter(o=>have.has(o.id)).length;
+    let over=true;if(dup){const a=await askImport(dup);if(a==="cancel")return;over=a==="over"}
+    let n=0,skip=0;
+    for(const src of valid){
+      const ex=items.find(x=>x.id===src.id);if(ex&&!over){skip++;continue}
+      const o={...src},data=o.imgData;delete o.imgData;delete o.imgId;
+      let blob=null;if(typeof data==="string"&&data.startsWith("data:")){try{blob=await (await fetch(data)).blob()}catch{}}
+      if(blob)o.imgId="i"+uid();
+      await persist(o,blob,ex&&ex.imgId?[ex.imgId]:[]);n++;
+    }
+    toast("已匯入 "+n+" 套"+(skip?"，略過 "+skip+" 套":""));
+  }catch{toast("無法讀取這個備份檔")}
+};
+
+/* ---------- editor ---------- */
+function fill(o){
+  editing=o;pendingImg=null;clearImg=false;
+  $("et").textContent=o.id?"編輯幻化":"新增幻化";
+  $("f_name").value=o.name||"";jobs=splitJobs(o.job);drawJobs();$("f_jobin").value="";$("f_tags").value=tagsOf(o).join(" ");$("f_plate").value=o.plate||"";
+  $("f_notes").value=o.notes||"";$("f_fav").checked=!!o.fav;$("f_img").value="";
+  SLOTS.forEach(([k])=>{const s=(o.slots||{})[k]||{};const I=$("s_"+k);I.value=s.item||"";if(s.id){I.dataset.iid=s.id;I.dataset.iname=s.item||""}else{delete I.dataset.iid;delete I.dataset.iname}markDye(I,s.dye??null);$("s_"+k+"_1").value=s.d1||"";$("s_"+k+"_2").value=s.d2||""});
+  $("edel").hidden=!o.id;showPv(imgUrl(o));slotIcons();loadData();
+}
+function showPv(u){$("pv").innerHTML=u?`<img src="${esc(u)}" alt="截圖預覽">`:"尚無截圖";$("rmimg").hidden=!u}
+function readForm(){
+  const slots={};SLOTS.forEach(([k])=>{const item=$("s_"+k).value.trim(),d1=$("s_"+k+"_1").value.trim(),d2=$("s_"+k+"_2").value.trim();const I=$("s_"+k),id=I.dataset.iid&&I.dataset.iname===item?+I.dataset.iid:0,it=id&&BYID.get(id);if(item||d1||d2){slots[k]={item,d1,d2};if(id){slots[k].id=id;if(it)slots[k].dye=it.dye}}});
+  return{name:$("f_name").value.trim(),job:[...new Set([...jobs,...splitJobs($("f_jobin").value)])].join("、"),tags:[...new Set($("f_tags").value.split(/[,，、\s]+/).map(s=>s.trim()).filter(Boolean))],plate:$("f_plate").value.trim(),notes:$("f_notes").value,fav:$("f_fav").checked,slots};
+}
+/* ---------- paste import ---------- */
+const LBL={"主手":0,"副手":1,"頭部":2,"頭":2,"身體":3,"身":3,"手部":4,"手":4,"腿部":5,"腿":5,"腳部":6,"腳":6,"耳飾":7,"項鍊":8,"手鐲":9,"右指環":10,"左指環":10,"指環":10,"戒指":10};
+const SK=[["main"],["off"],["head"],["body"],["hands"],["legs"],["feet"],["ears"],["neck"],["wrist"],["ringR","ringL"]];
+const SLOTNAME=Object.fromEntries(SLOTS);
+const stainOf=n=>{const k=norm(n);return STAINS.find(o=>o.k.some(x=>x===k))};
+const grams=t=>{const g=new Set();for(let i=0;i<t.length-1;i++)g.add(t.slice(i,i+2));return g};
+function similar(list,q,hint,limit){
+  const n=norm(q),ng=grams(n),nc=new Set(n),max=nc.size+3*ng.size,sc=[];
+  for(const o of list){if(hint!=null&&o.slot!==undefined&&o.slot!==hint)continue;
+    const t=norm(o.tc);let v=0;for(const c of nc)if(t.includes(c))v++;for(const g of ng)if(t.includes(g))v+=3;
+    if(v>=Math.min(max*.4,2))sc.push([v,o])}
+  return sc.sort((x,y)=>y[0]-x[0]||x[1].tc.length-y[1].tc.length).slice(0,limit).map(x=>x[1]);
+}
+function parsePaste(text){
+  const used=new Set(),res=[];
+  text.split(/\r?\n/).forEach((raw,li)=>{
+    let line=raw.trim();if(!line||line==="—"||/^(【|職業|标签|標籤|備註|备注)/.test(line))return;
+    const r={line,li,notes:[],fix:[]};res.push(r);
+    let hint=null;const m=line.match(/^(主手|副手|頭部|頭|身體|身|手部|手|腿部|腿|腳部|腳|耳飾|項鍊|手鐲|右指環|左指環|指環|戒指)\s*[:：]\s*/);
+    if(m){hint=LBL[m[1]];line=line.slice(m[0].length)}
+    let toks=[],nameLine=line;const dm=line.match(/[（(［\[]([^）)］\]]*)[）)］\]]\s*$/);
+    if(dm){toks=dm[1].split(/[\/／、,，+＋\s]+/).map(x=>x.trim()).filter(Boolean);nameLine=line.slice(0,dm.index).trim()}
+    if(!norm(nameLine)){res.pop();return}
+    const byHint=l=>hint==null?l:(l.some(o=>o.slot===hint)?l.filter(o=>o.slot===hint):l);
+    const find=nm=>{const n=norm(nm);if(!n)return{c:[],f:[]};
+      const c=byHint(ITEMS.filter(o=>o.k.some(k=>k===n)));if(c.length)return{c};
+      const f=byHint(ITEMS.filter(o=>o.k.some(k=>k.includes(n))));return f.length===1?{c:f,fuzzy:true}:{c:[],f}};
+    let fd=find(nameLine);
+    if(!fd.c.length&&dm){const f2=find(line);if(f2.c.length){fd=f2;toks=[]}}   // 名稱本身就帶括號，例如「…（複製品）」
+    if(!fd.c.length){
+      r.err=fd.f.length?"有多個可能，請選一個或寫得更完整":"找不到這件裝備";
+      (fd.f.length?fd.f.slice(0,5):similar(ITEMS,nameLine,hint,4)).forEach(o=>r.fix.push({from:nameLine,to:o.tc}));return;
+    }
+    if(fd.fuzzy)r.notes.push("模糊比對");
+    const c=fd.c,it=c.find(o=>SK[o.slot].some(k=>!used.has(k)));
+    if(!it){r.err="這個部位（"+SLOTNAME[SK[c[0].slot][0]]+"）已經有其他裝備";return}
+    const key=SK[it.slot].find(k=>!used.has(k));used.add(key);r.item=it;r.key=key;
+    let dyes=[];
+    for(const tk of toks){const st=stainOf(tk);
+      if(st)dyes.push(st);
+      else{r.notes.push("找不到染劑「"+tk+"」");similar(STAINS,tk,null,3).forEach(o=>r.fix.push({from:tk,to:o.tc}))}}
+    if(dyes.length>2)dyes=dyes.slice(0,2);
+    if(it.dye<dyes.length){r.notes.push(it.dye?"只能染"+it.dye+"色，多的染劑略過":"不可染色，染劑略過");dyes=dyes.slice(0,it.dye)}
+    r.dyes=dyes;r.d1=dyes[0]?dyes[0].tc:"";r.d2=dyes[1]?dyes[1].tc:"";
+  });
+  return res;
+}
+function setSlot(r){
+  const k=r.key,I=$("s_"+k);I.value=r.item.tc;I.dataset.iid=r.item.id;I.dataset.iname=r.item.tc;markDye(I,r.item.dye);
+  $("s_"+k+"_1").value=r.d1;$("s_"+k+"_2").value=r.d2;
+}
+let pasteRes=[];
+async function pasteRender(){
+  const t=$("ptext").value;
+  if(!t.trim()){$("pres").innerHTML="";$("pyes").disabled=true;pasteRes=[];return}
+  if(!ITEMS){$("pres").textContent="裝備資料載入中…";await loadData();if(!ITEMS)return}
+  pasteRes=parsePaste($("ptext").value);const ok=pasteRes.filter(r=>r.item);
+  const fx=(r,i)=>r.fix.length?`<span class="nt">可能是：</span>`+r.fix.map((f,j)=>`<button type="button" class="chip" data-ri="${i}" data-j="${j}">${esc(f.to)}</button>`).join(""):"";
+  $("pres").innerHTML=`<ul>${pasteRes.map((r,i)=>r.item?`<li><span class="ok">✓</span>${iconImg(r.item,"si")}<b>${esc(SLOTNAME[r.key])}</b> ${esc(r.item.tc)}${r.dyes.map(d=>`<span><i class="sw" style="background:${esc(d.color)}"></i>${esc(d.tc)}</span>`).join("")}${r.notes.length?`<span class="nt">${esc(r.notes.join("；"))}</span>`:""}${fx(r,i)}</li>`:`<li><span class="bad">✗</span>${esc(r.line)}<span class="nt">${esc(r.err)}</span>${fx(r,i)}</li>`).join("")}</ul>`;
+  $("pyes").disabled=!ok.length;$("pyes").textContent=ok.length?`套用 ${ok.length} 件到表單`:"套用到表單";
+}
+$("bpaste").onclick=()=>{loadData();$("ptext").value="";pasteRender();$("paste").showModal();$("ptext").focus()};
+$("ptext").oninput=pasteRender;
+$("pres").onclick=e=>{const b=e.target.closest("button[data-ri]");if(!b)return;
+  const r=pasteRes[+b.dataset.ri],f=r.fix[+b.dataset.j],ls=$("ptext").value.split(/\r?\n/);
+  ls[r.li]=ls[r.li].replace(f.from,f.to);$("ptext").value=ls.join("\n");pasteRender()};
+$("pclose").onclick=$("pno").onclick=()=>$("paste").close();
+$("pyes").onclick=()=>{const ok=pasteRes.filter(r=>r.item);ok.forEach(setSlot);slotIcons();$("paste").close();toast("已填入 "+ok.length+" 件，可再手動調整")};
+$("add").onclick=()=>{fill({});$("edit").showModal();$("f_name").focus()};
+$("ecancel").onclick=()=>$("edit").close();
+$("f_img").onchange=async e=>{const f=e.target.files[0];if(!f)return;try{pendingImg=await shrink(f);clearImg=false;showPv(URL.createObjectURL(pendingImg))}catch{toast("無法讀取這張圖片")}};
+$("rmimg").onclick=()=>{pendingImg=null;clearImg=true;$("f_img").value="";showPv("")};
+$("ef").onsubmit=async e=>{
+  e.preventDefault();const btn=$("esave");if(btn.disabled)return;btn.disabled=true;btn.textContent="儲存中…";
+  try{
+    const old=editing||{};const o={...old,...readForm(),id:old.id||("g"+uid()),created:old.created||Date.now(),updated:Date.now()};
+    delete o.imgData;const del=[];let blob=null;
+    if(clearImg||pendingImg){if(old.imgId)del.push(old.imgId);delete o.imgId}
+    if(pendingImg){blob=pendingImg;o.imgId="i"+uid()}
+    await persist(o,blob,del);$("edit").close();toast("已儲存");
+    if(viewing&&viewing.id===o.id)openView(o);
+  }catch(err){toast("儲存失敗，請再試一次")}
+  finally{btn.disabled=false;btn.textContent="儲存"}
+};
+$("edel").onclick=()=>$("confirm").showModal();
+$("vdel").onclick=()=>{editing=viewing;$("confirm").showModal()};
+$("cno").onclick=()=>$("confirm").close();
+$("cyes").onclick=async()=>{const o=editing;$("confirm").close();$("edit").close();$("view").close();if(o&&o.id){try{await remove(o);toast("已刪除")}catch{toast("刪除失敗")}}};
+
+/* ---------- viewer ---------- */
+function asText(o){
+  const L=[`【${o.name||"未命名"}】`];if(o.job)L.push("職業："+o.job);if(tagsOf(o).length)L.push("標籤："+tagsOf(o).join("、"));
+  SLOTS.forEach(([k,n])=>{const s=(o.slots||{})[k];if(s&&(s.item||s.d1||s.d2))L.push(`${n}：${s.item||"—"}${s.d1||s.d2?`（${[s.d1,s.d2].filter(Boolean).join(" / ")}）`:""}`)});
+  if(o.notes)L.push("備註："+o.notes);return L.join("\n");
+}
+function openView(o){loadData();
+  viewing=o;$("vt").textContent=o.name||"未命名";const u=imgUrl(o);
+  const rows=SLOTS.filter(([k])=>{const s=(o.slots||{})[k];return s&&(s.item||s.d1||s.d2)});
+  $("vb").innerHTML=(u?`<img class="big" src="${esc(u)}" alt="${esc(o.name)} 截圖">`:"")+
+    `<div class="meta" style="color:var(--mute)">${esc(o.job||"不限職業")}${o.plate?` · 目前在投影台第 ${esc(o.plate)} 格`:""}${tagsOf(o).length?" · "+tagsOf(o).map(esc).join("、"):""}</div>`+
+    (rows.length?`<table class="vt stack"><thead><tr><th>部位</th><th>裝備</th><th>染劑 1</th><th>染劑 2</th></tr></thead><tbody>${rows.map(([k,n])=>{const s=o.slots[k];return`<tr><td>${n}</td><td>${iconImg(s.id&&BYID.get(s.id),"ic")}${esc(s.item)}</td><td>${swatch(s.d1)}${esc(s.d1)}</td><td>${swatch(s.d2)}${esc(s.d2)}</td></tr>`}).join("")}</tbody></table>`:`<p style="color:var(--mute);margin:0">還沒有填寫裝備。</p>`)+
+    (o.notes?`<div class="notes">${esc(o.notes)}</div>`:"");
+  if(!$("view").open)$("view").showModal();
+}
+$("vclose").onclick=()=>{$("view").close();viewing=null};
+$("vedit").onclick=()=>{fill(viewing);$("edit").showModal()};
+$("vcopy").onclick=async()=>{try{await navigator.clipboard.writeText(asText(viewing));toast("已複製")}catch{toast("無法複製，請手動選取")}};
+
+$("grid").onclick=e=>{const c=e.target.closest(".card");if(!c)return;const o=items.find(x=>x.id===c.dataset.id);if(o)openView(o)};
+$("tagrow").onclick=e=>{const c=e.target.closest(".chip");if(!c)return;filterTag=c.dataset.tag;render()};
+$("favbtn").onclick=()=>{onlyFav=!onlyFav;$("favbtn").setAttribute("aria-pressed",onlyFav);render()};
+$("q").oninput=()=>{render();if(!ITEMS)loadData()?.then(render)};
+
+/* ---------- cloud sync (Firebase Auth + Firestore，選用) ---------- */
+const FBCFG={apiKey:"AIzaSyDN2ouRAv-avuWpzYSuXSePbM0BUEpOUSM",authDomain:"ffxivraidplanner-544da.firebaseapp.com",projectId:"ffxivraidplanner-544da",storageBucket:"ffxivraidplanner-544da.firebasestorage.app",messagingSenderId:"900507836825",appId:"1:900507836825:web:b0977bcbd7815a30aeb308"};
+let fb=null,user=null,unsub=null,chain=Promise.resolve();
+const CKEY="ff14-glam-cloud";
+async function fbLoad(){
+  if(fb)return fb;
+  const b="https://www.gstatic.com/firebasejs/10.8.0/";
+  const [A,Au,F]=await Promise.all([import(b+"firebase-app.js"),import(b+"firebase-auth.js"),import(b+"firebase-firestore.js")]);
+  const app=A.initializeApp(FBCFG);
+  fb={Au,F,auth:Au.getAuth(app),db:F.getFirestore(app)};
+  return fb;
+}
+const cDoc=(col,id)=>fb.F.doc(fb.db,"users",user.uid,col,id);
+const clean=o=>JSON.parse(JSON.stringify(o));
+function cloudUI(){
+  const b=$("bcloud");
+  b.textContent=user?"☁ 已同步（登出）":"☁ 登入同步";
+  b.title=user?("目前登入：" + (user.email||"")):"用 Google 帳號登入，讓幻化同步到雲端";
+  setStatus(user?"已登入 Google，幻化會同步到你自己的 Firebase 雲端空間（只有你的帳號讀得到），本機也留一份。":NOTE);
+}
+async function cloudPut(o,blob,del=[]){
+  if(!user)return;
+  if(blob){
+    let b=blob;if(b.size>550000)b=await shrinkBlob(b,1000,.7);
+    await fb.F.setDoc(cDoc("images",o.imgId),{data:await toDataURL(b)});
+  }
+  await fb.F.setDoc(cDoc("outfits",o.id),clean(o));
+  for(const k of del)await fb.F.deleteDoc(cDoc("images",k)).catch(()=>{});
+}
+async function cloudDel(o){
+  if(!user)return;
+  await fb.F.deleteDoc(cDoc("outfits",o.id));
+  if(o.imgId)await fb.F.deleteDoc(cDoc("images",o.imgId)).catch(()=>{});
+}
+async function pullOne(r){
+  const l=items.find(x=>x.id===r.id);if(l&&(l.updated||0)>=(r.updated||0))return;
+  let blob=null;
+  if(r.imgId&&!imgUrls.has(r.imgId)){try{const d=await fb.F.getDoc(cDoc("images",r.imgId));if(d.exists())blob=await (await fetch(d.data().data)).blob()}catch{}}
+  await localPut(r,blob,l&&l.imgId&&l.imgId!==r.imgId?[l.imgId]:[]);
+}
+async function onRemote(snap,first){
+  if(first){
+    const remote=new Map(snap.docs.map(d=>[d.id,d.data()]));
+    for(const [,r] of remote)await pullOne(r);
+    for(const l of [...items]){const r=remote.get(l.id);
+      if(!r||(r.updated||0)<(l.updated||0)){const blob=l.imgId?await getBlob(l.imgId):null;await cloudPut(l,blob)}}
+    toast("已同步");return;
+  }
+  for(const ch of snap.docChanges()){
+    if(ch.doc.metadata.hasPendingWrites)continue;
+    if(ch.type==="removed"){const l=items.find(x=>x.id===ch.doc.id);if(l)await localDel(l)}
+    else await pullOne(ch.doc.data());
+  }
+}
+function startSync(){
+  if(unsub)unsub();let first=true;
+  unsub=fb.F.onSnapshot(fb.F.collection(fb.db,"users",user.uid,"outfits"),snap=>{
+    const f=first;first=false;
+    chain=chain.then(()=>onRemote(snap,f)).catch(()=>toast("雲端同步失敗，資料仍保留在本機"));
+  },()=>toast("無法讀取雲端（請確認 Firestore 規則與登入）"));
+}
+let inited=false;
+async function cloudInit(){
+  if(inited)return;inited=true;
+  try{
+    await fbLoad();
+    fb.Au.onAuthStateChanged(fb.auth,u=>{user=u;cloudUI();if(u){localStorage.setItem(CKEY,"1");startSync()}else if(unsub){unsub();unsub=null}});
+  }catch{inited=false;toast("無法載入 Firebase，僅使用本機儲存")}
+}
+$("bcloud").onclick=async()=>{
+  try{
+    await cloudInit();
+    if(user){await fb.Au.signOut(fb.auth);localStorage.removeItem(CKEY);toast("已登出，本機資料保留");return}
+    await fb.Au.signInWithPopup(fb.auth,new fb.Au.GoogleAuthProvider());
+  }catch(e){if(e&&e.code!=="auth/popup-closed-by-user"&&e.code!=="auth/cancelled-popup-request")toast("登入失敗："+(e.code||"請再試一次"))}
+};
+
+render();boot().then(cloudInit);
+}
+</script>
+</body>
+</html>
