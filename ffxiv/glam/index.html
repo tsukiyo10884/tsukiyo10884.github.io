@@ -119,7 +119,7 @@ label.f input:focus,label.f textarea:focus,.slot input:focus{border-color:var(--
 .shot .pv img{width:100%;height:100%;object-fit:cover}
 fieldset{border:0;padding:0;margin:0}
 legend{font-family:"Noto Sans TC",system-ui,sans-serif;font-weight:600;font-size:17px;margin-bottom:8px;color:var(--gold)}
-.slot{display:grid;grid-template-columns:5em minmax(0,2fr) minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:center;padding:6px 0;border-top:1px solid #2c2f3a}
+.slot{display:grid;grid-template-columns:5em minmax(0,2fr) minmax(0,1fr) minmax(0,1fr) 44px;gap:8px;align-items:center;padding:6px 0;border-top:1px solid #2c2f3a}
 .slot span{font-weight:500;font-size:15px;color:#d8d0b8}
 .slot .hd{font-size:12px;color:var(--mute)}
 .slot input[data-nodye]{opacity:.4}
@@ -131,7 +131,9 @@ legend{font-family:"Noto Sans TC",system-ui,sans-serif;font-weight:600;font-size
 #ac .msg{color:var(--mute);font-size:14px;cursor:default}
 .sw{flex:none;width:18px;height:18px;border-radius:2px;border:1px solid #fff4;display:inline-block;vertical-align:-3px}
 .vt .sw{margin-right:6px}
-@media(max-width:600px){.slot{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.slot span{grid-column:1/-1}.slot input.it{grid-column:1/-1}.slothead{display:none!important}}
+.slot .del{min-width:44px;padding:0;display:grid;place-items:center;color:var(--mute)}
+.slot .del:hover{color:var(--red);border-color:#7a3a30}
+@media(max-width:600px){.slot{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 44px}.slot span{grid-column:1/3;grid-row:1}.slot .del{grid-column:3;grid-row:1}.slot input.it{grid-column:1/-1}.slot input[data-ac=dye]:nth-of-type(3){grid-column:2/4}.slothead{display:none!important}}
 .df{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;padding:14px 20px;border-top:1px solid var(--line);position:sticky;bottom:0;background:var(--panel)}
 .df div{display:flex;gap:10px;flex-wrap:wrap}
 .danger{color:var(--red);border-color:#7a3a30}
@@ -167,7 +169,7 @@ footer{border-top:1px solid var(--line);color:var(--mute);font-size:13px;padding
       <fieldset>
         <legend>各部位裝備與染劑</legend>
         <button type="button" id="bpaste" class="chip" style="margin-bottom:8px">📋 貼上文字快速填入</button>
-        <div class="slot slothead"><span></span><span class="hd">裝備名稱</span><span class="hd">染劑 1</span><span class="hd">染劑 2</span></div>
+        <div class="slot slothead"><span></span><span class="hd">裝備名稱</span><span class="hd">染劑 1</span><span class="hd">染劑 2</span><span></span></div>
         <div id="slots"></div>
         <p style="font-size:13px;color:var(--mute);margin:8px 0 0">輸入中、日、英文任一關鍵字都會列出該部位的裝備，選了之後會填入繁中服的正式名稱；繁中服還沒實裝的新裝備會先用簡中轉換的暫譯。</p>
       </fieldset>
@@ -236,7 +238,7 @@ let db=null,assets=null,items=[],filterTag="",cat="all",onlyFav=false,editing=nu
 const SLOTIDX={main:0,off:1,head:2,body:3,hands:4,legs:5,feet:6,ears:7,neck:8,wrist:9,ringR:10,ringL:10};
 const AC='role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="ac" autocomplete="off"';
 const onBoth=(t,f)=>{$("slots").addEventListener(t,f);$("jobbox").addEventListener(t,f)};
-$("slots").innerHTML=SLOTS.map(([k,n])=>`<div class="slot"><span><img class="si" alt="" hidden>${n}</span><input class="it" id="s_${k}" data-ac="item" data-slot="${SLOTIDX[k]}" ${AC} placeholder="搜尋${n}裝備" aria-label="${n}裝備"><input id="s_${k}_1" data-ac="dye" ${AC} placeholder="染劑1" aria-label="${n}染劑1"><input id="s_${k}_2" data-ac="dye" ${AC} placeholder="染劑2" aria-label="${n}染劑2"></div>`).join("");
+$("slots").innerHTML=SLOTS.map(([k,n])=>`<div class="slot"><span><img class="si" alt="" hidden>${n}</span><input class="it" id="s_${k}" data-ac="item" data-slot="${SLOTIDX[k]}" ${AC} placeholder="搜尋${n}裝備" aria-label="${n}裝備"><input id="s_${k}_1" data-ac="dye" ${AC} placeholder="染劑1" aria-label="${n}染劑1"><input id="s_${k}_2" data-ac="dye" ${AC} placeholder="染劑2" aria-label="${n}染劑2"><button type="button" class="del" aria-label="清除${n}這一列" title="清除這一列"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 10v6M14 10v6"/></svg></button></div>`).join("");
 
 /* ---------- game data (items / dyes), loaded on demand ---------- */
 let ITEMS=null,STAINS=null,BYID=new Map(),DYEBY=new Map(),dataP=null;
@@ -325,10 +327,11 @@ function acPick(i){
   acClose();inp.dispatchEvent(new Event("input",{bubbles:true}));acClose();
   const row=inp.closest(".slot").querySelectorAll("input");const nx=[...row][[...row].indexOf(inp)+1];if(nx&&!nx.dataset.nodye)nx.focus();
 }
+const clearDyes=inp=>[...inp.closest(".slot").querySelectorAll("input")].slice(1).forEach(d=>d.value="");
 function markDye(inp,n){const ins=[...inp.closest(".slot").querySelectorAll("input")].slice(1);
   ins.forEach((d,j)=>{const off=n!=null&&j>=n;if(off){d.dataset.nodye="1";d.placeholder="不可染色"}else{delete d.dataset.nodye;d.placeholder="染劑"+(j+1)}})}
 onBoth("input",e=>{const t=e.target;if(!t.dataset.ac)return;
-  if(t.dataset.ac==="item"&&t.value!==t.dataset.iname){delete t.dataset.iid;delete t.dataset.iname;markDye(t,null);slotIcons()}
+  if(t.dataset.ac==="item"&&t.value!==t.dataset.iname){delete t.dataset.iid;delete t.dataset.iname;markDye(t,null);slotIcons();if(!t.value.trim())clearDyes(t)}
   if(e.isTrusted)acShow(t)});
 onBoth("focusin",e=>{if(e.target.dataset.ac)loadData()});
 onBoth("keydown",e=>{
@@ -344,7 +347,7 @@ onBoth("focusin",e=>{if(e.target.dataset.ac)e.target.dataset.orig=e.target.value
 /* 離開欄位時，如果剛打的字搜不到任何結果，就清空保持空白 */
 onBoth("focusout",e=>{const t=e.target,k=t.dataset.ac;if(!k||!t.value.trim()||!ITEMS||t.value===t.dataset.orig)return;
   const none=k==="job"?!jobSearch(t.value).length:k==="dye"?!search(STAINS,t.value,1).length:!search(ITEMS.filter(o=>o.slot===+t.dataset.slot),t.value,1).length;
-  if(!none)return;t.value="";delete t.dataset.iid;delete t.dataset.iname;if(k==="item"){markDye(t,null);slotIcons()}});
+  if(!none)return;t.value="";delete t.dataset.iid;delete t.dataset.iname;if(k==="item"){markDye(t,null);slotIcons();clearDyes(t)}});
 onBoth("focusout",()=>setTimeout(()=>{if(acInput&&document.activeElement!==acInput)acClose()},120));
 $("edit").addEventListener("scroll",acPlace,true);addEventListener("resize",acPlace);
 $("edit").addEventListener("close",acClose);
@@ -591,6 +594,8 @@ $("pres").onclick=e=>{const b=e.target.closest("button[data-ri]");if(!b)return;
   ls[r.li]=ls[r.li].replace(f.from,f.to);$("ptext").value=ls.join("\n");pasteRender()};
 $("pclose").onclick=$("pno").onclick=()=>$("paste").close();
 $("pyes").onclick=()=>{const ok=pasteRes.filter(r=>r.item);ok.forEach(setSlot);slotIcons();$("paste").close();toast("已填入 "+ok.length+" 件，可再手動調整")};
+$("slots").addEventListener("click",e=>{const b=e.target.closest(".del");if(!b)return;
+  const I=b.closest(".slot").querySelector("input");I.value="";delete I.dataset.iid;delete I.dataset.iname;markDye(I,null);clearDyes(I);slotIcons();acClose()});
 $("add").onclick=()=>{fill({wish:cat==="wish"});$("edit").showModal();$("f_name").focus()};
 $("ecancel").onclick=()=>$("edit").close();
 /* ---------- crop ---------- */
