@@ -366,7 +366,8 @@ $("jobbox").addEventListener("keydown",e=>{const t=e.target;if(t.id!=="f_jobin")
   if(e.key==="Backspace"&&!t.value&&jobs.length){jobs.pop();drawJobs()}
   else if(e.key==="Enter"||e.key===","||e.key==="、"||e.key==="，"){e.preventDefault();const v=t.value.trim();if(v&&($("ac").hidden||acSel<0)){addJobs([v]);t.value="";acClose()}}
 });
-const acqHTML=name=>{const s=DYEBY.get(name);return s&&s.acq?`<small class="acq">${esc(s.acq).replace(/\n/g,"<br>")}</small>`:""};
+const acqBr=a=>esc(a).replace(/\n|、/g,"<br>");
+const acqHTML=name=>{const s=DYEBY.get(name);return s&&s.acq?`<small class="acq">${acqBr(s.acq)}</small>`:""};
 const swatch=name=>{const s=DYEBY.get(name);return s?`<i class="sw" style="background:${esc(s.color)}"></i>`:""};
 function search(list,q,max){
   const n=norm(q);if(!n)return[];const a=[],b=[];
@@ -392,7 +393,7 @@ async function acShow(inp){
   }
   const isDye=inp.dataset.ac==="dye",slot=+inp.dataset.slot;
   acRes=search(isDye?STAINS:ITEMS.filter(o=>o.slot===slot),q,isDye?20:40);acSel=acRes.length?0:-1;
-  ac.innerHTML=acRes.length?acRes.map(([o,h],i)=>`<li role="option" id="ac${i}" data-i="${i}" aria-selected="${i===acSel}">${isDye?`<i class="sw" style="background:${esc(o.color)}"></i>`:iconImg(o,"ic")}<div><b>${esc(o.tc)}</b>${o.cv?'<small style="display:inline;margin-left:6px">繁中服尚未實裝・暫譯</small>':''}${h>0&&h<4?`<small>${LANG[h]}：${esc(h===1?o.chs:h===2?o.ja:o.en)}</small>`:(!isDye&&o.en?`<small>${esc(o.en)}</small>`:"")}${isDye&&o.alt?`<small>繁中服名稱：${esc(o.alt)}</small>`:""}${isDye&&o.acq?`<small>繁中服：${esc(o.acq).replace(/\n/g,"；")}</small>`:""}</div>${!isDye&&o.lv?`<span class="lvt">Lv${o.lv}${catName(o)?" · "+esc(catName(o)):""}</span>`:""}</li>`).join(""):'<li class="msg">找不到，也可以直接輸入名稱</li>';
+  ac.innerHTML=acRes.length?acRes.map(([o,h],i)=>`<li role="option" id="ac${i}" data-i="${i}" aria-selected="${i===acSel}">${isDye?`<i class="sw" style="background:${esc(o.color)}"></i>`:iconImg(o,"ic")}<div><b>${esc(o.tc)}</b>${o.cv?'<small style="display:inline;margin-left:6px">繁中服尚未實裝・暫譯</small>':''}${h>0&&h<4?`<small>${LANG[h]}：${esc(h===1?o.chs:h===2?o.ja:o.en)}</small>`:(!isDye&&o.en?`<small>${esc(o.en)}</small>`:"")}${isDye&&o.alt?`<small>繁中服名稱：${esc(o.alt)}</small>`:""}${isDye&&o.acq?`<small>繁中服：${acqBr(o.acq)}</small>`:""}</div>${!isDye&&o.lv?`<span class="lvt">Lv${o.lv}${catName(o)?" · "+esc(catName(o)):""}</span>`:""}</li>`).join(""):'<li class="msg">找不到，也可以直接輸入名稱</li>';
   ac.hidden=false;inp.setAttribute("aria-expanded","true");if(acSel>=0)inp.setAttribute("aria-activedescendant","ac0");acPlace();
 }
 function acPick(i){
