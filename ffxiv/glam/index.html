@@ -152,7 +152,7 @@ label.f input:focus,label.f textarea:focus,.slot input:focus{border-color:var(--
 .dots button[aria-current=true]::before{background:var(--gold)}
 fieldset{border:0;padding:0;margin:0}
 legend{font-family:"Noto Sans TC",system-ui,sans-serif;font-weight:600;font-size:17px;margin-bottom:8px;color:var(--gold)}
-.slot{display:grid;grid-template-columns:5em minmax(0,2fr) minmax(0,1fr) minmax(0,1fr) 44px;gap:8px;align-items:center;padding:6px 0;border-top:1px solid #2c2f3a}
+.slot{display:grid;grid-template-columns:5em minmax(0,2fr) minmax(0,1fr) minmax(0,1fr) 112px;gap:8px;align-items:center;padding:6px 0;border-top:1px solid #2c2f3a}
 .slot span{font-weight:500;font-size:15px;color:#d8d0b8}
 .slot .hd{font-size:12px;color:var(--mute)}
 .slot input[data-nodye]{opacity:.4}
@@ -169,9 +169,15 @@ legend{font-family:"Noto Sans TC",system-ui,sans-serif;font-weight:600;font-size
 .sw{flex:none;width:18px;height:18px;border-radius:2px;border:1px solid #fff4;display:inline-block;vertical-align:-3px}
 .vt .sw{margin-right:6px}
 .vt .acq{display:block;margin-top:2px;font-size:12px;color:var(--mute);line-height:1.5}
+.slot .act{display:flex;gap:6px;justify-content:flex-end}
+.slot .addalt,.slot .swap{flex:1;padding:0;font-size:12px;white-space:nowrap}
+.slot .addalt:disabled{opacity:.35;cursor:default}
+.slotg .slot.alt{border-top-style:dashed}
+.slot.alt>span{color:var(--mute);font-size:13px;padding-left:10px}
+.vt tr.alt td{color:var(--mute);font-size:14px;background:#ffffff06}
 .slot .del{min-width:44px;padding:0;display:grid;place-items:center;color:var(--mute)}
 .slot .del:hover{color:var(--red);border-color:#7a3a30}
-@media(max-width:600px){.slot{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 44px}.slot span{grid-column:1/3;grid-row:1}.slot .del{grid-column:3;grid-row:1}.slot input.it{grid-column:1/-1}.slot input[data-ac=dye]:nth-of-type(3){grid-column:2/4}.slothead{display:none!important}}
+@media(max-width:600px){.slot{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.slot>span{grid-column:1;grid-row:1}.slot .act{grid-column:2;grid-row:1}.slot .addalt,.slot .swap{flex:0 0 72px}.slot input.it{grid-column:1/-1}.slothead{display:none!important}}
 .df{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;padding:14px 20px;border-top:1px solid var(--line);position:sticky;bottom:0;background:var(--panel)}
 .df div{display:flex;gap:10px;flex-wrap:wrap}
 .danger{color:var(--red);border-color:#7a3a30}
@@ -245,7 +251,8 @@ footer{border-top:1px solid var(--line);color:var(--mute);font-size:13px;padding
   <div class="db helptxt">
     <section><h3>搜尋裝備與染劑</h3><ul>
       <li>在各部位欄位輸入中文（繁、簡）、日文或英文的任何一段名稱，都會列出該部位的裝備，也看得到圖示、等級和可穿職業。</li>
-      <li>打的字找不到任何結果，離開欄位時會自動清空。</li></ul></section>
+      <li>打的字找不到任何結果，離開欄位時會自動清空。</li>
+      <li>按「＋備選」可以替該部位記下最多 2 件替代方案，按「設主選」能跟主選對調；最低等級等註記只看主選。</li></ul></section>
     <section><h3>貼上清單快速填入</h3><ul>
       <li>按「貼上文字快速填入」，一行寫一件裝備，染劑放在括號裡，例如 <code>阿拉米格長外衣(天空藍/素雪白)</code>。</li>
       <li>也可以直接貼上 Eorzea Collection 的裝備列表，部位和染劑會自動分好。</li>
@@ -307,7 +314,34 @@ let db=null,assets=null,items=[],filterTag="",cat="all",onlyFav=false,editing=nu
 const SLOTIDX={main:0,off:1,head:2,body:3,hands:4,legs:5,feet:6,ears:7,neck:8,wrist:9,ringR:10,ringL:10};
 const AC='role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="ac" autocomplete="off"';
 const onBoth=(t,f)=>{$("slots").addEventListener(t,f);$("jobbox").addEventListener(t,f)};
-$("slots").innerHTML=SLOTS.map(([k,n])=>`<div class="slot"><span><img class="si" alt="" hidden>${n}</span><input class="it" id="s_${k}" data-ac="item" data-slot="${SLOTIDX[k]}" ${AC} placeholder="搜尋${n}裝備" aria-label="${n}裝備"><input id="s_${k}_1" data-ac="dye" ${AC} placeholder="染劑1" aria-label="${n}染劑1"><input id="s_${k}_2" data-ac="dye" ${AC} placeholder="染劑2" aria-label="${n}染劑2"><button type="button" class="del" aria-label="清除${n}這一列" title="清除這一列"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 10v6M14 10v6"/></svg></button></div>`).join("");
+const MAXALT=2;
+const TRASH='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 3h4M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg>';
+function rowHTML(k,n,alt){
+  const id=v=>alt?"":` id="s_${k}${v}"`,nm=alt?n+"備選":n;
+  return `<div class="slot${alt?" alt":""}" data-k="${k}"><span><img class="si" alt="" hidden>${alt?"備選":n}</span><input class="it"${id("")} data-ac="item" data-slot="${SLOTIDX[k]}" ${AC} placeholder="搜尋${nm}裝備" aria-label="${nm}裝備"><input${id("_1")} data-ac="dye" ${AC} placeholder="染劑1" aria-label="${nm}染劑1"><input${id("_2")} data-ac="dye" ${AC} placeholder="染劑2" aria-label="${nm}染劑2"><div class="act">${alt?`<button type="button" class="swap" aria-label="把這件備選設為${n}主選" title="跟主選對調">設主選</button>`:`<button type="button" class="addalt" aria-label="新增${n}備選" title="新增備選（最多 ${MAXALT} 件）">＋備選</button>`}<button type="button" class="del" aria-label="${alt?"移除這件"+nm:"清除"+n+"這一列"}" title="${alt?"移除這件備選":"清除這一列"}">${TRASH}</button></div></div>`;
+}
+$("slots").innerHTML=SLOTS.map(([k,n])=>`<div class="slotg" data-g="${k}">${rowHTML(k,n)}</div>`).join("");
+const slotRows=()=>[...$("slots").querySelectorAll(".slot")];
+const groupOf=k=>$("slots").querySelector(`[data-g="${k}"]`);
+const altRows=k=>[...groupOf(k).querySelectorAll(".slot.alt")];
+function syncAlt(k){groupOf(k).querySelector(".addalt").disabled=altRows(k).length>=MAXALT}
+function rowData(row){
+  const [I,a,b]=row.querySelectorAll("input"),item=I.value.trim(),d1=a.value.trim(),d2=b.value.trim();
+  if(!item&&!d1&&!d2)return null;
+  const v={item,d1,d2},id=I.dataset.iid&&I.dataset.iname===item?+I.dataset.iid:0,it=id&&BYID.get(id);
+  if(id){v.id=id;if(it)v.dye=it.dye;else if(I.dataset.dn!==undefined)v.dye=+I.dataset.dn}
+  return v;
+}
+function setRow(row,v){
+  v=v||{};const [I,a,b]=row.querySelectorAll("input");I.value=v.item||"";
+  if(v.id){I.dataset.iid=v.id;I.dataset.iname=v.item||""}else{delete I.dataset.iid;delete I.dataset.iname}
+  markDye(I,v.dye??null);a.value=v.d1||"";b.value=v.d2||"";
+}
+function addAlt(k,v){
+  if(altRows(k).length>=MAXALT)return null;
+  groupOf(k).insertAdjacentHTML("beforeend",rowHTML(k,SLOTS.find(x=>x[0]===k)[1],true));
+  const row=altRows(k).at(-1);if(v)setRow(row,v);syncAlt(k);return row;
+}
 
 /* ---------- game data (items / dyes), loaded on demand ---------- */
 let JOBCAT=new Map(),JOBKEY=new Map(),ITEMS=null,STAINS=null,BYID=new Map(),DYEBY=new Map(),dataP=null;
@@ -324,7 +358,7 @@ function loadData(){
 }
 const icon=id=>"https://v2.xivapi.com/api/asset?path=ui/icon/"+String(Math.floor(id/1000)*1000).padStart(6,"0")+"/"+String(id).padStart(6,"0")+".tex&format=png";
 const iconImg=(it,cls)=>it&&it.icon?`<img class="${cls}" src="${icon(it.icon)}" alt="">`:"";
-function slotIcons(){SLOTS.forEach(([k])=>{const I=$("s_"+k),it=I.dataset.iid&&BYID.get(+I.dataset.iid),im=I.closest(".slot").querySelector(".si");
+function slotIcons(){slotRows().forEach(row=>{const I=row.querySelector("input"),it=I.dataset.iid&&BYID.get(+I.dataset.iid),im=row.querySelector(".si");
   if(it&&it.icon){im.src=icon(it.icon);im.hidden=false}else{im.hidden=true;im.removeAttribute("src")}})}
 /* ---------- jobs ---------- */
 let JOBLIST=[];
@@ -422,6 +456,7 @@ function acPick(i){
 }
 const clearDyes=inp=>[...inp.closest(".slot").querySelectorAll("input")].slice(1).forEach(d=>d.value="");
 function markDye(inp,n){const ins=[...inp.closest(".slot").querySelectorAll("input")].slice(1);
+  if(n!=null)inp.dataset.dn=n;else delete inp.dataset.dn;
   ins.forEach((d,j)=>{const off=n!=null&&j>=n;if(off){d.dataset.nodye="1";d.placeholder="不可染色"}else{delete d.dataset.nodye;d.placeholder="染劑"+(j+1)}})}
 onBoth("input",e=>{const t=e.target;if(!t.dataset.ac)return;
   if(t.dataset.ac==="item"&&t.value!==t.dataset.iname){delete t.dataset.iid;delete t.dataset.iname;markDye(t,null);slotIcons();if(!t.value.trim())clearDyes(t)}
@@ -451,7 +486,7 @@ const MAXPIC=3;
 const imgIds=o=>Array.isArray(o.imgIds)?o.imgIds:(o.imgId?[o.imgId]:[]);   // 舊資料只有單一 imgId
 const imgList=o=>imgIds(o).map(k=>imgUrls.get(k)).filter(Boolean);
 const tagsOf=o=>Array.isArray(o.tags)?o.tags:[];
-const hay=o=>[o.name,o.job,o.notes,...tagsOf(o),...SLOTS.flatMap(([k])=>{const s=(o.slots||{})[k]||{};const it=s.id&&BYID.get(s.id);return[s.item,s.d1,s.d2,...(it?[it.chs,it.ja,it.en]:[])]})].join(" ").toLowerCase();
+const hay=o=>[o.name,o.job,o.notes,...tagsOf(o),...SLOTS.flatMap(([k])=>{const m=(o.slots||{})[k]||{};return[m,...(m.alts||[])].flatMap(s=>{const it=s.id&&BYID.get(s.id);return[s.item,s.d1,s.d2,...(it?[it.chs,it.ja,it.en]:[])]})})].join(" ").toLowerCase();
 const SIL='<svg viewBox="0 0 64 96" fill="currentColor" aria-hidden="true"><circle cx="32" cy="16" r="11"/><path d="M14 34c4-5 11-7 18-7s14 2 18 7l6 30h-9l-3-16-2 44h-8l-2-26-2 26h-8l-2-44-3 16H8z"/></svg>';
 
 function render(){
@@ -597,7 +632,7 @@ function fill(o){
   $("et").textContent=o.id?"編輯幻化":"新增幻化";
   $("f_name").value=o.name||"";jobs=splitJobs(o.job);drawJobs();$("f_jobin").value="";$("f_tags").value=tagsOf(o).join(" ");$("f_plate").value=o.plate||"";
   $("f_notes").value=o.notes||"";$("f_fav").checked=!!o.fav;$("f_wish").checked=!!o.wish;$("f_img").value="";
-  SLOTS.forEach(([k])=>{const s=(o.slots||{})[k]||{};const I=$("s_"+k);I.value=s.item||"";if(s.id){I.dataset.iid=s.id;I.dataset.iname=s.item||""}else{delete I.dataset.iid;delete I.dataset.iname}markDye(I,s.dye??null);$("s_"+k+"_1").value=s.d1||"";$("s_"+k+"_2").value=s.d2||""});
+  SLOTS.forEach(([k])=>{const s=(o.slots||{})[k]||{};altRows(k).forEach(r=>r.remove());setRow(groupOf(k).querySelector(".slot"),s);(s.alts||[]).forEach(v=>addAlt(k,v));syncAlt(k)});
   $("edel").hidden=!o.id;drawPics();slotIcons();loadData();
 }
 function drawPics(){
@@ -609,7 +644,9 @@ function drawPics(){
   $("picmsg").textContent=pics.length>=MAXPIC?`已放滿 ${MAXPIC} 張，要換圖請先移除一張`:`最多 ${MAXPIC} 張，目前 ${pics.length} 張；第一張是封面`;
 }
 function readForm(){
-  const slots={};SLOTS.forEach(([k])=>{const item=$("s_"+k).value.trim(),d1=$("s_"+k+"_1").value.trim(),d2=$("s_"+k+"_2").value.trim();const I=$("s_"+k),id=I.dataset.iid&&I.dataset.iname===item?+I.dataset.iid:0,it=id&&BYID.get(id);if(item||d1||d2){slots[k]={item,d1,d2};if(id){slots[k].id=id;if(it)slots[k].dye=it.dye}}});
+  const slots={};SLOTS.forEach(([k])=>{
+    const list=[...groupOf(k).querySelectorAll(".slot")].map(rowData).filter(Boolean);   // 主選清空時，第一件備選遞補
+    if(list.length){const [main,...alts]=list;slots[k]=alts.length?{...main,alts}:main}});
   return{name:$("f_name").value.trim(),job:[...new Set([...jobs,...splitJobs($("f_jobin").value)])].join("、"),tags:[...new Set($("f_tags").value.split(/[,，、\s]+/).map(s=>s.trim()).filter(Boolean))],plate:$("f_plate").value.trim(),notes:$("f_notes").value,fav:$("f_fav").checked,wish:$("f_wish").checked,slots};
 }
 /* ---------- paste import ---------- */
@@ -651,11 +688,11 @@ function tokenize(t){
   return out;
 }
 function parsePaste(text){
-  const used=new Set(),res=[];
+  const used=new Set(),nalt={},res=[];
   text.split(/\r?\n/).forEach((raw,li)=>{
     let line=raw.trim();if(!line||line==="—"||/^(【|職業|标签|標籤|備註|备注)/.test(line))return;
     const r={line,li,notes:[],fix:[]};res.push(r);
-    let hint=null;const m=line.match(/^(主手|副手|頭部|頭|身體|身|手部|手|腿部|腿|腳部|腳|耳飾|項鍊|手鐲|右指環|左指環|指環|戒指)\s*[:：]\s*/);
+    let hint=null;const m=line.match(/^(主手|副手|頭部|頭|身體|身|手部|手|腿部|腿|腳部|腳|耳飾|項鍊|手鐲|右指環|左指環|指環|戒指)(?:備選)?\s*[:：]\s*/);
     if(m){hint=LBL[m[1]];line=line.slice(m[0].length)}
     let toks=[],nameLine=line;const dm=line.match(/[（(［\[]([^）)］\]]*)[）)］\]]\s*$/);
     if(dm){toks=tokenize(dm[1]);nameLine=line.slice(0,dm.index).trim()}
@@ -673,9 +710,14 @@ function parsePaste(text){
       (fd.f.length?fd.f.slice(0,5):similar(ITEMS,nameLine,hint,4)).forEach(o=>r.fix.push({from:nameLine,to:o.tc}));return;
     }
     if(fd.fuzzy)r.notes.push("模糊比對");
-    const c=fd.c,it=c.find(o=>SK[o.slot].some(k=>!used.has(k)));
-    if(!it){r.err="這個部位（"+SLOTNAME[SK[c[0].slot][0]]+"）已經有其他裝備";return}
-    const key=SK[it.slot].find(k=>!used.has(k));used.add(key);r.item=it;r.key=key;
+    const c=fd.c;let it=c.find(o=>SK[o.slot].some(k=>!used.has(k))),key;
+    if(it){key=SK[it.slot].find(k=>!used.has(k));used.add(key)}
+    else{   // 同部位的第二件以後放進備選（指環左右都有了才算）
+      it=c[0];key=SK[it.slot].find(k=>(nalt[k]||0)<MAXALT);
+      if(!key){r.err="這個部位（"+SLOTNAME[SK[it.slot][0]]+"）的備選已經滿了";return}
+      nalt[key]=(nalt[key]||0)+1;r.alt=true;
+    }
+    r.item=it;r.key=key;
     let dyes=[];
     for(const tk of toks){const st=stainOf(tk);
       if(st)dyes.push(st);
@@ -687,8 +729,9 @@ function parsePaste(text){
   return res;
 }
 function setSlot(r){
-  const k=r.key,I=$("s_"+k);I.value=r.item.tc;I.dataset.iid=r.item.id;I.dataset.iname=r.item.tc;markDye(I,r.item.dye);
-  $("s_"+k+"_1").value=r.d1;$("s_"+k+"_2").value=r.d2;
+  const v={item:r.item.tc,id:r.item.id,dye:r.item.dye,d1:r.d1,d2:r.d2},main=groupOf(r.key).querySelector(".slot");
+  if(!r.alt||!rowData(main))setRow(main,v);
+  else if(!addAlt(r.key,v))toast(SLOTNAME[r.key]+"的備選已滿，略過 "+r.item.tc);
 }
 let pasteRes=[];
 async function pasteRender(){
@@ -697,7 +740,7 @@ async function pasteRender(){
   if(!ITEMS){$("pres").textContent="裝備資料載入中…";await loadData();if(!ITEMS)return}
   pasteRes=parsePaste($("ptext").value);const ok=pasteRes.filter(r=>r.item);
   const fx=(r,i)=>r.fix.length?`<span class="nt">可能是：</span>`+r.fix.map((f,j)=>`<button type="button" class="chip" data-ri="${i}" data-j="${j}">${esc(f.to)}</button>`).join(""):"";
-  $("pres").innerHTML=`<ul>${pasteRes.map((r,i)=>r.item?`<li><span class="ok">✓</span>${iconImg(r.item,"si")}<b>${esc(SLOTNAME[r.key])}</b> ${esc(r.item.tc)}${r.dyes.map(d=>`<span><i class="sw" style="background:${esc(d.color)}"></i>${esc(d.tc)}</span>`).join("")}${r.notes.length?`<span class="nt">${esc(r.notes.join("；"))}</span>`:""}${fx(r,i)}</li>`:`<li><span class="bad">✗</span>${esc(r.line)}<span class="nt">${esc(r.err)}</span>${fx(r,i)}</li>`).join("")}</ul>`;
+  $("pres").innerHTML=`<ul>${pasteRes.map((r,i)=>r.item?`<li><span class="ok">✓</span>${iconImg(r.item,"si")}<b>${esc(SLOTNAME[r.key])}${r.alt?"（備選）":""}</b> ${esc(r.item.tc)}${r.dyes.map(d=>`<span><i class="sw" style="background:${esc(d.color)}"></i>${esc(d.tc)}</span>`).join("")}${r.notes.length?`<span class="nt">${esc(r.notes.join("；"))}</span>`:""}${fx(r,i)}</li>`:`<li><span class="bad">✗</span>${esc(r.line)}<span class="nt">${esc(r.err)}</span>${fx(r,i)}</li>`).join("")}</ul>`;
   $("pyes").disabled=!ok.length;$("pyes").textContent=ok.length?`套用 ${ok.length} 件到表單`:"套用到表單";
 }
 $("bpaste").onclick=()=>{loadData();$("ptext").value="";pasteRender();$("paste").showModal();$("ptext").focus()};
@@ -707,8 +750,13 @@ $("pres").onclick=e=>{const b=e.target.closest("button[data-ri]");if(!b)return;
   ls[r.li]=ls[r.li].replace(f.from,f.to);$("ptext").value=ls.join("\n");pasteRender()};
 $("pclose").onclick=$("pno").onclick=()=>$("paste").close();
 $("pyes").onclick=()=>{const ok=pasteRes.filter(r=>r.item);ok.forEach(setSlot);slotIcons();$("paste").close();toast("已填入 "+ok.length+" 件，可再手動調整")};
-$("slots").addEventListener("click",e=>{const b=e.target.closest(".del");if(!b)return;
-  const I=b.closest(".slot").querySelector("input");I.value="";delete I.dataset.iid;delete I.dataset.iname;markDye(I,null);clearDyes(I);slotIcons();acClose()});
+$("slots").addEventListener("click",e=>{const b=e.target.closest(".act button");if(!b)return;
+  const row=b.closest(".slot"),k=row.dataset.k;acClose();
+  if(b.classList.contains("addalt")){const r=addAlt(k);if(r){loadData();r.querySelector("input").focus()}}
+  else if(b.classList.contains("swap")){const main=groupOf(k).querySelector(".slot"),x=rowData(main),y=rowData(row);setRow(main,y);setRow(row,x);slotIcons()}
+  else if(row.classList.contains("alt")){row.remove();syncAlt(k)}
+  else{setRow(row,null);slotIcons()}
+});
 $("add").onclick=()=>{fill({wish:cat==="wish"});$("edit").showModal();$("f_name").focus()};
 $("ecancel").onclick=()=>$("edit").close();
 /* ---------- crop ---------- */
@@ -802,7 +850,7 @@ function initSlider(){
 }
 function asText(o){
   const L=[`【${o.name||"未命名"}】`+(o.lv||o.wait74?`（${[o.lv?"Lv"+o.lv:"",o.wait74?"待7.4幻化解禁":""].filter(Boolean).join("・")}）`:"")];if(o.job)L.push("職業："+o.job);if(tagsOf(o).length)L.push("標籤："+tagsOf(o).join("、"));
-  SLOTS.forEach(([k,n])=>{const s=(o.slots||{})[k];if(s&&(s.item||s.d1||s.d2))L.push(`${n}：${s.item||"—"}${s.d1||s.d2?`（${[s.d1,s.d2].filter(Boolean).join(" / ")}）`:""}`)});
+  SLOTS.forEach(([k,n])=>{const m=(o.slots||{})[k];if(!m)return;[m,...(m.alts||[])].forEach((s,i)=>{if(s.item||s.d1||s.d2)L.push(`${n}${i?"備選":""}：${s.item||"—"}${s.d1||s.d2?`（${[s.d1,s.d2].filter(Boolean).join(" / ")}）`:""}`)})});
   if(o.notes)L.push("備註："+o.notes);return L.join("\n");
 }
 function openView(o){loadData();
@@ -810,7 +858,7 @@ function openView(o){loadData();
   const rows=SLOTS.filter(([k])=>{const s=(o.slots||{})[k];return s&&(s.item||s.d1||s.d2)});
   $("vb").innerHTML=sliderHTML(pl,o.name)+
     `<div class="meta" style="color:var(--mute)">${o.wish?"預計想穿 · ":""}${esc(o.job||"不限職業")}${o.plate?` · 目前在投影台第 ${esc(o.plate)} 格`:""}${tagsOf(o).length?" · "+tagsOf(o).map(esc).join("、"):""}</div>`+
-    (rows.length?`<table class="vt stack"><thead><tr><th>部位</th><th>裝備</th><th>染劑 1</th><th>染劑 2</th></tr></thead><tbody>${rows.map(([k,n])=>{const s=o.slots[k];return`<tr><td>${n}</td><td>${iconImg(s.id&&BYID.get(s.id),"ic")}${itemLink(s)}${(()=>{const it=s.id&&BYID.get(s.id);return it&&it.lv?` <small style="color:var(--mute)">Lv${it.lv}</small>`:""})()}</td><td>${swatch(s.d1)}${esc(s.d1)}${acqHTML(s.d1)}</td><td>${swatch(s.d2)}${esc(s.d2)}${acqHTML(s.d2)}</td></tr>`}).join("")}</tbody></table>`:`<p style="color:var(--mute);margin:0">還沒有填寫裝備。</p>`)+
+    (rows.length?`<table class="vt stack"><thead><tr><th>部位</th><th>裝備</th><th>染劑 1</th><th>染劑 2</th></tr></thead><tbody>${rows.map(([k,n])=>{const m=o.slots[k];return[m,...(m.alts||[])].map((s,i)=>`<tr${i?' class="alt"':""}><td>${i?"備選":n}</td><td>${iconImg(s.id&&BYID.get(s.id),"ic")}${itemLink(s)}${(()=>{const it=s.id&&BYID.get(s.id);return it&&it.lv?` <small style="color:var(--mute)">Lv${it.lv}</small>`:""})()}</td><td>${swatch(s.d1)}${esc(s.d1)}${acqHTML(s.d1)}</td><td>${swatch(s.d2)}${esc(s.d2)}${acqHTML(s.d2)}</td></tr>`).join("")}).join("")}</tbody></table>`:`<p style="color:var(--mute);margin:0">還沒有填寫裝備。</p>`)+
     (o.notes?`<div class="notes">${esc(o.notes)}</div>`:"");
   if(!$("view").open)$("view").showModal();
   initSlider();
