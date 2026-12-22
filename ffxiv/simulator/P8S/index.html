@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>P8S 3D 模擬器</title>
-<meta name="claude:search" content="FF14 P8S 的 3D 機制練習模擬器，可用 WASD 在 40x40 方形場地上移動，並使用疾跑和防擊退。收錄第一次蛇（石眼、蛇毒、潛地小蛇石化視線）與第二次獸（變身擊退、踐踏衝擊／碎擊、熾熱踐踏衝鋒、火光之念分攤、藍火安全列），本體收錄自然校準（草稿）。電腦隊友照順位跑位並即時判定成功或失敗。外觀是深色石地板、火焰邊界和簡單的人形角色。">
+<meta name="claude:search" content="FF14 P8S 的 3D 機制練習模擬器，可用 WASD 在 40x40 方形場地上移動，並使用疾跑和防擊退。收錄第一次蛇（石眼、蛇毒、潛地小蛇石化視線）與第二次獸（變身擊退、踐踏衝擊／碎擊、熾熱踐踏衝鋒、火光之念分攤、藍火安全列），本體收錄萬象灰燼（爆炸、黃圈、踩塔）和自然校準（草稿）。電腦隊友照順位跑位並即時判定成功或失敗。外觀是深色石地板、火焰邊界和簡單的人形角色。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700&display=swap" rel="stylesheet">
 <style>
@@ -68,6 +68,7 @@ h1{font-size:16px;margin:0 0 6px}
         <option value="beast2">第二次獸（熾熱踐踏）</option>
       </optgroup>
       <optgroup label="本體（後半）">
+        <option value="ld">萬象灰燼</option>
         <option value="p2">自然校準（草稿）</option>
       </optgroup>
     </select></label>
@@ -78,7 +79,7 @@ h1{font-size:16px;margin:0 0 6px}
   <div class="row"><button id="go">開始（R）</button></div>
   <div class="keys"><span>疾跑</span><button id="kbsprint" type="button">1</button><span>防擊退</span><button id="kbarms" type="button">2</button><span>輸出</span><button id="kbatk" type="button">3</button></div>
   <small id="kbhelp"></small>
-  <small>WASD 移動（角色面向移動方向）・滑鼠拖曳轉視角・滾輪縮放・Ctrl+↑/↓ 視線上下旋轉・R 重新開始</small>
+  <small>WASD 移動（角色面向移動方向）・空白鍵跳躍・滑鼠拖曳轉視角・滾輪縮放・Ctrl+↑/↓ 視線上下旋轉・R 重新開始</small>
   <small id="note"></small>
 </div>
 
@@ -174,9 +175,24 @@ function textTex(txt,bg,fg='#fff',w=128,h=128,size=80){const c=document.createEl
   if(bg){g.fillStyle=bg;g.beginPath();g.arc(w/2,h/2,Math.min(w,h)/2-4,0,7);g.fill()}
   g.fillStyle=fg;g.font=`700 ${size}px "Noto Sans TC",sans-serif`;g.textAlign='center';g.textBaseline='middle';g.fillText(txt,w/2,h/2+4);return new THREE.CanvasTexture(c)}
 const WM=[['A',0,'#e5484d'],['B',90,'#e8c547'],['C',180,'#3d8bff'],['D',270,'#a05ce0'],['1',315,'#e5484d'],['2',45,'#e8c547'],['3',135,'#3d8bff'],['4',225,'#a05ce0']];
-for(const [t,deg,col] of WM){const p=polar(deg,t>'9'?8:8*Math.SQRT2);
-  const m=new THREE.Mesh(new THREE.PlaneGeometry(2.4,2.4),new THREE.MeshBasicMaterial({map:textTex(t,col+'cc'),transparent:true}));
-  m.rotation.x=-Math.PI/2;m.position.set(p.x,0.05,p.z);scene.add(m);arena1.push(m)} // 這組標記只用於門神
+// 場標：A～D 圓形、1～4 方形；地面發光框＋向上漸淡的光柱，字母飄在上方
+function markGlowTex(col){const c=document.createElement('canvas');c.width=256;c.height=128;const g=c.getContext('2d');
+  const band=(x,w,a)=>{const gr=g.createLinearGradient(0,128,0,0);gr.addColorStop(0,col+a);gr.addColorStop(1,col+'00');g.fillStyle=gr;g.fillRect(x,0,w,128)};
+  band(0,256,'99');for(let x=4;x<256;x+=16)band(x,4,'ff');return new THREE.CanvasTexture(c)}
+function markTex(col,square){const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d'); // 地面只有發光外框
+  g.beginPath();if(square)g.rect(10,10,108,108);else g.arc(64,64,54,0,7);
+  g.fillStyle=col+'2e';g.fill();g.shadowColor=col;g.shadowBlur=10;g.lineWidth=6;g.strokeStyle=col;g.stroke();g.stroke();return new THREE.CanvasTexture(c)}
+function letterTex(t,col){const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d'); // 飄在上方的字母／數字
+  g.font='700 92px "Noto Sans TC",sans-serif';g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';
+  g.shadowColor=col;g.shadowBlur=14;g.lineWidth=12;g.strokeStyle='#fff';g.strokeText(t,64,68);g.shadowBlur=0;g.fillStyle=col;g.fillText(t,64,68); /* 實心顏色＋白框 */return new THREE.CanvasTexture(c)}
+function mkMark(t,x,z,col,size){const square=t<='9',G=new THREE.Group(),r=size/2;G.position.set(x,0,z);
+  const m=new THREE.Mesh(new THREE.PlaneGeometry(size,size),new THREE.MeshBasicMaterial({map:markTex(col,square),transparent:true,depthWrite:false}));
+  m.rotation.x=-Math.PI/2;m.position.y=0.05;G.add(m);
+  const beam=new THREE.Mesh(new THREE.CylinderGeometry(square?r*.9*Math.SQRT2:r*.9,square?r*.9*Math.SQRT2:r*.9,2.6,square?4:32,1,true),
+    new THREE.MeshBasicMaterial({map:markGlowTex(col),transparent:true,opacity:.6,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending}));
+  beam.position.y=1.35;if(square)beam.rotation.y=Math.PI/4;G.add(beam);
+  const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:letterTex(t,col),transparent:true,depthWrite:false}));sp.scale.set(2.2,2.2,1);sp.position.y=4.6;G.add(sp);return G}
+for(const [t,deg,col] of WM){const p=polar(deg,t>'9'?8:8*Math.SQRT2),m=mkMark(t,p.x,p.z,col,2.4);scene.add(m);arena1.push(m)} // 這組標記只用於門神
 
 // ===== 本體場地：棕色菱格石地板、白紫色發光邊緣、浮在霧色天空中，王在北側場外 =====
 const arena2=new THREE.Group();arena2.visible=false;scene.add(arena2);
@@ -206,7 +222,7 @@ function floorTex2(){const c=document.createElement('canvas');c.width=c.height=2
  for(const [x,z,w,d] of[[0,-H,2*H,.45],[0,H,2*H,.45],[-H,0,.45,2*H],[H,0,.45,2*H]]){add(new THREE.BoxGeometry(w,.18,d),rim,x,.09,z);add(new THREE.BoxGeometry(w,1.6,d),glow,x,.8,z)}
  // 本體的場地標記（依遊戲俯視截圖；王在北）
  for(const [t,x,z,col] of[['A',-18.5,-18.5,'#e5484d'],['B',-18.5,18.5,'#e8c547'],['C',18.5,18.5,'#3d8bff'],['D',0,-10,'#a05ce0'],['4',-9,-10,'#a05ce0'],['2',9,-10,'#e8c547'],['1',-1.2,0,'#e5484d'],['3',1.2,0,'#3d8bff']]){
-   const m=add(new THREE.PlaneGeometry(2.2,2.2),new THREE.MeshBasicMaterial({map:textTex(t,col+'cc'),transparent:true}),x,0.05,z);m.rotation.x=-Math.PI/2}
+   arena2.add(mkMark(t,x,z,col,2.2))}
  // 巨大型態的王
  const dark=new THREE.MeshLambertMaterial({color:0x1d1418}),flesh=new THREE.MeshLambertMaterial({color:0x5a1f1c}),core=new THREE.MeshBasicMaterial({color:0xff5a3a}),bone=new THREE.MeshLambertMaterial({color:0x8a7a70});
  const G=new THREE.Group();G.position.set(0,0,-H-7);arena2.add(G);
@@ -250,6 +266,9 @@ bossArrow.rotation.x=-Math.PI/2;bossArrow.rotation.z=-Math.PI/2;bossArrow.positi
 const bossS={x:0,z:0,face:0};
 
 // 人物
+function nameTex(txt){const c=document.createElement('canvas');c.width=256;c.height=128;const g=c.getContext('2d'); // 頭頂職位：白字黑邊
+  g.font='700 84px system-ui,"Noto Sans TC",sans-serif';g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';
+  g.lineWidth=16;g.strokeStyle='#000c';g.strokeText(txt,128,68);g.fillStyle='#fff';g.fillText(txt,128,68);const t=new THREE.CanvasTexture(c);t.anisotropy=8;return t}
 function makeHuman(col,label){
   const g=new THREE.Group(),mat=new THREE.MeshLambertMaterial({color:col}),skin=new THREE.MeshLambertMaterial({color:0xe9c9a8});
   const torso=new THREE.Mesh(new THREE.CylinderGeometry(0.3,0.24,0.8,10),mat);torso.position.y=1.15;g.add(torso);
@@ -260,8 +279,8 @@ function makeHuman(col,label){
   const armL=limb(-0.38,1.5,0.66,0.07,skin),armR=limb(0.38,1.5,0.66,0.07,skin);
   const arrow=new THREE.Mesh(new THREE.CircleGeometry(0.55,3),new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:.7}));
   arrow.rotation.x=-Math.PI/2;arrow.rotation.z=-Math.PI/2;arrow.position.set(0,0.06,0.7);g.add(arrow);
-  const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:textTex(label,null,'#fff',128,64,40),transparent:true,depthTest:false}));
-  sp.scale.set(1.2,0.6,1);sp.position.y=2.35;g.add(sp);
+  const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:nameTex(label),transparent:true,depthTest:false}));
+  sp.scale.set(1.5,0.75,1);sp.position.y=2.4;sp.renderOrder=10;g.add(sp); // 畫在場標之上
   scene.add(g);return {g,legL,legR,armL,armR,mat}
 }
 
@@ -639,7 +658,7 @@ for(let i=0;i<6;i++){const g=groundMesh(new THREE.CircleGeometry(1,40),0xff6030,
 for(let i=0;i<2;i++){const g=groundMesh(new THREE.RingGeometry(1.2,1.55,32),0xb060ff,0.9);g.visible=false;naRings.push(g)}
 const ashPrev=groundMesh(new THREE.PlaneGeometry(20,40),0xff4020,0.25);ashPrev.visible=false;
 const P2={
-  form:'giant',
+  form:'giant',arena2:true,
   note:'本體（草稿）：Aioniopyr → 雙坦死刑 → Natural Alignment（紫）→ Twist Nature 兩連機制（Fire II 散開＋Fire III 分攤，或 Trifire 兩人＋Difreeze 三人）→ Ashing Blaze 半場。紫色玩家站中間，其餘 TH 靠左、DPS 靠右；紫色被任何攻擊打到就全滅。時間與站位為推測，待時間軸校正。',
   T:{aio:[0,3.5],ud:[6,9],na:[13,16.5],tw:[17,21],t1:26,t2:32,naEnd:33,ash:[33,37.5],end:39.5},
   setup(){const na=shuffle(rnd()?TH:DPS).slice(0,2).sort((a,b)=>PRIO.indexOf(a)-PRIO.indexOf(b)),n=ROLES.filter(r=>!na.includes(r)),kind=rnd()?'X':'Y',k=Math.random()*6|0,safe=pm();
@@ -699,7 +718,74 @@ const P2={
   summary(){return [`本次：${S.na.join('、')} 是紫色，${S.kind==='X'?'Fire II 散開 → Fire III 分攤':'Trifire 兩人 → Difreeze 三人'}，安全半場在${S.safe>0?'東':'西'}邊`]}
 };
 
-const MECHS={snake1:SN,beast2:BE,snake2t:SN2T,snake2f:SN2F,p2:P2};
+// ==================== 本體・萬象灰燼（Limitless Desolation） ====================
+// t=0 為讀條開始（影片 12:20）。場地格線 x,z = -20,-10,0,10,20（北為 -z）。
+const LD_MARK={MT:{x:-10,z:-19.65},ST:{x:-19.65,z:-10},H1:{x:-19.65,z:0},H2:{x:-10,z:10},D1:{x:10,z:-19.65},D2:{x:19.65,z:-10},D3:{x:19.65,z:0},D4:{x:10,z:10}};
+const BOOM_R=6.7,         // 點名爆炸半徑
+      YELLOW_R=8,         // 黃圈半徑
+      TOWER_R=4.5;       // 塔：切齊黃框內側
+const ldTowers=[],ldYellows=[];
+for(let i=0;i<8;i++){const G=new THREE.Group();
+  const ring=new THREE.Mesh(new THREE.RingGeometry(TOWER_R-0.35,TOWER_R,48),new THREE.MeshBasicMaterial({color:0x8fd8ff,side:THREE.DoubleSide,depthWrite:false,transparent:true,opacity:.95}));ring.rotation.x=-Math.PI/2;ring.position.y=0.09;G.add(ring);
+  const col=new THREE.Mesh(new THREE.CylinderGeometry(TOWER_R,TOWER_R,3.2,48,1,true),new THREE.MeshBasicMaterial({color:0x4aa8ff,transparent:true,opacity:.22,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending}));col.position.y=1.6;G.add(col);
+  G.visible=false;scene.add(G);ldTowers.push(G);
+  const y=groundMesh(new THREE.CircleGeometry(YELLOW_R,48),0xffd21a,0.42);y.visible=false;ldYellows.push(y)}
+const LD={
+  form:'giant',arena2:true,botSprint:true,
+  note:'本體・萬象灰燼，打法：菓子攻略。TH 左半場、DPS 右半場，先站場邊定位（MT/D1 上、ST/D2、H1/D3、H2/D4 依序往下）。被點爆炸後：第 1、2 組沿格線走到 (1,1)(3,1) 和 (1,2)(3,2)；第 3、4 組等第 1、2 組黃圈爆炸後再補位。放完黃圈斜走進自己的塔。最後回中間吃永恆之火。',
+  T:{cast:[0,5],boom:[7,10,13,16],tower:[8,11,14,17],drop:[15,18,21,24],judge:[18,21,24,27],aio:[29,33],hit:35,end:36.5},
+  setup(){const L=shuffle(TH),R=shuffle(DPS),g=[0,1,2,3].map(k=>[L[k],R[k]]),tw=[[],[],[],[]];
+    for(const [s,sx] of[[0,-1],[1,1]]){const cells=zs=>[].concat(...zs.map(z=>[{x:sx*15,z},{x:sx*5,z}]));
+      const a=shuffle(cells([-15,-5])).slice(0,2),b=shuffle(cells([-5,5]).filter(c=>!a.some(p=>p.x===c.x&&p.z===c.z))).slice(0,2);
+      tw[0][s]=a[0];tw[2][s]=a[1];tw[1][s]=b[0];tw[3][s]=b[1]} // 1、3 塔在上兩排；2、4 塔在中間兩排
+    return {g,tw,vuln:{},fire:{},yellow:[]}},
+  init(){ROLES.forEach(r=>{const a=actors[r],p=polar(PRIO.indexOf(r)*45,3);a.x=p.x;a.z=p.z;a.face=angOf(-p.x,-p.z)});
+    snakeForm.visible=beastForm.visible=humanForm.visible=false;bossS.x=0;bossS.z=-H;bossS.face=Math.PI;bossMat.color.set(0x7a2a1c);bossMat2.color.set(0x9b3a22)},
+  group(r){return S.g.findIndex(g=>g.includes(r))},
+  along(pts,d){for(let i=1;i<pts.length;i++){const a=pts[i-1],b=pts[i],l=Math.hypot(b.x-a.x,b.z-a.z);if(d<=l){const k=l?d/l:1;return {x:a.x+(b.x-a.x)*k,z:a.z+(b.z-a.z)*k}}d-=l}return pts[pts.length-1]},
+  plan(r,t){const T=this.T,k=this.group(r),side=TH.includes(r)?0:1,sx=side?1:-1,m=LD_MARK[r],spot={x:sx*10,z:k%2?0:-10};let pos;
+    if(t>=T.judge[3]+0.3)pos=polar(PRIO.indexOf(r)*45,1.6);
+    else if(t>=T.judge[k]+0.15){ // 踩完塔走到安全點（格線上，不在任何塔或黃圈內），挑近的那邊
+      const c=S.tw[k][side];pos={x:sx*(Math.abs(c.x)>10?19.65:0.2),z:-5}}
+    else if(t>=T.drop[k]+0.2){ // 黃圈半徑 8 大於「黃圈中心到塔中心」7.07，所以要斜走到塔內偏外側
+      const c=S.tw[k][side],dx=c.x-spot.x,dz=c.z-spot.z,l=Math.hypot(dx,dz);pos={x:spot.x+dx/l*9.6,z:spot.z+dz/l*9.6}}
+    else if(k<2){ // 沿著格線走，避開下一組的爆炸
+      const via=k===0&&(r==='H1'||r==='D3')?[{x:sx*10,z:0}]:k===1&&(r==='ST'||r==='D2')?[{x:sx*19.65,z:0}]:[];
+      pos=t<T.boom[k]+0.2?m:this.along([m,...via,spot],(t-T.boom[k]-0.2)*CFG.SPEED*1.05)}
+    else pos=t<T.judge[k-2]+0.15?m:spot; // 第 3、4 組等前面的黃圈爆完才補位
+    return {pos,face:null}},
+  kill(o,msg){fail(o,msg)},
+  near(p,R){return ROLES.filter(o=>!S.dead[o]&&Math.hypot(actors[o].x-p.x,actors[o].z-p.z)<=R)},
+  events(){const T=this.T;
+    for(let k=0;k<4;k++){
+      at('boom'+k,T.boom[k],()=>{for(const r of S.g[k]){if(S.dead[r])continue;const a=actors[r];flash(new THREE.CircleGeometry(BOOM_R,40),0xff5a1a,a.x,a.z);
+        S.vuln[r]=S.t+2;S.fire[r]=S.t+9;
+        for(const o of this.near(a,BOOM_R))if(o!==r){this.kill(o,`被 ${r} 的爆炸炸到`);if(r===myRole)wipe(`你的爆炸炸到 ${o}`)}}});
+      at('drop'+k,T.drop[k],()=>{for(const r of S.g[k])if(!S.dead[r])S.yellow.push({k,owner:r,x:actors[r].x,z:actors[r].z})});
+      at('judge'+k,T.judge[k],()=>{
+        for(const y of S.yellow.filter(y=>y.k===k)){flash(new THREE.CircleGeometry(YELLOW_R,48),0xffe060,y.x,y.z,0,0.7,0.8);
+          for(const o of this.near(y,YELLOW_R)){this.kill(o,o===y.owner?'沒有離開自己的黃圈':`被 ${y.owner} 的黃圈炸到`);if(y.owner===myRole&&o!==myRole)wipe(`你的黃圈炸到 ${o}`)}}
+        for(let s=0;s<2;s++){const c=S.tw[k][s],owner=S.g[k][s],inside=this.near(c,TOWER_R),nm=`第 ${k+1} 組${s?'右':'左'}塔`;
+          flash(new THREE.CircleGeometry(TOWER_R,40),0x60c0ff,c.x,c.z,0,0.6);
+          for(const o of inside)if(o!==owner){this.kill(o,`踩錯塔（${nm}是 ${owner} 的）`);if(o===myRole&&!S.fails.length)wipe('踩錯塔')}
+          if(!inside.includes(owner))wipe(`${nm}沒人踩（${owner}）→ 全滅`)}})}
+    at('aio',T.hit,()=>flash(new THREE.CircleGeometry(H*1.5,48),0xff4020,0,0,0,0.9,0.35))},
+  cast(t){const T=this.T;
+    if(t<T.cast[1])return['萬象灰燼',t/T.cast[1]];
+    if(t>=T.aio[0]&&t<T.aio[1])return['永恆之火',(t-T.aio[0])/(T.aio[1]-T.aio[0])];
+    return['',0]},
+  update(){const t=S.t,T=this.T;
+    for(let k=0;k<4;k++)for(let s=0;s<2;s++){const G=ldTowers[k*2+s],c=S.tw[k][s];G.visible=t>=T.tower[k]&&t<T.judge[k];G.position.set(c.x,0,c.z)}
+    ldYellows.forEach((m,i)=>{const y=S.yellow[i];m.visible=!!y&&t<T.judge[y.k];if(y){m.position.x=y.x;m.position.z=y.z}})},
+  cleanup(){ldTowers.forEach(g=>g.visible=false);ldYellows.forEach(g=>g.visible=false)},
+  icons(r,dp){return [['vuln','magicvuln','魔法受傷加重'],['fire','firedown','火屬性耐性大幅降低']].filter(([key])=>S[key][r]>S.t)
+    .map(([key,img,n])=>`<span class="ic" title="${n}"><img src="icons/${img}.png" alt="${n}"></span>${(S[key][r]-S.t).toFixed(dp)}`).join(' ')},
+  tags(r){const h=this.icons(r,0);return h?`<span class="tag">${h}</span>`:''},
+  myBuffs(){const k=this.group(myRole),h=this.icons(myRole,1),o=h?[h]:[];if(S.t>=this.T.boom[k])o.push(`第 ${k+1} 組`);return o},
+  summary(){return [`爆炸順序：左 ${S.g.map(g=>g[0]).join(' → ')}；右 ${S.g.map(g=>g[1]).join(' → ')}`,`你是第 ${this.group(myRole)+1} 組`]}
+};
+
+const MECHS={snake1:SN,beast2:BE,snake2t:SN2T,snake2f:SN2F,p2:P2,ld:LD};
 
 // ===== 流程 =====
 function finish(){S.done=true;running=false;
@@ -715,7 +801,7 @@ function start(){
   S={t:0,fails:[],dead:{},petrified:{},fired:{},sprintT:0,sprintCD:0,armsT:0,armsCD:0,atkCD:0,lockT:0,atkN:0,atkDone:0,atkInt:0,cast:null,done:false,...M.setup()};
   if(AUTO){window.S=S;window.A=actors}
   ROLES.forEach(r=>{actors[r].mat.color.set(rc(r));actors[r].kb=null});
-  setArena(M===P2);M.init();humanForm.visible=M!==P2;snakeForm.visible=beastForm.visible=false;if(M!==P2)bossS.face=0;if(M!==P2)bossS.x=bossS.z=0;running=true;$('result').style.display='none';$('note').textContent=M.note;cam.yaw=0;
+  setArena(!!M.arena2);M.init();humanForm.visible=!M.arena2;snakeForm.visible=beastForm.visible=false;if(!M.arena2)bossS.face=0;if(!M.arena2)bossS.x=bossS.z=0;running=true;$('result').style.display='none';$('note').textContent=M.note;cam.yaw=0;
 }
 
 // ===== 輸入 =====
@@ -756,6 +842,7 @@ addEventListener('keydown',e=>{
   if(isSprint||isArms||isAtk||['KeyW','KeyA','KeyS','KeyD','KeyR','Space','AltLeft','AltRight'].includes(e.code))e.preventDefault();
   keys[e.code]=true;
   if(e.code==='KeyR'&&!e.ctrlKey&&!e.altKey&&!e.shiftKey&&!isSprint&&!isArms&&!isAtk)start();
+  if(e.code==='Space'&&!e.repeat&&!isSprint&&!isArms&&!isAtk&&!(S&&(S.dead[myRole]||S.petrified[myRole]))){const a=actors[myRole];if(!a.jump)a.jump=1e-3} // 空白鍵跳躍（不影響地面判定，但和移動一樣會中斷詠唱）
   if(!S||!running)return;
   if(e.repeat||S.dead[myRole]||S.petrified[myRole])return;
   if(isAtk&&atkBlocked()){toast('四連衝發動期間無法攻擊');return}
@@ -788,7 +875,7 @@ $('smin').onclick=e=>{const m=$('side').classList.toggle('min');e.currentTarget.
  $('phead').addEventListener('pointerup',()=>d=null)}
 $('speed').onchange=e=>timeScale=+e.target.value;
 $('mech').onchange=e=>{e.target.blur();const m=MECHS[$('mech').value];$('note').textContent=m.note;
-  if(!running){if(M)M.cleanup();M=null;S=null;const p2=m===P2;setArena(p2);bossS.x=0;bossS.z=p2?-H:0;bossS.face=p2?Math.PI:0;humanForm.visible=!p2;snakeForm.visible=beastForm.visible=false}};
+  if(!running){if(M)M.cleanup();M=null;S=null;const p2=!!m.arena2;setArena(p2);bossS.x=0;bossS.z=p2?-H:0;bossS.face=p2?Math.PI:0;humanForm.visible=!p2;snakeForm.visible=beastForm.visible=false}};
 $('note').textContent=SN.note;
 function renderUI(){
   if(!S||!M)return;
@@ -821,12 +908,12 @@ function tick(now){
         if(l>0)moveActor(a,vx/l*sp,vz/l*sp,dt,true);else moveActor(a,0,0,dt,false);
       }else{
         const p=M.plan(r,Math.max(0,S.t-(M.botDelay||0))),dx=p.pos.x-a.x,dz=p.pos.z-a.z,l=Math.hypot(dx,dz);
-        if(l>0.15){const sp=Math.min(CFG.SPEED*(M.botDelay&&l>8?CFG.SPRINT:1),l/dt);moveActor(a,dx/l*sp,dz/l*sp,dt,true)}else moveActor(a,0,0,dt,false);
+        if(l>0.15){const sp=Math.min(CFG.SPEED*((M.botDelay||M.botSprint)&&l>8?CFG.SPRINT:1),l/dt);moveActor(a,dx/l*sp,dz/l*sp,dt,true)}else moveActor(a,0,0,dt,false);
         if(p.face!==null&&(l<=0.6||p.force))a.face=p.face}
     }
-    for(const r of ROLES){const a=actors[r];if(Math.abs(a.x)>H-0.3||Math.abs(a.z)>H-0.3){a.x=Math.max(-H+0.3,Math.min(H-0.3,a.x));a.z=Math.max(-H+0.3,Math.min(H-0.3,a.z));a.kb=null;fail(r,M===P2?'掉出場外':'碰到場邊火焰')}}
+    for(const r of ROLES){const a=actors[r];if(Math.abs(a.x)>H-0.3||Math.abs(a.z)>H-0.3){a.x=Math.max(-H+0.3,Math.min(H-0.3,a.x));a.z=Math.max(-H+0.3,Math.min(H-0.3,a.z));a.kb=null;fail(r,M&&M.arena2?'掉出場外':'碰到場邊火焰')}}
     if(S.cast&&atkBlocked()){S.cast=null;S.atkCD=0;S.atkInt++;toast('四連衝發動，詠唱中斷')}
-    if(S.cast){const me0=actors[myRole],moved=Math.hypot(me0.x-px,me0.z-pz)>1e-4,t0=S.cast.t;S.cast.t+=dt; // 詠唱：前 1 秒移動中斷，最後 0.5 秒可邊移動邊詠唱完（滑步）
+    if(S.cast){const me0=actors[myRole],moved=Math.hypot(me0.x-px,me0.z-pz)>1e-4||me0.jump>0,/* 跳躍也算移動 */t0=S.cast.t;S.cast.t+=dt; // 詠唱：前 1 秒移動中斷，最後 0.5 秒可邊移動邊詠唱完（滑步）
       if(S.dead[myRole]||S.petrified[myRole]||(moved&&t0<CFG.CAST_NOMOVE)){S.cast=null;S.atkCD=0;S.atkInt++;toast('詠唱中斷（前 1 秒不能移動）')}
       else if(S.cast.t>=CFG.CAST_T){S.cast=null;S.atkDone++}}
     M.update(dt);M.events();
@@ -834,7 +921,8 @@ function tick(now){
     if(S.t>=M.T.end)finish();
   }
   boss.position.set(bossS.x,0,bossS.z);boss.rotation.y=Math.PI-bossS.face;
-  for(const r of ROLES){const a=actors[r];a.g.position.set(a.x,0,a.z);a.g.rotation.y=Math.PI-a.face;
+  for(const r of ROLES){const a=actors[r];if(a.jump&&(a.jump+=rdt)>=0.7)a.jump=0;
+    a.g.position.set(a.x,a.jump?Math.sin(Math.PI*a.jump/0.7)*1.1:0,a.z);a.g.rotation.y=Math.PI-a.face;
     const sw=Math.sin(a.walk)*0.6;a.legL.rotation.x=sw;a.legR.rotation.x=-sw;a.armL.rotation.x=-sw*0.8;a.armR.rotation.x=sw*0.8;
     if(S&&S.petrified[r])a.mat.color.set(0x9a9a9a)}
   const me=actors[myRole];myRing.position.x=me.x;myRing.position.z=me.z;
