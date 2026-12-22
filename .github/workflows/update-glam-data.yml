@@ -1,0 +1,52 @@
+name: 更新幻化衣櫃裝備資料
+
+on:
+  schedule:
+    - cron: "0 20 1 * *"   # 每月 1 日 20:00 UTC（台灣時間 2 日 04:00）
+  workflow_dispatch:        # 也可以在 Actions 頁面手動執行
+
+permissions:
+  contents: write           # 提交更新後的 json
+  pages: write              # 要求 GitHub Pages 重新發布
+
+concurrency:
+  group: update-glam-data
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ffxiv/glam
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: 安裝套件
+        run: pip install opencc-python-reimplemented
+
+      - name: 重新產生資料
+        run: python build_data.py
+
+      - name: 檢查資料
+        run: python check_data.py
+
+      - name: 有變動才提交並重新發布
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git add items.json stains.json jobs.json jobcats.json
+          if git diff --cached --quiet; then
+            echo "資料沒有變動"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Glam: monthly game data update"
+          git push
+          # 用內建 token 推送不會自動觸發 Pages 發布，需另外要求
+          gh api -X POST "repos/${GITHUB_REPOSITORY}/pages/builds"
