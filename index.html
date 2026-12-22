@@ -25,14 +25,29 @@
 
         <hr />
 
-        <h4>maimai小工具</h4>
+        <table class="tools">
+            <thead>
+                <tr><th>工具</th><th>用途</th><th>開啟</th></tr>
+            </thead>
+            <tbody>
+                <tr><td>maimai 小工具</td><td>查 R 值、名牌板與等級進度</td><td><a href="#maimai">看用法 ↓</a></td></tr>
+                <tr><td>FF14 私人幻化衣櫃</td><td>只給自己看的幻化紀錄</td><td><a href="https://tsukiyo10884.github.io/ffxiv/glam/index.html">開啟 →</a></td></tr>
+                <tr><td>FF14 副本模擬器</td><td>副本機制練習</td><td><a href="https://tsukiyo10884.github.io/ffxiv/simulator/index.html">選擇關卡 →</a></td></tr>
+                <tr><td>x to twitter</td><td>給還想用藍色小鳥的人</td><td><a href="https://tsukiyo10884.github.io/it-is-twitter/index.html">開啟 →</a></td></tr>
+            </tbody>
+        </table>
+
+        <hr />
+
+        <h4 id="maimai">maimai小工具</h4>
         <p>把以下內容加入書籤</p>
         <div id="div-bookmark">
             <textarea id="bookmark" rows="2"></textarea>
             <button id="copy-btn">複製</button>
         </div>
         <p>並在 <a href="https://maimaidx-eng.com/maimai-mobile/home/">maimai-net</a> 開啟書籤以擷取資料</p>
-        <h5>目前可用功能</h5>
+        <details>
+            <summary>目前可用功能</summary>
         <ul>
             <li>在首頁使用：擷取個人資料並可使用 R值表、R值候選曲、名牌板進度、等級進度 功能</li>
             <li>在好友的主頁使用：擷取好友資料(但無法擷取自己未解鎖的歌曲)，並有如上功能</li>
@@ -42,8 +57,10 @@
             <li>在收藏品使用：顯示目前裝備的收藏品在機台上組合起來的樣子</li>
             <li>神秘功能：阿瑄專屬功能與阿幽蒼蠅小遊戲</li>
         </ul>
+        </details>
 
-        <h5>※補充</h5>
+        <details>
+            <summary>※補充</summary>
         <ul>
             <li>css可替換成下列樣式之一：
                 <button class="change-css">default</button>,
@@ -60,38 +77,44 @@
             <li>rating 計算方法來源：<a href="https://sgimera.github.io/mai_RatingAnalyzer/maidx_calc.html">sgimera</a></li>
             <li>部分功能靈感來源：<a href="https://github.com/myjian/">Ming-yuen Jien</a></li>
         </ul>
+        </details>
 
         <hr />
 
         <h4 id="ffxiv-simulator">FF14 副本模擬器</h4>
-        <ul>
-            <li><a href="https://tsukiyo10884.github.io/ffxiv/simulator/P8S/index.html">P8S門神</a></li>
-        </ul>
+        <p>副本機制練習</p>
+        <p><a href="https://tsukiyo10884.github.io/ffxiv/simulator/index.html">選擇關卡 →</a></p>
 
         <hr />
 
-        <h4 id="ffxiv-glam"><a href="https://tsukiyo10884.github.io/ffxiv/glam/index.html">FF14 私人幻化衣櫃</a></h4>
+        <h4 id="ffxiv-glam">FF14 私人幻化衣櫃</h4>
         <p>只給自己看的幻化紀錄本，上傳後預設不公開。</p>
-        <h5>目前可用功能</h5>
+        <p><a href="https://tsukiyo10884.github.io/ffxiv/glam/index.html">開啟 →</a></p>
+        <details>
+            <summary>目前可用功能</summary>
         <ul>
             <li>記錄每套幻化各部位的裝備與染劑，可附截圖</li>
             <li>用中、日、英文搜尋裝備與染劑，也能貼上文字或 Eorzea Collection 列表快速填入</li>
             <li>適用職業可多選，自動註記最低等級與待7.4幻化解禁</li>
             <li>另有「預計想穿」分類、最愛與標籤</li>
         </ul>
+        </details>
 
-        <h5>※補充</h5>
+        <details>
+            <summary>※補充</summary>
         <ul>
             <li>資料存在自己的瀏覽器，換裝置請用匯出備份與匯入備份</li>
             <li>裝備資料來源：<a href="https://github.com/thewakingsands/ffxiv-datamining-tc">thewakingsands/ffxiv-datamining-tc</a>、<a href="https://github.com/InfSein/ffxiv-datamining-mixed">InfSein/ffxiv-datamining-mixed</a></li>
             <li>繁中服染劑取得方式來源：<a href="https://docs.google.com/spreadsheets/d/1LRdWgEo362j52PCA2T8JdjSsF_tDpdWvtSe7C1YXJtk/edit?gid=0#gid=0" target="_blank" rel="noopener noreferrer">繁中版染料取得方式整理表</a></li>
         </ul>
+        </details>
 
         <hr />
 
-        <h4 id="x-to-twitter"><a href="https://tsukiyo10884.github.io/it-is-twitter/index.html">x to twitter</a></h4>
+        <h4 id="x-to-twitter">x to twitter</h4>
         <p>只是寫給還堅持使用藍色小鳥的小夥伴<br />
             但其實用手機捷徑比較快</p>
+        <p><a href="https://tsukiyo10884.github.io/it-is-twitter/index.html">開啟 →</a></p>
 
         <hr />
         
@@ -169,6 +192,23 @@
         padding: 4px 8px;
         font-size: 12px;
         cursor: pointer;
+    }
+
+    .tools {
+        width: 100%;
+        margin-bottom: 1rem;
+    }
+
+    .tools th,
+    .tools td {
+        padding: 6px 10px;
+        border-bottom: 1px solid #555;
+    }
+
+    summary {
+        cursor: pointer;
+        margin-bottom: .5rem;
+        font-size: 1.1rem;
     }
 
     .main {
