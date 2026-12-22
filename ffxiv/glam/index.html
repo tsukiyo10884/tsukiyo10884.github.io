@@ -131,6 +131,25 @@ label.f input:focus,label.f textarea:focus,.slot input:focus{border-color:var(--
 .shot{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
 .shot .pv{width:96px;aspect-ratio:3/4;border-radius:3px;background:var(--inset);border:1px dashed var(--line);overflow:hidden;display:grid;place-items:center;font-size:12px;color:var(--mute);text-align:center}
 .shot .pv img{width:100%;height:100%;object-fit:cover}
+.shot p{margin:0;font-size:13px;color:var(--mute)}
+.pics{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-start}
+.pic{display:grid;gap:4px;justify-items:center;width:104px;font-size:12px;color:var(--gold)}
+.pic button{min-height:32px;padding:0 8px;font-size:12px}
+.pic .pn{min-height:32px;display:grid;align-items:center}
+.pic .pa{display:flex;gap:4px}
+.card .picn{position:absolute;right:8px;bottom:8px;background:#14161ccc;border:1px solid var(--line);font-size:12px;color:var(--ink);padding:0 8px;border-radius:2px}
+.slider{position:relative;min-width:0}
+.track{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;cursor:grab}
+.track::-webkit-scrollbar{display:none}
+.track.drag{scroll-snap-type:none;cursor:grabbing}
+.slide{flex:0 0 100%;min-width:0;scroll-snap-align:start;scroll-snap-stop:always;display:grid;place-items:center}
+.slider .nav{position:absolute;top:calc(50% - 40px);width:40px;height:40px;min-height:40px;padding:0;border-radius:50%;background:#14161ccc;font-size:24px;line-height:1}
+.slider .prev{left:8px}.slider .next{right:8px}
+.slider .nav:disabled{opacity:.25}
+.dots{display:flex;justify-content:center}
+.dots button{width:28px;height:28px;min-height:28px;padding:0;border:0;background:none;box-shadow:none;display:grid;place-items:center}
+.dots button::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--line)}
+.dots button[aria-current=true]::before{background:var(--gold)}
 fieldset{border:0;padding:0;margin:0}
 legend{font-family:"Noto Sans TC",system-ui,sans-serif;font-weight:600;font-size:17px;margin-bottom:8px;color:var(--gold)}
 .slot{display:grid;grid-template-columns:5em minmax(0,2fr) minmax(0,1fr) minmax(0,1fr) 44px;gap:8px;align-items:center;padding:6px 0;border-top:1px solid #2c2f3a}
@@ -179,11 +198,9 @@ footer{border-top:1px solid var(--line);color:var(--mute);font-size:13px;padding
         <label class="f">目前存在投影台第幾格（選填）<input id="f_plate" inputmode="numeric" placeholder="例：7"></label>
       </div>
       <div class="shot">
-        <div class="pv" id="pv">尚無截圖</div>
-        <div style="display:grid;gap:8px">
-          <label class="f">截圖（遊戲內拍照或螢幕截圖）<input id="f_img" type="file" accept="image/png,image/jpeg,image/webp"></label>
-          <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" id="recrop" hidden>重新裁切</button><button type="button" id="rmimg" hidden>移除截圖</button></div>
-        </div>
+        <div class="pics" id="pics"></div>
+        <label class="f">截圖（遊戲內拍照或螢幕截圖，可一次選多張）<input id="f_img" type="file" accept="image/png,image/jpeg,image/webp" multiple></label>
+        <p id="picmsg"></p>
       </div>
       <fieldset>
         <legend>各部位裝備與染劑</legend>
@@ -239,7 +256,7 @@ footer{border-top:1px solid var(--line);color:var(--mute);font-size:13px;padding
       <li>儲存時會依裝備自動在名稱後面註記最低等級，若裝備與你選的職業不合，會標「待7.4幻化解禁」。</li></ul></section>
     <section><h3>其他</h3><ul>
       <li>「預計想穿」可以放還沒配過的搭配，配好後按「已經搭好了」就會移到「已搭配」。</li>
-      <li>截圖上傳時可以裁切，也會自動壓縮。</li>
+      <li>每套最多放 3 張截圖，上傳時可以裁切，也會自動壓縮；詳情畫面左右滑動即可切換。</li>
       <li>資料只存在這個瀏覽器；換裝置請用「匯出備份」，再到另一個瀏覽器「匯入備份」。</li></ul></section>
   </div>
 </dialog>
@@ -286,7 +303,7 @@ const SLOTS=[["main","主手"],["off","副手"],["head","頭部"],["body","身�
 const $=i=>document.getElementById(i);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const COL="outfits";
-let db=null,assets=null,items=[],filterTag="",cat="all",onlyFav=false,editing=null,viewing=null,pendingImg=null,clearImg=false,mode="loading";
+let db=null,assets=null,items=[],filterTag="",cat="all",onlyFav=false,editing=null,viewing=null,pics=[],mode="loading";
 
 const SLOTIDX={main:0,off:1,head:2,body:3,hands:4,legs:5,feet:6,ears:7,neck:8,wrist:9,ringR:10,ringL:10};
 const AC='role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="ac" autocomplete="off"';
@@ -431,7 +448,9 @@ $("edit").addEventListener("close",acClose);
 $("edit").addEventListener("cancel",e=>{if(!$("ac").hidden){e.preventDefault();acClose()}});
 
 const toast=m=>{const t=$("toast");t.textContent=m;t.classList.add("on");clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove("on"),2200)};
-const imgUrl=o=>o.imgId?(imgUrls.get(o.imgId)||""):"";
+const MAXPIC=3;
+const imgIds=o=>Array.isArray(o.imgIds)?o.imgIds:(o.imgId?[o.imgId]:[]);   // 舊資料只有單一 imgId
+const imgList=o=>imgIds(o).map(k=>imgUrls.get(k)).filter(Boolean);
 const tagsOf=o=>Array.isArray(o.tags)?o.tags:[];
 const hay=o=>[o.name,o.job,o.notes,...tagsOf(o),...SLOTS.flatMap(([k])=>{const s=(o.slots||{})[k]||{};const it=s.id&&BYID.get(s.id);return[s.item,s.d1,s.d2,...(it?[it.chs,it.ja,it.en]:[])]})].join(" ").toLowerCase();
 const SIL='<svg viewBox="0 0 64 96" fill="currentColor" aria-hidden="true"><circle cx="32" cy="16" r="11"/><path d="M14 34c4-5 11-7 18-7s14 2 18 7l6 30h-9l-3-16-2 44h-8l-2-26-2 26h-8l-2-44-3 16H8z"/></svg>';
@@ -447,8 +466,8 @@ function render(){
   if(filterTag&&!tags.includes(filterTag))filterTag="";
   $("tagrow").innerHTML=tags.length?[`<button class="chip" data-tag="" aria-pressed="${!filterTag}">全部</button>`,...tags.map(t=>`<button class="chip" data-tag="${esc(t)}" aria-pressed="${filterTag===t}">${esc(t)}</button>`)].join(""):"";
   $("grid").innerHTML=list.length?list.map(o=>{
-    const u=imgUrl(o),filled=SLOTS.filter(([k])=>((o.slots||{})[k]||{}).item).length;
-    return `<div class="cw"><button class="card" data-id="${esc(o.id)}"><div class="ph">${u?`<img src="${esc(u)}" alt="" loading="lazy">`:SIL}${o.wish?'<span class="wishb">預計想穿</span>':""}</div><div class="bd"><h3>${esc(o.name||"未命名")}${noteHTML(o)}</h3><div class="meta">${esc(o.job||"不限職業")} · ${filled} 個部位${o.plate?` · 投影台 ${esc(o.plate)}`:""}</div>${tagsOf(o).length?`<div class="tags">${tagsOf(o).map(t=>`<span class="tg">${esc(t)}</span>`).join("")}</div>`:""}</div></button><button type="button" class="favb" data-fav="${esc(o.id)}" aria-pressed="${!!o.fav}" aria-label="${o.fav?"取消最愛":"加入最愛"}：${esc(o.name||"未命名")}" title="${o.fav?"取消最愛":"加入最愛"}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.6l-5.8 3.1 1.1-6.5L2.6 9.6l6.5-.9z"/></svg></button></div>`}).join("")
+    const pics=imgList(o),u=pics[0],filled=SLOTS.filter(([k])=>((o.slots||{})[k]||{}).item).length;
+    return `<div class="cw"><button class="card" data-id="${esc(o.id)}"><div class="ph">${u?`<img src="${esc(u)}" alt="" loading="lazy">`:SIL}${o.wish?'<span class="wishb">預計想穿</span>':""}${pics.length>1?`<span class="picn" aria-label="共 ${pics.length} 張截圖">▣ ${pics.length}</span>`:""}</div><div class="bd"><h3>${esc(o.name||"未命名")}${noteHTML(o)}</h3><div class="meta">${esc(o.job||"不限職業")} · ${filled} 個部位${o.plate?` · 投影台 ${esc(o.plate)}`:""}</div>${tagsOf(o).length?`<div class="tags">${tagsOf(o).map(t=>`<span class="tg">${esc(t)}</span>`).join("")}</div>`:""}</div></button><button type="button" class="favb" data-fav="${esc(o.id)}" aria-pressed="${!!o.fav}" aria-label="${o.fav?"取消最愛":"加入最愛"}：${esc(o.name||"未命名")}" title="${o.fav?"取消最愛":"加入最愛"}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.6l-5.8 3.1 1.1-6.5L2.6 9.6l6.5-.9z"/></svg></button></div>`}).join("")
     :`<div class="empty">${items.length?"<h2>找不到符合的幻化</h2>換個關鍵字或標籤試試。":"<h2>衣櫃還是空的</h2>按「＋ 新增幻化」記下你的第一套裝扮。"}</div>`;
 }
 
@@ -495,21 +514,22 @@ async function boot(){
   if(items.some(o=>o.lv===undefined&&Object.values(o.slots||{}).some(s=>s.id)))loadData();
 }
 
-/* o：套裝資料；blob：新截圖（可無）；del：要刪除的舊截圖 id */
-async function localPut(o,blob,del=[]){
+/* o：套裝資料；blobs：新截圖 {imgId:Blob}；del：要刪除的舊截圖 id */
+async function localPut(o,blobs={},del=[]){
+  const add=Object.entries(blobs);
   if(idb){
     const t=idb.transaction(["outfits","images"],"readwrite"),im=t.objectStore("images");
-    t.objectStore("outfits").put(o);if(blob)im.put(blob,o.imgId);del.forEach(k=>im.delete(k));await txDone(t);
-  }else{if(blob)memBlobs.set(o.imgId,blob);del.forEach(k=>memBlobs.delete(k))}
-  del.forEach(dropUrl);if(blob)setUrl(o.imgId,blob);
+    t.objectStore("outfits").put(o);add.forEach(([k,b])=>im.put(b,k));del.forEach(k=>im.delete(k));await txDone(t);
+  }else{add.forEach(([k,b])=>memBlobs.set(k,b));del.forEach(k=>memBlobs.delete(k))}
+  del.forEach(dropUrl);add.forEach(([k,b])=>setUrl(k,b));
   const i=items.findIndex(x=>x.id===o.id);if(i<0)items.push(o);else items[i]=o;render();
 }
 async function localDel(o){
   if(idb){
     const t=idb.transaction(["outfits","images"],"readwrite");
-    t.objectStore("outfits").delete(o.id);if(o.imgId)t.objectStore("images").delete(o.imgId);await txDone(t);
-  }else if(o.imgId)memBlobs.delete(o.imgId);
-  if(o.imgId)dropUrl(o.imgId);items=items.filter(x=>x.id!==o.id);render();
+    t.objectStore("outfits").delete(o.id);imgIds(o).forEach(k=>t.objectStore("images").delete(k));await txDone(t);
+  }else imgIds(o).forEach(k=>memBlobs.delete(k));
+  imgIds(o).forEach(dropUrl);items=items.filter(x=>x.id!==o.id);render();
 }
 
 async function shrinkBlob(file,max,q){
@@ -525,7 +545,7 @@ async function shrink(f){
   return b;
 }
 const cloudErr=e=>{if(e&&e.code==="permission-denied")denied();else toast("雲端同步失敗，已先存在本機")};
-async function persist(o,blob,del=[]){await localPut(o,blob,del);if(user&&!noSync)cloudPut(o,blob,del).catch(cloudErr)}
+async function persist(o,blobs={},del=[]){await localPut(o,blobs,del);if(user&&!noSync)cloudPut(o,blobs,del).catch(cloudErr)}
 async function remove(o){await localDel(o);if(user&&!noSync)cloudDel(o).catch(cloudErr)}
 
 /* ---------- backup ---------- */
@@ -535,7 +555,9 @@ $("bexp").onclick=async()=>{
   if(!items.length)return toast("目前沒有資料可匯出");
   try{
     const outfits=[];
-    for(const o of items){const c={...o};delete c.imgId;if(o.imgId){const b=await getBlob(o.imgId);if(b)c.imgData=await toDataURL(b)}outfits.push(c)}
+    for(const o of items){const c={...o};delete c.imgId;delete c.imgIds;const data=[];
+      for(const k of imgIds(o)){const b=await getBlob(k);if(b)data.push(await toDataURL(b))}
+      if(data.length)c.imgDataList=data;outfits.push(c)}
     const blob=new Blob([JSON.stringify({app:"ff14-glam",version:1,exported:new Date().toISOString(),outfits})],{type:"application/json"});
     const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="glam-backup-"+new Date().toISOString().slice(0,10)+".json";
     document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000);toast("已匯出 "+outfits.length+" 套");
@@ -559,10 +581,12 @@ $("f_imp").onchange=async e=>{
     let n=0,skip=0;
     for(const src of valid){
       const ex=items.find(x=>x.id===src.id);if(ex&&!over){skip++;continue}
-      const o={...src},data=o.imgData;delete o.imgData;delete o.imgId;
-      let blob=null;if(typeof data==="string"&&data.startsWith("data:")){try{blob=await (await fetch(data)).blob()}catch{}}
-      if(blob)o.imgId="i"+uid();
-      await persist(o,blob,ex&&ex.imgId?[ex.imgId]:[]);n++;
+      const o={...src},data=(Array.isArray(o.imgDataList)?o.imgDataList:[o.imgData]).slice(0,MAXPIC);
+      delete o.imgData;delete o.imgDataList;delete o.imgId;delete o.imgIds;
+      const blobs={};
+      for(const d of data){if(typeof d!=="string"||!d.startsWith("data:"))continue;try{blobs["i"+uid()]=await (await fetch(d)).blob()}catch{}}
+      if(Object.keys(blobs).length)o.imgIds=Object.keys(blobs);
+      await persist(o,blobs,ex?imgIds(ex):[]);n++;
     }
     toast("已匯入 "+n+" 套"+(skip?"，略過 "+skip+" 套":""));
   }catch{toast("無法讀取這個備份檔")}
@@ -570,14 +594,21 @@ $("f_imp").onchange=async e=>{
 
 /* ---------- editor ---------- */
 function fill(o){
-  editing=o;pendingImg=null;clearImg=false;
+  editing=o;pics=imgIds(o).filter(k=>imgUrls.has(k)).map(k=>({id:k,url:imgUrls.get(k)}));
   $("et").textContent=o.id?"編輯幻化":"新增幻化";
   $("f_name").value=o.name||"";jobs=splitJobs(o.job);drawJobs();$("f_jobin").value="";$("f_tags").value=tagsOf(o).join(" ");$("f_plate").value=o.plate||"";
   $("f_notes").value=o.notes||"";$("f_fav").checked=!!o.fav;$("f_wish").checked=!!o.wish;$("f_img").value="";
   SLOTS.forEach(([k])=>{const s=(o.slots||{})[k]||{};const I=$("s_"+k);I.value=s.item||"";if(s.id){I.dataset.iid=s.id;I.dataset.iname=s.item||""}else{delete I.dataset.iid;delete I.dataset.iname}markDye(I,s.dye??null);$("s_"+k+"_1").value=s.d1||"";$("s_"+k+"_2").value=s.d2||""});
-  $("edel").hidden=!o.id;showPv(imgUrl(o));slotIcons();loadData();
+  $("edel").hidden=!o.id;drawPics();slotIcons();loadData();
 }
-function showPv(u){$("pv").innerHTML=u?`<img src="${esc(u)}" alt="截圖預覽">`:"尚無截圖";$("rmimg").hidden=!u;$("recrop").hidden=!u}
+function drawPics(){
+  $("pics").innerHTML=pics.map((p,i)=>`<div class="pic"><div class="pv"><img src="${esc(p.url)}" alt="截圖 ${i+1}"></div>
+    <span class="pn">${i?`<button type="button" data-pic="cover" data-i="${i}">設為封面</button>`:"封面"}</span>
+    <div class="pa"><button type="button" data-pic="crop" data-i="${i}">裁切</button><button type="button" data-pic="rm" data-i="${i}" aria-label="移除截圖 ${i+1}">移除</button></div></div>`).join("")
+    ||'<div class="pic"><div class="pv">尚無截圖</div></div>';
+  $("f_img").disabled=pics.length>=MAXPIC;
+  $("picmsg").textContent=pics.length>=MAXPIC?`已放滿 ${MAXPIC} 張，要換圖請先移除一張`:`最多 ${MAXPIC} 張，目前 ${pics.length} 張；第一張是封面`;
+}
 function readForm(){
   const slots={};SLOTS.forEach(([k])=>{const item=$("s_"+k).value.trim(),d1=$("s_"+k+"_1").value.trim(),d2=$("s_"+k+"_2").value.trim();const I=$("s_"+k),id=I.dataset.iid&&I.dataset.iname===item?+I.dataset.iid:0,it=id&&BYID.get(id);if(item||d1||d2){slots[k]={item,d1,d2};if(id){slots[k].id=id;if(it)slots[k].dye=it.dye}}});
   return{name:$("f_name").value.trim(),job:[...new Set([...jobs,...splitJobs($("f_jobin").value)])].join("、"),tags:[...new Set($("f_tags").value.split(/[,，、\s]+/).map(s=>s.trim()).filter(Boolean))],plate:$("f_plate").value.trim(),notes:$("f_notes").value,fav:$("f_fav").checked,wish:$("f_wish").checked,slots};
@@ -716,22 +747,28 @@ function cropFlow(file){
     d.showModal();img.src=url;
   });
 }
-$("f_img").onchange=async e=>{const f=e.target.files[0];if(!f)return;
-  try{const c=await cropFlow(f);if(!c){e.target.value="";return}pendingImg=await shrink(c);clearImg=false;showPv(URL.createObjectURL(pendingImg))}catch{toast("無法讀取這張圖片")}};
-$("recrop").onclick=async()=>{
-  try{const src=pendingImg||(editing&&editing.imgId?await getBlob(editing.imgId):null);if(!src)return;
-    const c=await cropFlow(src);if(!c)return;pendingImg=await shrink(c);clearImg=false;showPv(URL.createObjectURL(pendingImg))}catch{toast("無法裁切這張圖片")}};
-$("rmimg").onclick=()=>{pendingImg=null;clearImg=true;$("f_img").value="";showPv("")};
+const newPic=b=>({blob:b,url:URL.createObjectURL(b)});
+$("f_img").onchange=async e=>{
+  const files=[...e.target.files],room=MAXPIC-pics.length,target=pics;e.target.value="";
+  if(files.length>room)toast(`一套最多 ${MAXPIC} 張，只取前 ${room} 張`);
+  for(const f of files.slice(0,room)){
+    try{const c=await cropFlow(f);if(!c)continue;const b=await shrink(c);if(pics!==target)return;pics.push(newPic(b));drawPics()}catch{toast("無法讀取這張圖片")}
+  }};
+$("pics").onclick=async e=>{
+  const b=e.target.closest("[data-pic]");if(!b)return;const i=+b.dataset.i,p=pics[i],act=b.dataset.pic;if(!p)return;
+  if(act==="rm")pics.splice(i,1);
+  else if(act==="cover")pics.unshift(...pics.splice(i,1));
+  else{try{const src=p.blob||await getBlob(p.id);if(!src)return;const c=await cropFlow(src);if(!c)return;const j=pics.indexOf(p);if(j<0)return;pics[j]=newPic(await shrink(c))}catch{return toast("無法裁切這張圖片")}}
+  drawPics()};
 $("ef").onsubmit=async e=>{
   e.preventDefault();const btn=$("esave");if(btn.disabled)return;btn.disabled=true;btn.textContent="儲存中…";
   try{
     const old=editing||{};const o={...old,...readForm(),id:old.id||("g"+uid()),created:old.created||Date.now(),updated:Date.now()};
     await loadData();
     const an=annot(o.slots,splitJobs(o.job));o.lv=an.lv;o.wait74=an.wait;o.tags=(o.tags||[]).filter(t=>!AUTO_TAG.test(t));
-    delete o.imgData;const del=[];let blob=null;
-    if(clearImg||pendingImg){if(old.imgId)del.push(old.imgId);delete o.imgId}
-    if(pendingImg){blob=pendingImg;o.imgId="i"+uid()}
-    await persist(o,blob,del);if(cat!=="all"&&cat!==(o.wish?"wish":"done")){cat=o.wish?"wish":"done";render()}$("edit").close();toast("已儲存");
+    delete o.imgData;delete o.imgId;const blobs={};
+    o.imgIds=pics.map(p=>{if(!p.blob)return p.id;const k="i"+uid();blobs[k]=p.blob;return k});
+    await persist(o,blobs,imgIds(old).filter(k=>!o.imgIds.includes(k)));if(cat!=="all"&&cat!==(o.wish?"wish":"done")){cat=o.wish?"wish":"done";render()}$("edit").close();toast("已儲存");
     if(viewing&&viewing.id===o.id)openView(o);
   }catch(err){toast("儲存失敗，請再試一次")}
   finally{btn.disabled=false;btn.textContent="儲存"}
@@ -742,19 +779,42 @@ $("cno").onclick=()=>$("confirm").close();
 $("cyes").onclick=async()=>{const o=editing;$("confirm").close();$("edit").close();$("view").close();if(o&&o.id){try{await remove(o);toast("已刪除")}catch{toast("刪除失敗")}}};
 
 /* ---------- viewer ---------- */
+function sliderHTML(list,name){
+  if(!list.length)return"";
+  const img=(u,i)=>`<img class="big" src="${esc(u)}" alt="${esc(name)} 截圖 ${i+1}" draggable="false">`;
+  if(list.length===1)return img(list[0],0);
+  return`<div class="slider"><div class="track" id="track" tabindex="0" aria-label="截圖，可左右滑動切換">${list.map((u,i)=>`<div class="slide">${img(u,i)}</div>`).join("")}</div>
+    <button type="button" class="nav prev" data-go="-1" aria-label="上一張">‹</button><button type="button" class="nav next" data-go="1" aria-label="下一張">›</button>
+    <div class="dots">${list.map((_,i)=>`<button type="button" data-at="${i}" aria-label="第 ${i+1} 張"></button>`).join("")}</div></div>`;
+}
+function initSlider(){
+  const t=$("track");if(!t)return;const box=t.parentElement,n=t.children.length;
+  const at=()=>Math.round(t.scrollLeft/(t.clientWidth||1));
+  const go=i=>t.scrollTo({left:Math.max(0,Math.min(n-1,i))*t.clientWidth,behavior:"smooth"});
+  const mark=()=>{const i=at();box.querySelectorAll("[data-at]").forEach((d,j)=>d.setAttribute("aria-current",i===j));box.querySelector(".prev").disabled=i<=0;box.querySelector(".next").disabled=i>=n-1};
+  t.scrollLeft=0;mark();t.onscroll=mark;
+  box.onclick=e=>{const b=e.target.closest("button");if(!b)return;go(b.dataset.at!==undefined?+b.dataset.at:at()+ +b.dataset.go)};
+  t.onkeydown=e=>{if(e.key==="ArrowLeft"||e.key==="ArrowRight"){e.preventDefault();go(at()+(e.key==="ArrowLeft"?-1:1))}};
+  // 觸控用瀏覽器原生滑動；滑鼠另外支援按住拖曳
+  let x0=null,s0=0,i0=0;
+  t.onpointerdown=e=>{if(e.pointerType!=="mouse"||e.button)return;x0=e.clientX;s0=t.scrollLeft;i0=at();t.setPointerCapture(e.pointerId);t.classList.add("drag")};
+  t.onpointermove=e=>{if(x0!==null)t.scrollLeft=s0-(e.clientX-x0)};
+  t.onpointerup=t.onpointercancel=e=>{if(x0===null)return;const d=e.clientX-x0;x0=null;t.classList.remove("drag");go(Math.abs(d)>50?i0-Math.sign(d):i0)};
+}
 function asText(o){
   const L=[`【${o.name||"未命名"}】`+(o.lv||o.wait74?`（${[o.lv?"Lv"+o.lv:"",o.wait74?"待7.4幻化解禁":""].filter(Boolean).join("・")}）`:"")];if(o.job)L.push("職業："+o.job);if(tagsOf(o).length)L.push("標籤："+tagsOf(o).join("、"));
   SLOTS.forEach(([k,n])=>{const s=(o.slots||{})[k];if(s&&(s.item||s.d1||s.d2))L.push(`${n}：${s.item||"—"}${s.d1||s.d2?`（${[s.d1,s.d2].filter(Boolean).join(" / ")}）`:""}`)});
   if(o.notes)L.push("備註："+o.notes);return L.join("\n");
 }
 function openView(o){loadData();
-  viewing=o;$("vt").innerHTML=esc(o.name||"未命名")+noteHTML(o);$("vdone").hidden=!o.wish;const u=imgUrl(o);
+  viewing=o;$("vt").innerHTML=esc(o.name||"未命名")+noteHTML(o);$("vdone").hidden=!o.wish;const pl=imgList(o);
   const rows=SLOTS.filter(([k])=>{const s=(o.slots||{})[k];return s&&(s.item||s.d1||s.d2)});
-  $("vb").innerHTML=(u?`<img class="big" src="${esc(u)}" alt="${esc(o.name)} 截圖">`:"")+
+  $("vb").innerHTML=sliderHTML(pl,o.name)+
     `<div class="meta" style="color:var(--mute)">${o.wish?"預計想穿 · ":""}${esc(o.job||"不限職業")}${o.plate?` · 目前在投影台第 ${esc(o.plate)} 格`:""}${tagsOf(o).length?" · "+tagsOf(o).map(esc).join("、"):""}</div>`+
     (rows.length?`<table class="vt stack"><thead><tr><th>部位</th><th>裝備</th><th>染劑 1</th><th>染劑 2</th></tr></thead><tbody>${rows.map(([k,n])=>{const s=o.slots[k];return`<tr><td>${n}</td><td>${iconImg(s.id&&BYID.get(s.id),"ic")}${itemLink(s)}${(()=>{const it=s.id&&BYID.get(s.id);return it&&it.lv?` <small style="color:var(--mute)">Lv${it.lv}</small>`:""})()}</td><td>${swatch(s.d1)}${esc(s.d1)}${acqHTML(s.d1)}</td><td>${swatch(s.d2)}${esc(s.d2)}${acqHTML(s.d2)}</td></tr>`}).join("")}</tbody></table>`:`<p style="color:var(--mute);margin:0">還沒有填寫裝備。</p>`)+
     (o.notes?`<div class="notes">${esc(o.notes)}</div>`:"");
   if(!$("view").open)$("view").showModal();
+  initSlider();
 }
 $("vclose").onclick=()=>{$("view").close();viewing=null};
 $("vdone").onclick=async()=>{const o={...viewing,wish:false,updated:Date.now()};try{await persist(o);openView(o);toast("已移到「已搭配」")}catch{toast("更新失敗")}};
@@ -790,11 +850,11 @@ function cloudUI(){
   b.title=user?("目前登入：" + (user.email||"")):"用 Google 帳號登入（僅限指定人員可同步）";
   setStatus(user?(noSync?"已登入，但這個帳號未開放雲端同步，資料只存在本機。要換裝置請先「匯出備份」，再到另一個瀏覽器「匯入備份」。":"已登入 Google，幻化會同步到你自己的 Firebase 雲端空間（只有你的帳號讀得到），本機也留一份。"):NOTE);
 }
-async function cloudPut(o,blob,del=[]){
+async function cloudPut(o,blobs={},del=[]){
   if(!user||noSync)return;
-  if(blob){
+  for(const [k,blob] of Object.entries(blobs)){
     let b=blob;if(b.size>550000)b=await shrinkBlob(b,1000,.7);
-    await fb.F.setDoc(cDoc("images",o.imgId),{data:await toDataURL(b)});
+    await fb.F.setDoc(cDoc("images",k),{data:await toDataURL(b)});
   }
   await fb.F.setDoc(cDoc("outfits",o.id),clean(o));
   for(const k of del)await fb.F.deleteDoc(cDoc("images",k)).catch(()=>{});
@@ -802,20 +862,20 @@ async function cloudPut(o,blob,del=[]){
 async function cloudDel(o){
   if(!user||noSync)return;
   await fb.F.deleteDoc(cDoc("outfits",o.id));
-  if(o.imgId)await fb.F.deleteDoc(cDoc("images",o.imgId)).catch(()=>{});
+  for(const k of imgIds(o))await fb.F.deleteDoc(cDoc("images",k)).catch(()=>{});
 }
 async function pullOne(r){
   const l=items.find(x=>x.id===r.id);if(l&&(l.updated||0)>=(r.updated||0))return;
-  let blob=null;
-  if(r.imgId&&!imgUrls.has(r.imgId)){try{const d=await fb.F.getDoc(cDoc("images",r.imgId));if(d.exists())blob=await (await fetch(d.data().data)).blob()}catch{}}
-  await localPut(r,blob,l&&l.imgId&&l.imgId!==r.imgId?[l.imgId]:[]);
+  const blobs={};
+  for(const k of imgIds(r)){if(imgUrls.has(k))continue;try{const d=await fb.F.getDoc(cDoc("images",k));if(d.exists())blobs[k]=await (await fetch(d.data().data)).blob()}catch{}}
+  await localPut(r,blobs,l?imgIds(l).filter(k=>!imgIds(r).includes(k)):[]);
 }
 async function onRemote(snap,first){
   if(first){
     const remote=new Map(snap.docs.map(d=>[d.id,d.data()]));
     for(const [,r] of remote)await pullOne(r);
     for(const l of [...items]){const r=remote.get(l.id);
-      if(!r||(r.updated||0)<(l.updated||0)){const blob=l.imgId?await getBlob(l.imgId):null;await cloudPut(l,blob)}}
+      if(!r||(r.updated||0)<(l.updated||0)){const blobs={};for(const k of imgIds(l)){const b=await getBlob(k);if(b)blobs[k]=b}await cloudPut(l,blobs)}}
     toast("已同步");return;
   }
   for(const ch of snap.docChanges()){
