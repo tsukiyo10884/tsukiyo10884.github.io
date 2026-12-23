@@ -139,7 +139,7 @@ const CFG={
   // 第二次獸
   KB0:20,           // 變身足跡擊退（可防）
   IMPACT_KB:30,     // 踐踏衝擊擊退（不可防）
-  ATK_CD:2.5,ATK_LOCK:1,CAST_T:1.5,SLIDE:0.5, // 輸出：預設 GCD、按下後鎖其他技能、預設 GCD 下的詠唱時間、詠唱最後幾秒可滑步
+  ATK_CD:2.5,ATK_LOCK:1,CAST_T:1.5,SLIDE:0.5,QUEUE:0.5, // 輸出：預設 GCD、按下後鎖其他技能、預設 GCD 下的詠唱時間、詠唱最後幾秒可滑步
   TB_KB:8,          // 衝鋒兩側擊退（不可防）
   LANE:20/3,        // 衝鋒致死範圍：中間一列（黑線之間）
   LAND:17,          // 跳躍落點距場中
@@ -1208,13 +1208,20 @@ addEventListener('keydown',e=>{
   if(!S||!running)return;
   if(e.repeat||S.dead[myRole]||S.petrified[myRole])return;
   if(isAtk&&atkBlocked()){toast(M.atkMsg||'四連衝發動期間無法攻擊');return}
-  if(isAtk&&S.atkCD<=0&&!S.cast){ // 輸出：冷卻＝GCD；按下後 1 秒內不能用其他技能；H1/H2/D4 要原地詠唱（GCD 2.5 時 1.5 秒）
-    S.atkN++;S.atkCD=S.atkMax=gcd;S.lockT=CFG.ATK_LOCK;
-    {const me=actors[myRole],dx=bossS.x-me.x,dz=bossS.z-me.z;if(Math.hypot(dx,dz)>1e-3)me.face=angOf(dx,dz)} // 輸出時自動面向王
-    if(CAST_ROLES.includes(myRole))S.cast={t:0,len:gcd*CFG.CAST_T/CFG.ATK_CD};else S.atkDone++}
-  if(S.lockT>0)return;
-  if(isSprint&&S.sprintCD<=0){S.sprintT=CFG.SPRINT_DUR;S.sprintCD=CFG.SPRINT_CD}
-  if(isArms&&S.armsCD<=0){S.armsT=CFG.ARMS_DUR;S.armsCD=CFG.ARMS_CD}});
+  if(isAtk){if(S.atkCD<=0&&!S.cast)useAtk();else if(S.atkCD>0&&S.atkCD<=CFG.QUEUE)S.qAtk=true} // 預輸入：冷卻剩 0.5 秒內按下，轉好自動施放
+  if(isSprint){if(S.sprintCD<=0&&S.lockT<=0)useSprint();else if(S.sprintCD>0&&S.sprintCD<=CFG.QUEUE)S.qSprint=true}
+  if(isArms){if(S.armsCD<=0&&S.lockT<=0)useArms();else if(S.armsCD>0&&S.armsCD<=CFG.QUEUE)S.qArms=true}});
+function useAtk(){ // 輸出：冷卻＝GCD；按下後 1 秒內不能用其他技能；H1/H2/D4 要原地詠唱（GCD 2.5 時 1.5 秒）
+  S.atkN++;S.atkCD=S.atkMax=gcd;S.lockT=CFG.ATK_LOCK;
+  const me=actors[myRole],dx=bossS.x-me.x,dz=bossS.z-me.z;if(Math.hypot(dx,dz)>1e-3)me.face=angOf(dx,dz); // 輸出時自動面向王
+  if(CAST_ROLES.includes(myRole))S.cast={t:0,len:gcd*CFG.CAST_T/CFG.ATK_CD};else S.atkDone++}
+function useSprint(){S.sprintT=CFG.SPRINT_DUR;S.sprintCD=CFG.SPRINT_CD}
+function useArms(){S.armsT=CFG.ARMS_DUR;S.armsCD=CFG.ARMS_CD}
+function runQueue(){
+  if(S.dead[myRole]||S.petrified[myRole]){S.qAtk=S.qSprint=S.qArms=false;return}
+  if(S.qAtk&&S.atkCD<=0&&!S.cast){S.qAtk=false;if(!atkBlocked())useAtk()}
+  if(S.qSprint&&S.sprintCD<=0&&S.lockT<=0){S.qSprint=false;useSprint()}
+  if(S.qArms&&S.armsCD<=0&&S.lockT<=0){S.qArms=false;useArms()}}
 addEventListener('keyup',e=>keys[e.code]=false);
 addEventListener('blur',()=>{for(const k in keys)keys[k]=false});
 addEventListener('focusin',e=>{if(e.target.tagName==='SELECT'||e.target.tagName==='BUTTON'||e.target.type==='number')for(const k in keys)keys[k]=false});
@@ -1262,7 +1269,7 @@ function tick(now){
   const rdt=Math.min(0.05,(now-last)/1000);last=now;const dt=rdt*timeScale;
   if(S&&running){
     S.t+=dt;
-    S.sprintT=Math.max(0,S.sprintT-dt);S.sprintCD=Math.max(0,S.sprintCD-dt);S.armsT=Math.max(0,S.armsT-dt);S.armsCD=Math.max(0,S.armsCD-dt);S.atkCD=Math.max(0,S.atkCD-dt);S.lockT=Math.max(0,S.lockT-dt);
+    S.sprintT=Math.max(0,S.sprintT-dt);S.sprintCD=Math.max(0,S.sprintCD-dt);S.armsT=Math.max(0,S.armsT-dt);S.armsCD=Math.max(0,S.armsCD-dt);S.atkCD=Math.max(0,S.atkCD-dt);S.lockT=Math.max(0,S.lockT-dt);runQueue();
     const px=actors[myRole].x,pz=actors[myRole].z;
     for(const r of ROLES){const a=actors[r];
       if(a.kb){a.x+=a.kb.vx*dt;a.z+=a.kb.vz*dt;if((a.kb.t-=dt)<=1e-6)a.kb=null;continue}
