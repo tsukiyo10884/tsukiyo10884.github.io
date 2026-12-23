@@ -1239,9 +1239,10 @@ let gcd=CFG.ATK_CD;
 const setGcd=v=>{const x=parseFloat(v);if(x>0)gcd=Math.min(3.5,Math.max(1.5,x));$('gcd').value=gcd.toFixed(2)};
 try{setGcd(localStorage.getItem('p8s-gcd'))}catch(e){}
 $('gcd').onchange=e=>{setGcd(e.target.value);try{localStorage.setItem('p8s-gcd',gcd)}catch(err){}};
-$('role').innerHTML=ROLES.map(r=>`<option${r==='D3'?' selected':''}>${r}</option>`).join('');
+{let saved=null;try{saved=localStorage.getItem('p8s-role')}catch(e){} // 記住上次選的職責
+  myRole=ROLES.includes(saved)?saved:'D3';$('role').innerHTML=ROLES.map(r=>`<option${r===myRole?' selected':''}>${r}</option>`).join('')}
 $('go').onclick=e=>{e.currentTarget.blur();$('side').classList.add('min');$('smin').textContent='+';start()};$('again').onclick=e=>{e.currentTarget.blur();start()};
-$('role').onchange=e=>{e.target.blur();if(!running)myRole=e.target.value}; // 準備畫面換職責立刻切換視角
+$('role').onchange=e=>{e.target.blur();if(!running)myRole=e.target.value;try{localStorage.setItem('p8s-role',e.target.value)}catch(err){}}; // 準備畫面換職責立刻切換視角
 $('smin').onclick=e=>{const m=$('side').classList.toggle('min');e.currentTarget.textContent=m?'+':'–';e.currentTarget.blur()};
 {const P=$('party');let d=null;
  $('phead').addEventListener('pointerdown',e=>{const r=P.getBoundingClientRect();d={dx:e.clientX-r.left,dy:e.clientY-r.top};e.currentTarget.setPointerCapture(e.pointerId)});
