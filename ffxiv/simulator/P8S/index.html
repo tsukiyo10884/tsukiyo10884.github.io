@@ -13,8 +13,8 @@
 html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font:14px/1.45 "Noto Sans TC",system-ui,sans-serif}
 #c{position:fixed;inset:0;display:block}
 .p{position:fixed;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px;backdrop-filter:blur(4px)}
-button,select{font:inherit;color:var(--ink);background:#2a201b;border:1px solid var(--line);border-radius:8px;padding:6px 10px;min-height:36px;cursor:pointer}
-button:hover{background:#3a2b22}button:focus-visible,select:focus-visible{outline:2px solid var(--acc)}
+button,select,input[type=number]{font:inherit;color:var(--ink);background:#2a201b;border:1px solid var(--line);border-radius:8px;padding:6px 10px;min-height:36px;cursor:pointer}
+button:hover{background:#3a2b22}button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--acc)}
 h1{font-size:16px;margin:0 0 6px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
@@ -44,7 +44,7 @@ h1{font-size:16px;margin:0 0 6px}
 <div id="party" class="p"><h1 id="phead" title="拖曳可移動">小隊 <small style="opacity:.5;font-weight:400">（可拖曳）</small></h1><div id="plist"></div></div>
 
 <style>
-#side{top:10px;right:10px;width:240px;display:grid;gap:8px}
+#side{top:10px;right:10px;width:240px;display:grid;gap:8px;max-height:calc(100vh - 20px);overflow:auto}
 #side label{display:grid;gap:3px;font-size:13px}
 #side .row{display:flex;gap:6px;flex-wrap:wrap}
 #side small{opacity:.7;font-size:12px}
@@ -78,10 +78,12 @@ h1{font-size:16px;margin:0 0 6px}
     <select id="speed"><option value="1">正常</option><option value="0.75">0.75 倍</option><option value="0.5">0.5 倍</option></select></label>
   <label class="chk"><input type="checkbox" id="hint" checked> 顯示我的正確位置</label>
   <div class="row"><button id="go">開始（R）</button></div>
+  <label>GCD（秒）<input type="number" id="gcd" min="1.5" max="3.5" step="0.01" value="2.5"></label>
+  <small>依職業和裝備填入。讀條職業的詠唱時間會照比例縮短（GCD 2.5 秒時詠唱 1.5 秒）。</small>
   <div class="keys"><span>疾跑</span><button id="kbsprint" type="button">1</button><span>防擊退</span><button id="kbarms" type="button">2</button><span>輸出</span><button id="kbatk" type="button">3</button></div>
   <small id="kbhelp"></small>
   <small>WASD 移動（角色面向移動方向）・空白鍵跳躍・滑鼠拖曳轉視角・滾輪縮放・Ctrl+↑/↓ 視線上下旋轉・R 重新開始</small>
-  <small id="note"></small>
+  <button id="guideBtn" type="button">攻略說明</button>
 </div>
 
 <style>
@@ -110,6 +112,14 @@ h1{font-size:16px;margin:0 0 6px}
 #result h2{margin:0 0 8px;font-size:26px}
 #result ul{text-align:left;padding-left:18px}
 </style>
+<style>
+#guide{top:50%;left:50%;transform:translate(-50%,-50%);display:none;width:min(520px,92vw);max-height:82vh;overflow:auto;padding:0 20px 16px;background:rgba(18,14,12,.96);z-index:5}
+#guide header{position:sticky;top:0;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:12px 0 8px;background:#120e0c;border-bottom:1px solid var(--line)}
+#guide h2{margin:0;font-size:18px}
+#guide h3{margin:16px 0 4px;font-size:15px;color:#ffb066}
+#guide ul{margin:0;padding-left:20px;line-height:1.8;font-size:14px}
+</style>
+<div id="guide" class="p"><header><h2 id="gTitle"></h2><button id="gClose" type="button">關閉（Esc）</button></header><div id="gBody"></div></div>
 <div id="toast" class="p"></div>
 <div id="result" class="p"><h2 id="rTitle"></h2><ul id="rList"></ul><button id="again">再來一次（R）</button></div>
 
@@ -125,7 +135,7 @@ const CFG={
   // 第二次獸
   KB0:20,           // 變身足跡擊退（可防）
   IMPACT_KB:30,     // 踐踏衝擊擊退（不可防）
-  ATK_CD:2.5,ATK_LOCK:1,CAST_T:1.5,CAST_NOMOVE:1, // 輸出：冷卻、按下後鎖其他技能、詠唱時間、前 1 秒移動會中斷（後 0.5 秒可滑步）
+  ATK_CD:2.5,ATK_LOCK:1,CAST_T:1.5,SLIDE:0.5, // 輸出：預設 GCD、按下後鎖其他技能、預設 GCD 下的詠唱時間、詠唱最後幾秒可滑步
   TB_KB:8,          // 衝鋒兩側擊退（不可防）
   LANE:20/3,        // 衝鋒致死範圍：中間一列（黑線之間）
   LAND:17,          // 跳躍落點距場中
@@ -328,7 +338,8 @@ const prevBlood=groundMesh(new THREE.CircleGeometry(CFG.BLOOD_R,40),0x40d060,0.2
 
 const SN={
   form:'snake',
-  note:'第一次蛇・打法：菓子攻略。順位從 A 起順時針 MT>D1>ST>D2>H1>D3>H2>D4。',
+  guide:[
+    ["打法",["菓子攻略", "順位從 A 起順時針：MT > D1 > ST > D2 > H1 > D3 > H2 > D4"]]],
   T:{kick:11,curse:[14,17],debuff:18,dive:[20,23],tun1:[29,36],gaze1:38,eye1:41,blood1:44,tun2:[37,44],gaze2:46,eye2:49,blood2:52,boom:54,end:55.5}, // t=0 為變異創身讀條（影片 1:16），debuff 於 1:34：石眼 23/31、蛇毒 26/34
   setup(){const T=this.T;
     const firstTH=rnd(),g1=firstTH?TH:DPS,g2=firstTH?DPS:TH,cw=rnd(),spots=cw?[0,90,180,270]:[45,135,225,315],line=rnd();
@@ -433,7 +444,11 @@ function drawTorchLines(t){const W=0.28,dist=Math.max(0,(t-LINE_START)*LINE_SPEE
 const BE={
   form:'beast',
   botDelay:0.5, // 隊友反應延遲（秒）：看到機制後晚一點才動，長距離會開疾跑
-  note:'第二次獸・衝鋒①固定 A↔C、衝鋒②固定 B↔D。衝擊＝靠近落點被擊退、碎擊＝遠離落點。火光之念：四分＝兩人分攤（MT/D1 白線到場邊中間、ST/D2 在 1-2 連線、H1/D3 在 B-D 連線、H2/D4 在 3-4 連線，王在 C 時上下顛倒），二分＝四人分攤（MT組 MT/H1/D1/D2 在王那側白線到場邊中間，ST組在 B-D 連線）。',
+  guide:[
+    ["衝鋒",["衝鋒①固定 A↔C，衝鋒②固定 B↔D"]],
+    ["踐踏",["衝擊：靠近落點，讓它把你擊退", "碎擊：遠離落點"]],
+    ["火光之念：四分（兩人分攤）",["MT／D1：白線到場邊中間", "ST／D2：1-2 連線", "H1／D3：B-D 連線", "H2／D4：3-4 連線", "王在 C 時上下顛倒"]],
+    ["火光之念：二分（四人分攤）",["MT 組（MT、H1、D1、D2）：王那側白線到場邊中間", "ST 組：B-D 連線"]]],
   T:{kb0:10,q:17,con:[19,22],ff:[25,38],show:[27,29,31,33],go:35,torchOn:36.2,tb1:38,fire:40,j1:43,tb2:46,j2:50,torch:53,end:54.5}, // t=0 為變異創身讀條（影片 6:49）
   setup(){
     const o=rnd()?['impact','crush']:['crush','impact'];
@@ -547,8 +562,15 @@ const clones=[0,1,2,3,4].map(()=>{const g=new THREE.Group(),m=new THREE.MeshLamb
 function makeSN2(fixed){return {
   form:'snake',
   fixed,botDelay:1.0,
-  note:fixed?'第二次蛇・八方固定：站在八方位置不動，只改面向。石化視線只判定面向 45° 內，斜向往外看就安全；照眼時面向自己那隻蛇。蛇毒是遠離機制（不要打到蛇或隊友）。分身直線清掉線上兩隻蛇後，剩下兩隻：西／北＝MT/ST/H1/H2 組，東／南＝DPS 組；石光站在兩蛇連線上蛇的外側，其他人站在連線上兩蛇之間（蛇的內側）。優先級 MT>ST>H1>H2>D1>D2>D3>D4。'
-        :'第二次蛇・傳統：兩人一組站在同色標點，蛇在另一個同色標點（蛇在斜點時巨集順時針轉 45 度）。先石眼（23 秒）的人先出去（外側）照蛇，照完同組交換位置，另一人再照。石化視線只判定面向 45° 內，斜向往外看就安全。蛇毒是遠離機制（不要打到蛇或隊友）。處理完看分身位置：剩下兩隻蛇，西／北＝MT/ST/H1/H2 組，東／南＝DPS 組；石光站在兩蛇連線上蛇的外側，其他人站在連線上兩蛇之間（蛇的內側）。',
+  guide:fixed?[
+    ["八方固定",["站在八方位置不動，只改面向", "石化視線只判定面向 45° 內，斜向往外看就安全", "照石眼時面向自己那隻蛇"]],
+    ["蛇毒",["是遠離機制，不要打到蛇或隊友"]],
+    ["清完之後：看分身位置",["剩下兩隻蛇：西／北邊給 MT／ST／H1／H2 組，東／南邊給 DPS 組", "石光：站在兩蛇連線上、蛇的外側", "其他人：站在連線上兩蛇之間（蛇的內側）"]],
+    ["優先級",["MT > ST > H1 > H2 > D1 > D2 > D3 > D4", "分身直線會清掉線上的兩隻蛇"]]]:[
+    ["傳統",["兩人一組站在同色標點，蛇在另一個同色標點", "蛇在斜點時，巨集順時針轉 45 度", "石化視線只判定面向 45° 內，斜向往外看就安全"]],
+    ["照蛇順序",["先石眼（23 秒）的人先到外側照蛇", "照完同組交換位置，另一人再照"]],
+    ["蛇毒",["是遠離機制，不要打到蛇或隊友"]],
+    ["清完之後：看分身位置",["剩下兩隻蛇：西／北邊給 MT／ST／H1／H2 組，東／南邊給 DPS 組", "石光：站在兩蛇連線上、蛇的外側", "其他人：站在連線上兩蛇之間（蛇的內側）"]]],
   T:{kick:11,curse:[13,16],debuff:17,dive:[20,22],emerge:29,spin:30,land:36,gaze:38,line:40,eye:[40,46],clone:46,spit:55,crown:55,breath:56,end:58.5},
   setup(){
     const cw=rnd(),inter=!cw,gdeg=k=>inter?(315+90*k)%360:90*k; // 順時針→正點 ABCD，逆時針→斜點 1234
@@ -662,7 +684,11 @@ for(let i=0;i<8;i++){const G=new THREE.Group();
   const y=groundMesh(new THREE.CircleGeometry(YELLOW_R,48),0xffd21a,0.42);y.visible=false;ldYellows.push(y)}
 const LD={
   form:'giant',arena2:true,botSprint:true,
-  note:'本體・萬象灰燼，打法：菓子攻略。TH 左半場、DPS 右半場，先站場邊定位（MT/D1 上、ST/D2、H1/D3、H2/D4 依序往下）。被點爆炸後：第 1、2 組沿格線走到 (1,1)(3,1) 和 (1,2)(3,2)；第 3、4 組等第 1、2 組黃圈爆炸後再補位。放完黃圈斜走進自己的塔。最後回中間吃永恆之火。',
+  guide:[
+    ["站位",["TH 左半場、DPS 右半場", "先站場邊定位，由上往下：MT／D1、ST／D2、H1／D3、H2／D4"]],
+    ["被點爆炸後",["第 1 組：沿格線走到 (1,1)、(3,1)", "第 2 組：沿格線走到 (1,2)、(3,2)", "第 3、4 組：等第 1、2 組的黃圈爆炸後再補位"]],
+    ["踩塔",["放完黃圈，斜走進自己的塔"]],
+    ["最後",["回中間吃永恆之火"]]],
   T:{cast:[0,5],boom:[7,10,13,16],tower:[8,11,14,17],drop:[15,18,21,24],judge:[18,21,24,27],aio:[29,33],hit:35,end:36.5},
   setup(){const L=shuffle(TH),R=shuffle(DPS),g=[0,1,2,3].map(k=>[L[k],R[k]]),tw=[[],[],[],[]];
     for(const [s,sx] of[[0,-1],[1,1]]){const cells=zs=>[].concat(...zs.map(z=>[{x:sx*15,z},{x:sx*5,z}]));
@@ -738,7 +764,12 @@ const hcFire=new THREE.Group();hcFire.visible=false;scene.add(hcFire);
  for(const [x,y,z,r,h] of[[0,6,0,2.4,9],[3.5,9,.5,1.8,7],[-3,4,1,1.6,6],[5.5,4,2,1.5,5.5],[1,13,1,1.4,5],[-2,11,2,1.2,4.5],[6.5,11,0,1.3,5]]){const c=new THREE.Mesh(new THREE.ConeGeometry(r,h,9),m);c.position.set(x,y,z);hcFire.add(c)}}
 const HC1={
   form:'giant',arena2:true,botSprint:true,atkMsg:'王不可選中，無法攻擊',
-  note:'本體・第一次概念支配，打法：菓子攻略。短：α→A、β→B、γ→C；兩人分攤→2（加長 α），三人分攤→3（加長 β、γ）。塔出現後能合出塔屬性的兩人到中間合成（風＝α+β、水＝α+γ、雷＝β+γ），字母在前踩北塔。第二波長的照樣去角落，其他三人補位讓每角兩個同字母（角落最裡面是長的人，斜前方是補位的人），合成的兩人去右上角。第二批塔四個同色：上位兩人到北邊兩塔中間、下位兩人到南邊兩塔中間合成。每批塔都要看王哪半身冒火、往另一半場閃。',
+  guide:[
+    ["第一波",["短 α、β、γ 分別去 A、B、C", "兩人分攤去 2（加長 α）", "三人分攤去 3（加長 β、γ）"]],
+    ["第一批塔",["能合出塔屬性的兩人到中間合成：風＝α＋β，水＝α＋γ，雷＝β＋γ", "字母在前的踩北塔", "看王哪半身冒火，往另一半場閃"]],
+    ["第二波",["長的照樣去角落", "其他三人補位，讓每個角落有兩個同字母", "角落最裡面是長的人，斜前方是補位的人", "合成完的兩人去右上角"]],
+    ["第二批塔（四個同色）",["上位兩人到北邊兩塔中間合成", "下位兩人到南邊兩塔中間合成", "一樣看王哪半身冒火再閃"]],
+    ["合成",["兩人要重疊約 1 秒才會合成"]]],
   T:{cast:[0,9],noAtk:[9,50],exp1:17,tw1:18,fire1:24,judge1:29,cleave1:30,exp2:35,tw2:36,fire2:42,judge2:48,cleave2:49,clear:[50,53],end:54.5},
   setup(){const order=shuffle(ROLES),job={};
     order.forEach((r,i)=>job[r]=i<3?{type:'s',L:i}:i<6?{type:'l',L:i-3}:{type:i===6?'d':'m'});
@@ -847,7 +878,13 @@ const HC_BAIT=[[{x:0,z:-18},{x:15,z:-18},{x:15,z:-5}], // 北出 → 順時針�
                [{x:0,z:18},{x:-15,z:18},{x:-15,z:5}],  // 南出 → 停在西側偏南
                [{x:-18,z:0},{x:-18,z:-15},{x:-5,z:-15}]]; // 西出 → 停在北側偏西
 const HC2=Object.assign({},HC1,{
-  note:'本體・第二次概念支配，打法：菓子攻略。短：α→A、β→B、γ→C；雙重排斥的長和沒掛排斥的長→2，單人排斥→1，沒事的兩人→4（被 A 的爆炸炸到合成火）。第一批塔同第一次（只有水或雷），剩下的短拼圖和兩個火待在外面。第二波長的去角落，踩塔兩人一上一下往中間、兩個火站左右、剩下的短拼圖去右上。分身出現後這四人分別往北東南西出去引導，連線出現（06:20）後順時針走到定位。四個拼圖人：長 α＋長 β 在西邊合成風，剩下的短拼圖＋長 γ 在東邊合成另一色，踩中央塔。拿火的人走去和最近的風合成不死鳥殘片，6 秒後全隊獲得不死鳥概念。',
+  guide:[
+    ["第一波",["短 α、β、γ 分別去 A、B、C", "雙重排斥的長＋沒掛排斥的長去 2", "單人排斥的長去 1", "沒事的兩人去 4，被 A 的爆炸炸到後合成火"]],
+    ["第一批塔（只有水或雷）",["能合出屬性的兩人和長的三人到中間", "剩下的短拼圖和兩個火待在外面", "看王哪半身冒火，往另一半場閃"]],
+    ["第二波",["長的去角落", "踩塔兩人一上一下往中間靠", "兩個火站左右", "剩下的短拼圖去右上角"]],
+    ["引導分身",["踩塔兩人和兩個火分別往北、東、南、西出去", "連線出現（06:20）後順時針走到定位"]],
+    ["中央塔",["長 α＋長 β 在西邊合成風", "剩下的短拼圖＋長 γ 在東邊合成另一色", "各踩一座同色的中央塔"]],
+    ["不死鳥",["拿火的人走去和最近的風合成不死鳥殘片", "6 秒後全隊獲得不死鳥概念"]]],
   T:{cast:[0,9],noAtk:[9,53],exp1:17,tw1:18,fire1:24,judge1:29,cleave1:30,exp2:36,tw2:37,lock:43,judge2:48,flare:49,clear:[58,68],check:68,end:69.5},
   setup(){const order=shuffle(ROLES),job={};
     order.forEach((r,i)=>job[r]=i<3?{type:'s',L:i}:i<6?{type:'l',L:i-3}:{type:'i'});
@@ -953,6 +990,14 @@ const HC2=Object.assign({},HC1,{
 
 const MECHS={hc1:HC1,hc2:HC2,snake1:SN,beast2:BE,snake2t:SN2T,snake2f:SN2F,ld:LD};
 
+// ===== 攻略說明 =====
+function renderGuide(){const sel=$('mech'),m=MECHS[sel.value],o=sel.options&&sel.options[sel.selectedIndex];
+  $('gTitle').textContent=(o?o.textContent:'')+'・攻略說明 (菓子)';
+  $('gBody').innerHTML=m.guide.map(([h,items])=>`<h3>${h}</h3><ul>${items.map(x=>`<li>${x}</li>`).join('')}</ul>`).join('')}
+function showGuide(on){$('guide').style.display=on?'block':'none';if(on){renderGuide();$('guide').scrollTop=0}}
+$('guideBtn').onclick=e=>{e.currentTarget.blur();showGuide($('guide').style.display!=='block')};
+$('gClose').onclick=e=>{e.currentTarget.blur();showGuide(false)};
+
 // ===== 流程 =====
 function finish(){S.done=true;running=false;
   const ok=!S.fails.length;$('rTitle').textContent=ok?'成功！':'失敗';$('rTitle').style.color=ok?'var(--ok)':'var(--bad)';
@@ -967,7 +1012,7 @@ function start(){
   S={t:0,fails:[],dead:{},petrified:{},fired:{},sprintT:0,sprintCD:0,armsT:0,armsCD:0,atkCD:0,lockT:0,atkN:0,atkDone:0,atkInt:0,cast:null,done:false,...M.setup()};
   if(AUTO){window.S=S;window.A=actors}
   ROLES.forEach(r=>{actors[r].mat.color.set(rc(r));actors[r].kb=null});
-  setArena(!!M.arena2);M.init();humanForm.visible=!M.arena2;snakeForm.visible=beastForm.visible=false;if(!M.arena2)bossS.face=0;if(!M.arena2)bossS.x=bossS.z=0;running=true;$('result').style.display='none';$('note').textContent=M.note;cam.yaw=0;
+  setArena(!!M.arena2);M.init();humanForm.visible=!M.arena2;snakeForm.visible=beastForm.visible=false;if(!M.arena2)bossS.face=0;if(!M.arena2)bossS.x=bossS.z=0;running=true;$('result').style.display='none';showGuide(false);cam.yaw=0;
 }
 
 // ===== 輸入 =====
@@ -1003,6 +1048,8 @@ addEventListener('keydown',e=>{
     binds[waiting]=c;waiting=null;try{localStorage.setItem('p8s-binds',JSON.stringify(binds))}catch(err){}
     $('kbhelp').textContent='已儲存';renderBinds();return}
   if(e.target.tagName==='SELECT')return;
+  if(e.code==='Escape'){showGuide(false);return}
+  if(e.target.type==='number'){if(e.key==='Enter')e.target.blur();return} // 在欄位裡打數字時不觸發技能
   if(e.ctrlKey&&!e.altKey&&(e.code==='ArrowUp'||e.code==='ArrowDown')){e.preventDefault();cam.tilt=Math.min(0.26,Math.max(-0.26,cam.tilt+(e.code==='ArrowUp'?0.02:-0.02)));return}
   const isSprint=hit(e,binds.sprint),isArms=hit(e,binds.arms),isAtk=hit(e,binds.atk);
   if(isSprint||isArms||isAtk||['KeyW','KeyA','KeyS','KeyD','KeyR','Space','AltLeft','AltRight'].includes(e.code))e.preventDefault();
@@ -1012,16 +1059,16 @@ addEventListener('keydown',e=>{
   if(!S||!running)return;
   if(e.repeat||S.dead[myRole]||S.petrified[myRole])return;
   if(isAtk&&atkBlocked()){toast(M.atkMsg||'四連衝發動期間無法攻擊');return}
-  if(isAtk&&S.atkCD<=0&&!S.cast){ // 輸出：冷卻 2.5 秒；按下後 1 秒內不能用其他技能；H1/H2/D4 要原地詠唱 1.5 秒
-    S.atkN++;S.atkCD=CFG.ATK_CD;S.lockT=CFG.ATK_LOCK;
+  if(isAtk&&S.atkCD<=0&&!S.cast){ // 輸出：冷卻＝GCD；按下後 1 秒內不能用其他技能；H1/H2/D4 要原地詠唱（GCD 2.5 時 1.5 秒）
+    S.atkN++;S.atkCD=S.atkMax=gcd;S.lockT=CFG.ATK_LOCK;
     {const me=actors[myRole],dx=bossS.x-me.x,dz=bossS.z-me.z;if(Math.hypot(dx,dz)>1e-3)me.face=angOf(dx,dz)} // 輸出時自動面向王
-    if(CAST_ROLES.includes(myRole))S.cast={t:0};else S.atkDone++}
+    if(CAST_ROLES.includes(myRole))S.cast={t:0,len:gcd*CFG.CAST_T/CFG.ATK_CD};else S.atkDone++}
   if(S.lockT>0)return;
   if(isSprint&&S.sprintCD<=0){S.sprintT=CFG.SPRINT_DUR;S.sprintCD=CFG.SPRINT_CD}
   if(isArms&&S.armsCD<=0){S.armsT=CFG.ARMS_DUR;S.armsCD=CFG.ARMS_CD}});
 addEventListener('keyup',e=>keys[e.code]=false);
 addEventListener('blur',()=>{for(const k in keys)keys[k]=false});
-addEventListener('focusin',e=>{if(e.target.tagName==='SELECT'||e.target.tagName==='BUTTON')for(const k in keys)keys[k]=false});
+addEventListener('focusin',e=>{if(e.target.tagName==='SELECT'||e.target.tagName==='BUTTON'||e.target.type==='number')for(const k in keys)keys[k]=false});
 const cam={yaw:0,pitch:0.85,dist:25,tilt:0}; // tilt：Ctrl+↑/↓ 攝影機位置不動、視線上下旋轉（約 ±15°）
 let drag=null;
 canvas.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY};canvas.setPointerCapture(e.pointerId)});
@@ -1031,6 +1078,11 @@ canvas.addEventListener('contextmenu',e=>e.preventDefault());
 canvas.addEventListener('wheel',e=>{e.preventDefault();cam.dist=Math.min(25,Math.max(6,cam.dist+e.deltaY*0.02))},{passive:false});
 
 // ===== UI =====
+// GCD 可自行調整（存在這台瀏覽器）
+let gcd=CFG.ATK_CD;
+const setGcd=v=>{const x=parseFloat(v);if(x>0)gcd=Math.min(3.5,Math.max(1.5,x));$('gcd').value=gcd.toFixed(2)};
+try{setGcd(localStorage.getItem('p8s-gcd'))}catch(e){}
+$('gcd').onchange=e=>{setGcd(e.target.value);try{localStorage.setItem('p8s-gcd',gcd)}catch(err){}};
 $('role').innerHTML=ROLES.map(r=>`<option${r==='D3'?' selected':''}>${r}</option>`).join('');
 $('go').onclick=e=>{e.currentTarget.blur();$('side').classList.add('min');$('smin').textContent='+';start()};$('again').onclick=e=>{e.currentTarget.blur();start()};
 $('role').onchange=e=>{e.target.blur();if(!running)myRole=e.target.value}; // 準備畫面換職責立刻切換視角
@@ -1040,16 +1092,15 @@ $('smin').onclick=e=>{const m=$('side').classList.toggle('min');e.currentTarget.
  $('phead').addEventListener('pointermove',e=>{if(!d)return;P.style.left=Math.max(0,Math.min(innerWidth-60,e.clientX-d.dx))+'px';P.style.top=Math.max(0,Math.min(innerHeight-40,e.clientY-d.dy))+'px'});
  $('phead').addEventListener('pointerup',()=>d=null)}
 $('speed').onchange=e=>timeScale=+e.target.value;
-$('mech').onchange=e=>{e.target.blur();const m=MECHS[$('mech').value];$('note').textContent=m.note;
+$('mech').onchange=e=>{e.target.blur();const m=MECHS[$('mech').value];if($('guide').style.display==='block')renderGuide();
   if(!running){if(M)M.cleanup();M=null;S=null;const p2=!!m.arena2;setArena(p2);bossS.x=0;bossS.z=p2?-H:0;bossS.face=p2?Math.PI:0;humanForm.visible=!p2;snakeForm.visible=beastForm.visible=false}};
-$('note').textContent=SN.note;
 function renderUI(){
   if(!S||!M)return;
   const [nm,pr]=M.cast(S.t);$('castName').textContent=nm;$('castBar').style.width=Math.min(100,Math.max(0,pr)*100)+'%';$('clock').textContent=S.t.toFixed(1)+' 秒';
   $('plist').innerHTML=ROLES.map(r=>`<div class="r${r===myRole?' me':''}${S.dead[r]?' dead':''}"><span>${r}${S.petrified[r]?'（石化）':''}</span>${M.tags(r)}</div>`).join('');
   const sk=(id,cd,max)=>{const e=$(id);e.querySelector('.cd').style.height=(cd>0?cd/max*100:0)+'%';e.querySelector('.cdt').textContent=cd>0?Math.ceil(cd):''};
-  sk('sk1',S.sprintCD,CFG.SPRINT_CD);sk('sk2',S.armsCD,CFG.ARMS_CD);sk('sk3',S.atkCD,CFG.ATK_CD);$('sk3').querySelector('.cdt').textContent=S.atkCD>0?S.atkCD.toFixed(1):'';
-  $('mycast').style.display=S.cast?'block':'none';if(S.cast)$('mycastbar').style.width=Math.min(100,S.cast.t/CFG.CAST_T*100)+'%';
+  sk('sk1',S.sprintCD,CFG.SPRINT_CD);sk('sk2',S.armsCD,CFG.ARMS_CD);sk('sk3',S.atkCD,S.atkMax||gcd);$('sk3').querySelector('.cdt').textContent=S.atkCD>0?S.atkCD.toFixed(1):'';
+  $('mycast').style.display=S.cast?'block':'none';if(S.cast){$('mycastbar').style.width=Math.min(100,S.cast.t/S.cast.len*100)+'%';$('mycast').querySelector('i').style.left=(1-CFG.SLIDE/S.cast.len)*100+'%'}
   const b=[];if(S.sprintT>0)b.push(`疾跑 ${S.sprintT.toFixed(0)}`);if(S.armsT>0)b.push(`防擊退 ${S.armsT.toFixed(0)}`);b.push(`輸出 ${S.atkDone} 次`);
   $('buffs').innerHTML=b.concat(M.myBuffs()).map(x=>`<span class="bf">${x}</span>`).join('');
 }
@@ -1080,8 +1131,8 @@ function tick(now){
     for(const r of ROLES){const a=actors[r];if(Math.abs(a.x)>H-0.3||Math.abs(a.z)>H-0.3){a.x=Math.max(-H+0.3,Math.min(H-0.3,a.x));a.z=Math.max(-H+0.3,Math.min(H-0.3,a.z));a.kb=null;fail(r,M&&M.arena2?'掉出場外':'碰到場邊火焰')}}
     if(S.cast&&atkBlocked()){S.cast=null;S.atkCD=0;S.atkInt++;toast(M.atkMsg||'四連衝發動，詠唱中斷')}
     if(S.cast){const me0=actors[myRole],moved=Math.hypot(me0.x-px,me0.z-pz)>1e-4||me0.jump>0,/* 跳躍也算移動 */t0=S.cast.t;S.cast.t+=dt; // 詠唱：前 1 秒移動中斷，最後 0.5 秒可邊移動邊詠唱完（滑步）
-      if(S.dead[myRole]||S.petrified[myRole]||(moved&&t0<CFG.CAST_NOMOVE)){S.cast=null;S.atkCD=0;S.atkInt++;toast('詠唱中斷（前 1 秒不能移動）')}
-      else if(S.cast.t>=CFG.CAST_T){S.cast=null;S.atkDone++}}
+      if(S.dead[myRole]||S.petrified[myRole]||(moved&&t0<S.cast.len-CFG.SLIDE)){S.cast=null;S.atkCD=0;S.atkInt++;toast('詠唱中斷（最後 0.5 秒前不能移動）')}
+      else if(S.cast.t>=S.cast.len){S.cast=null;S.atkDone++}}
     M.update(dt);M.events();
     {const hm=M.form!=='giant'&&S.t<MORPH;humanForm.visible=hm;snakeForm.visible=!hm&&M.form==='snake';beastForm.visible=!hm&&M.form==='beast'}
     if(S.t>=M.T.end)finish();
