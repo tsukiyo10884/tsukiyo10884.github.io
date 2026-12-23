@@ -37,6 +37,7 @@ h1{font-size:16px;margin:0 0 6px}
 #party .me{color:#ffd35a;font-weight:700}
 #party .dead{opacity:.45;text-decoration:line-through}
 .tag{font-size:12px;padding:0 6px;border-radius:6px;background:#ffffff14}
+#gauges{display:none;position:fixed;top:22%;left:50%;transform:translateX(-50%);width:230px;pointer-events:none;z-index:5}.gr{display:flex;align-items:center;gap:8px;margin:6px 0}.gi{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:18px;color:#fff;border:2px solid #f3d9a0;flex:none}.gi.stack{background:#d8671a}.gi.spread{background:#8a2fc0}.gi.fire{background:#c23a14}.gi.ice{background:#1f86c9}.gt{flex:1;height:9px;border-radius:5px;background:#000a;border:1px solid #c9a86a;overflow:hidden}.gt i{display:block;height:100%;width:0;background:#c8457a}
 .ic{display:inline-flex;gap:2px;vertical-align:middle}.ic img{height:24px;width:auto;image-rendering:auto}
 .tag{display:inline-flex;align-items:center;gap:4px}
 .t-eye{background:#7b3fd1}.t-blood{background:#2f8a3a}
@@ -68,8 +69,10 @@ h1{font-size:16px;margin:0 0 6px}
         <option value="beast2">第二次獸（熾熱踐踏）</option>
       </optgroup>
       <optgroup label="本體（後半）">
+        <option value="na1">第一次術式記述</option>
         <option value="hc1">第一次概念支配</option>
         <option value="ld">萬象灰燼</option>
+        <option value="na2">第二次術式記述</option>
         <option value="hc2">第二次概念支配</option>
       </optgroup>
     </select></label>
@@ -120,6 +123,7 @@ h1{font-size:16px;margin:0 0 6px}
 #guide ul{margin:0;padding-left:20px;line-height:1.8;font-size:14px}
 </style>
 <div id="guide" class="p"><header><h2 id="gTitle"></h2><button id="gClose" type="button">關閉（Esc）</button></header><div id="gBody"></div></div>
+<div id="gauges"><div class="gr"><span class="gi" id="gi0"></span><span class="gt"><i id="ga0"></i></span></div><div class="gr"><span class="gi" id="gi1"></span><span class="gt"><i id="ga1"></i></span></div></div>
 <div id="toast" class="p"></div>
 <div id="result" class="p"><h2 id="rTitle"></h2><ul id="rList"></ul><button id="again">再來一次（R）</button></div>
 
@@ -339,7 +343,13 @@ const prevBlood=groundMesh(new THREE.CircleGeometry(CFG.BLOOD_R,40),0x40d060,0.2
 const SN={
   form:'snake',
   guide:[
-    ["打法",["菓子攻略", "順位從 A 起順時針：MT > D1 > ST > D2 > H1 > D3 > H2 > D4"]]],
+    ["開場",["變身鋼鐵：待在王的目標圈外", "拿到 debuff 後，沒輪到的人回場中集合"]],
+    ["分組",["TH 一組、DPS 一組，哪組先處理看 debuff 時間", "每組兩人石眼、兩人蛇毒", "先處理組：石眼 23 秒、蛇毒 26 秒", "後處理組：石眼 31 秒、蛇毒 34 秒"]],
+    ["小蛇分配",["每輪出兩隻蛇（一字或 V 字，正點或斜點）", "順位從 A 起順時針：MT > ST > H1 > H2 > D1 > D2 > D3 > D4", "同 debuff 的兩人照順位，分別負責該輪順時針第 1、第 2 隻", "同一隻蛇由一個石眼和一個蛇毒處理"]],
+    ["石化視線（小蛇出現時）",["全員背對該輪的小蛇，面向蛇 45° 內會被石化"]],
+    ["石眼",["站在場中靠自己那隻蛇的方向", "石化視線過後轉身面向蛇", "扇形要照到蛇，不要照到隊友"]],
+    ["蛇毒",["先在蛇的旁邊等石眼照完", "蛇石化後走到蛇的外側，讓蛇毒打到它", "不能打到隊友或還沒石化的蛇（打到沒石化的蛇會全滅）", "處理完回場中"]],
+    ["結束",["四隻小蛇都要打死，否則爆發全滅"]]],
   T:{kick:11,curse:[14,17],debuff:18,dive:[20,23],tun1:[29,36],gaze1:38,eye1:41,blood1:44,tun2:[37,44],gaze2:46,eye2:49,blood2:52,boom:54,end:55.5}, // t=0 為變異創身讀條（影片 1:16），debuff 於 1:34：石眼 23/31、蛇毒 26/34
   setup(){const T=this.T;
     const firstTH=rnd(),g1=firstTH?TH:DPS,g2=firstTH?DPS:TH,cw=rnd(),spots=cw?[0,90,180,270]:[45,135,225,315],line=rnd();
@@ -988,7 +998,146 @@ const HC2=Object.assign({},HC1,{
     return [`你的 debuff：${me}`,`第一批塔：${HC_EL[S.c1].n}（砍${S.s1>0?'東':'西'}半場）；中央塔：風＋${HC_EL[S.c2].n}`]}
 });
 
-const MECHS={hc1:HC1,hc2:HC2,snake1:SN,beast2:BE,snake2t:SN2T,snake2f:SN2F,ld:LD};
+// ==================== 本體・第一次術式記述（Natural Alignment） ====================
+// t=0 為術式記述讀條（影片 00:50）。上量表：分攤／炎；下量表：散開／冰。
+const NA_R=5,NA_DUR=48; // 爆炸半徑半格；術式記述 debuff 持續 48 秒
+const NA_EIGHT={D1:[-10,-10],MT:[0,-10],D2:[10,-10],H1:[-10,0],ST:[10,0],D3:[-10,10],H2:[0,10],D4:[10,10]}; // 散開先：九宮格八方
+const NA_HALF={MT:[1.2,-18.5],ST:[10,-18.5],H1:[1.2,-10],D1:[10,-10],H2:[1.2,0],D2:[10,0],D4:[1.2,10],D3:[10,10]}; // 散開後：x 是離中線距離，依安全半場鏡像
+const NA_SIDE={TH:{D1:-10.2,D2:-7.8,D3:7.8,D4:10.2},DPS:{MT:-10.2,H1:-7.8,H2:7.8,ST:10.2}}; // 冰火：紫圈另一組站 4／2 號標左右緣
+const naSigils=[0,1].map(()=>{const m=groundMesh(new THREE.RingGeometry(1.5,2.1,6),0xc050ff,0.9);m.visible=false;return m});
+const naYellows=ROLES.map(()=>{const m=groundMesh(new THREE.CircleGeometry(NA_R,40),0xffd21a,0.22);m.visible=false;return m});
+const naClones=[0,1,2,3,4,5].map(()=>{const g=hcClones[0].clone();g.scale.set(.75,.75,.75);g.visible=false;scene.add(g);return g});
+const NA={
+  form:'giant',arena2:true,botSprint:true,
+  guide:[
+    ["量表",["橘色＝分攤，紫色＝散開；哪一條先跑滿就先處理哪個", "紫圈（術式記述）的兩人不能被任何東西打到", "這階段所有爆炸半徑都是半格"]],
+    ["黃圈",["全員在場中放黃圈後離開"]],
+    ["分攤先",["紫圈兩人往右（東），其他六人往左分攤", "接著看半場刀，往安全半場照表散開（靠中線／靠外）", "北 → 南：MT／ST、H1／D1、H2／D2、D4／D3"]],
+    ["散開先",["九宮格八方散開：北排 D1、MT、D2；中排 H1、ST；南排 D3、H2、D4", "接著六人到安全半場靠中線的正中央分攤", "紫圈兩人不被分攤炸到即可"]],
+    ["冰火站位",["紫圈兩人在 D 點重疊，靠安全排那一側", "紫圈另一組站 4、2 號標左右緣：TH 被點時 D1、D2｜D3、D4；DPS 被點時 MT、H1｜H2、ST", "都站在標點靠安全排的那一側"]],
+    ["炎（點最遠三人，兩人分攤）",["紫圈同組的另外兩人一起往安全排最遠端（第 1 排往北、第 2 排往南）"]],
+    ["冰（點最近兩人，三人分攤）",["紫圈同組的另外兩人分別補到 4、2 號標正中間", "順位高的去左邊：D1>D2>D3>D4、H1>MT>ST>H2"]],
+    ["分身直線",["三個分身打掉三排，只剩第 1 或第 2 排安全", "冰和火的安全排一定不同"]]],
+  T:{cast:[0,5],sigil:6,gauge:11,yellow:20,j1:23,fire:[23,29],j2:29,cleave:30,gauge2:33,cloneA:34,cloneB:40,e1:41,lineA:42,e2:47,lineB:48,aio:[48,53],hit:54,end:55.5,fill:[18,18.5],fill2:[35,36]},
+  setup(){const th=rnd(),grp=th?TH:DPS,deb=shuffle(grp).slice(0,2),row=rnd()?0:1;
+    return {th,deb,first:rnd()?'stack':'spread',side:pm(),elem:rnd()?'fire':'ice',rows:[row,1-row],owner:rnd()?0:1,
+      target:shuffle(ROLES.filter(r=>!deb.includes(r)))[0],yellow:[]}},
+  init(){ROLES.forEach(r=>{const a=actors[r],p=polar(PRIO.indexOf(r)*45,3);a.x=p.x;a.z=p.z;a.face=angOf(-p.x,-p.z)});
+    snakeForm.visible=beastForm.visible=humanForm.visible=false;bossS.x=0;bossS.z=-H;bossS.face=Math.PI;bossMat.color.set(0x7a2a1c);bossMat2.color.set(0x9b3a22)},
+  // 紫圈同組沒被點的兩人（依冰火補位順位排序）
+  mates(){const order=S.th?['H1','MT','ST','H2']:['D1','D2','D3','D4'],g=S.th?TH:DPS;return order.filter(r=>g.includes(r)&&!S.deb.includes(r))},
+  elemSpot(r,k){const el=k?(S.elem==='fire'?'ice':'fire'):S.elem,row=S.rows[k],d=row?1:-1,z=-10+1.2*d; // d：安全排在標點線的哪一側
+    if(S.deb.includes(r))return {x:0,z};
+    const m=this.mates().indexOf(r);
+    if(m>=0)return el==='fire'?{x:0,z:row?-0.4:-19.6}:{x:m?9:-9,z};
+    return {x:NA_SIDE[S.th?'TH':'DPS'][r],z}},
+  plan(r,t){const T=this.T,i=ROLES.indexOf(r),pur=S.deb.includes(r),safe=-S.side,a=i*Math.PI/4,mid={x:Math.cos(a)*0.8,z:Math.sin(a)*0.8};let pos;
+    const eight=()=>({x:NA_EIGHT[r][0],z:NA_EIGHT[r][1]});
+    if(t<T.cast[1])pos=polar(PRIO.indexOf(r)*45,3);
+    else if(t<T.yellow+0.15)pos=mid;
+    else if(t<T.j1+0.2)pos=S.first==='stack'?{x:pur?7.5:-7.5,z:0}:eight();
+    else if(t<T.cleave+0.2){
+      if(S.first==='stack')pos={x:safe*NA_HALF[r][0],z:NA_HALF[r][1]}; // 第二招：散開
+      else pos=pur?{x:safe*2.5,z:-10-S.deb.indexOf(r)}:{x:safe*2.2,z:0}} // 第二招：分攤
+    else if(t<T.cloneA+0.3)pos={x:pur?0:safe*3,z:-10};
+    else if(t<T.lineA+0.2)pos=this.elemSpot(r,0);
+    else if(t<T.lineB+0.2)pos=this.elemSpot(r,1);
+    else pos=polar(PRIO.indexOf(r)*45,1.6);
+    return {pos,face:null}},
+  hurt(o,msg){if(S.dead[o])return;const pur=S.deb.includes(o),m=`${o}${pur?'（紫圈）':''} ${msg}${pur?' → 全滅':''}`;fail(o,m);if(o!==myRole)wipe(m)},
+  within(x,z){return ROLES.filter(o=>!S.dead[o]&&Math.hypot(actors[o].x-x,actors[o].z-z)<=NA_R)},
+  // 分攤型：以 c 為中心，非紫圈的人數要剛好 need
+  share(c,need,nm,col){const a=actors[c],x=a.x,z=a.z;flash(new THREE.CircleGeometry(NA_R,40),col,x,z,0,0.9,0.5);
+    const inside=this.within(x,z),ok=inside.filter(o=>!S.deb.includes(o));
+    for(const o of inside)if(S.deb.includes(o))this.hurt(o,`被${nm}炸到`);
+    if(ok.length!==need){wipe(`${nm}有 ${ok.length} 人（需要 ${need} 人）`);for(const o of ok)fail(o,`${nm}人數不對`)}},
+  spread(){const hits=[];for(const c of ROLES){if(S.dead[c]||S.deb.includes(c))continue;const a=actors[c];flash(new THREE.CircleGeometry(NA_R,40),0xc060ff,a.x,a.z,0,0.9,0.4);
+      for(const o of this.within(a.x,a.z))if(o!==c)hits.push([o,c])}
+    for(const [o,c] of hits)this.hurt(o,`被 ${c} 的散開炸到`)},
+  elem(k){const el=k?(S.elem==='fire'?'ice':'fire'):S.elem,o=actors[S.deb[1-S.owner]],d=r=>Math.hypot(actors[r].x-o.x,actors[r].z-o.z);
+    const non=ROLES.filter(r=>!S.dead[r]&&!S.deb.includes(r)).sort((p,q)=>el==='fire'?d(q)-d(p):d(p)-d(q));
+    for(const c of non.slice(0,el==='fire'?3:2))this.share(c,el==='fire'?2:3,el==='fire'?'火分攤':'冰分攤',el==='fire'?0xff6a20:0x60c8ff)},
+  cleave(){flash(new THREE.PlaneGeometry(H,2*H),0xff4a10,S.side*H/2,0,0,0.9,0.55);
+    for(const r of ROLES)if(!S.dead[r]&&actors[r].x*S.side>0)this.hurt(r,`被半場刀砍到（${S.side>0?'東':'西'}半場）`)},
+  line(k,rows=S.rows){const safe=rows[k];for(let row=0;row<4;row++)if(row!==safe)flash(new THREE.PlaneGeometry(2*H,10),0xff5a2a,0,-15+row*10,0,0.8,0.5);
+    for(const r of ROLES)if(!S.dead[r]&&Math.max(0,Math.min(3,Math.floor((actors[r].z+H)/10)))!==safe)this.hurt(r,'被分身直線打到')},
+  events(){const T=this.T;
+    at('yellow',T.yellow,()=>{S.yellow=ROLES.filter(r=>!S.dead[r]).map(r=>({x:actors[r].x,z:actors[r].z}))});
+    at('j1',T.j1,()=>{for(const y of S.yellow){flash(new THREE.CircleGeometry(NA_R,40),0xffe060,y.x,y.z,0,0.7,0.5);for(const o of this.within(y.x,y.z))this.hurt(o,'沒離開黃圈')}
+      if(S.first==='stack')this.share(S.target,6,'分攤',0xffa030);else this.spread()});
+    at('j2',T.j2,()=>{if(S.first==='stack')this.spread();else this.share(S.target,6,'分攤',0xffa030)});
+    at('cleave',T.cleave,()=>this.cleave());
+    at('e1',T.e1,()=>this.elem(0));at('lineA',T.lineA,()=>this.line(0));
+    at('e2',T.e2,()=>this.elem(1));at('lineB',T.lineB,()=>this.line(1));
+    at('aio',T.hit,()=>flash(new THREE.CircleGeometry(H*1.5,48),0xff4020,0,0,0,0.9,0.35))},
+  cast(t){const T=this.T,c=(a,b,n)=>t>=a&&t<b?[n,(t-a)/(b-a)]:null;
+    return c(0,T.cast[1],'術式記述')||c(11,14,'強制詠唱')||c(17,20,'暴君火光')||c(T.fire[0],T.fire[1],'激火燃灰')||c(T.aio[0],T.aio[1],'永恆之火')||['',0]},
+  gauges(t){const T=this.T,a=t>=T.gauge&&t<T.j2,b=t>=T.gauge2&&t<T.e2,box=$('gauges');box.style.display=a||b?'block':'none';if(!a&&!b)return;
+    const clamp=v=>Math.max(0,Math.min(1,v))*100+'%',[f0,f1]=a?T.fill:T.fill2,fast=(t-f0)/((a?T.j1:T.e1)-f0),slow=(t-f1)/((a?T.j2:T.e2)-f1);
+    const topFirst=(a?S.first==='stack':S.elem==='fire')!==!!S.inverse; // 逆魔法：量表先跑滿的其實後判定
+    $('gi0').className='gi '+(a?'stack':'fire');$('gi1').className='gi '+(a?'spread':'ice');
+    $('gi0').textContent=a?'✥':'▲';$('gi1').textContent=a?'◉':'❄';
+    $('ga0').style.width=clamp(topFirst?fast:slow);$('ga1').style.width=clamp(topFirst?slow:fast)},
+  update(){const t=S.t,T=this.T;
+    naSigils.forEach((m,i)=>{const a=actors[S.deb[i]];m.visible=t>=T.sigil&&t<this.castEnd(S.deb[i]);m.position.x=a.x;m.position.z=a.z;m.rotation.y=t*1.5});
+    naYellows.forEach((m,i)=>{const y=S.yellow[i];m.visible=!!y&&t<T.j1;if(y){m.position.x=y.x;m.position.z=y.z}});
+    const cs=this.clones(t);
+    naClones.forEach((g,i)=>{const k=i<3?0:1,west=k===0;g.visible=t>=cs.win[k][0]&&t<cs.win[k][1]+1;
+      const row=[0,1,2,3].filter(n=>n!==cs.rows[k])[i%3],sx=west?-1:1;g.position.set(sx*(H+4),0,-15+row*10);g.rotation.y=-sx*Math.PI/2});
+    const fire=t>=T.fire[0]&&t<T.cleave;hcFire.visible=fire;if(fire){hcFire.position.set(S.side*5,0,-H-4);hcFire.scale.set(S.side,1+Math.sin(t*14)*0.08,1)}
+    this.gauges(t)},
+  // 兩位紫圈各負責一輪（owner 負責分攤散開，另一位負責冰火），自己那輪放完紫圈就消失
+  castEnd(r){return r===S.deb[S.owner]?this.T.j2:this.T.e2},
+  clones(){const T=this.T;return {rows:S.rows,win:[[T.cloneA,T.lineA],[T.cloneB,T.lineB]]}},
+  cleanup(){[...naSigils,...naYellows,...naClones].forEach(m=>m.visible=false);hcFire.visible=false;$('gauges').style.display='none'},
+  icons(r,dp){return S.deb.includes(r)&&S.t>=this.T.sigil&&S.t<this.T.sigil+NA_DUR?`<span class="ic" title="術式記述"><img src="icons/natural.png" alt="術式記述"></span>${(this.T.sigil+NA_DUR-S.t).toFixed(dp)}`:''},
+  tags(r){const h=this.icons(r,0);return h?`<span class="tag">${h}</span>`:''},
+  myBuffs(){const h=this.icons(myRole,1);return h?[h]:[]},
+  summary(){const e=S.elem==='fire'?['火','冰']:['冰','火'],r=k=>`第 ${S.rows[k]+1} 排`;
+    return [`紫圈：${S.deb.join('、')}`,`本次：${S.first==='stack'?'分攤先':'散開先'}，半場刀打${S.side>0?'東':'西'}半場`,`${e[0]}先（安全${r(0)}），${e[1]}後（安全${r(1)}）`]}
+};
+
+// ==================== 本體・第二次術式記述（逆魔法） ====================
+// t=0 為術式記述讀條（影片 04:11）。分攤／散開和冰火的順序都和量表顯示相反。
+const NA2_FIX={MT:[-15,0],H1:[-5,0],D3:[5,0],D1:[15,0],ST:[-15,1],H2:[-5,1],D4:[5,1],D2:[15,1]}; // [x, 0=靠北 1=靠南]
+const NA2=Object.assign({},NA,{
+  guide:[
+    ["逆魔法",["兩位紫圈拿到逆魔法：量表先跑滿的那招其實後判定", "分攤／散開、冰／火都一樣要反過來看", "紫圈的兩人不能被任何東西打到"]],
+    ["分身",["分攤散開階段就有分身，安全區是第 1 或第 2 排"]],
+    ["分攤",["六人到安全排的中間分攤", "紫圈兩人在安全排內避開分攤"]],
+    ["散開",["固定位置，整組移到安全排，不鏡像", "西 → 東靠北：MT、H1、D3、D1", "西 → 東靠南：ST、H2、D4、D2"]],
+    ["冰火",["和第一次一樣：紫圈在 D 點，另一組站 4、2 號標左右緣", "炎：紫圈同組兩人往安全排最遠端", "冰：紫圈同組兩人補到 4、2 號標正中間（順位高的往左）"]],
+    ["最後",["看王哪半身冒火，往另一半場閃半場刀", "再吃永恆之火"]]],
+  T:{cast:[0,5],sigil:7,inv:13,gauge:15,yellow:999,fill:[21,22],cA1:20,j1:27,lA1:28,cB1:26,j2:33,lB1:34,gauge2:38,cloneA:39,fill2:[40,41],cloneB:45,e1:46,lineA:47,e2:52,fire:[52,58],lineB:53,cleave:59,aio:[61,66],hit:67,end:68.5},
+  setup(){const rows=()=>{const r=rnd()?0:1;return [r,1-r]};return Object.assign(NA.setup.call(this),{inverse:true,rows0:rows()})},
+  plan(r,t){const T=this.T,i=ROLES.indexOf(r),pur=S.deb.includes(r),a=i*Math.PI/4,mid={x:Math.cos(a)*0.8,z:-10+Math.sin(a)*0.8};let pos;
+    if(t<T.cast[1])pos=polar(PRIO.indexOf(r)*45,3);
+    else if(t<T.cA1+0.3)pos=mid;
+    else if(t<T.lB1+0.2){const k=t<T.lA1+0.2?0:1,row=S.rows0[k],type=k===0?S.first:S.first==='stack'?'spread':'stack';
+      if(type==='stack')pos={x:pur?(S.deb.indexOf(r)?8:-8):0,z:row?-5:-15};
+      else{const [x,south]=NA2_FIX[r];pos={x,z:(row?-8.8:-18.8)+(south?7.6:0)}}}
+    else if(t<T.cloneA+0.3)pos=mid;
+    else if(t<T.lineA+0.2)pos=this.elemSpot(r,0);
+    else if(t<T.lineB+0.2)pos=this.elemSpot(r,1);
+    else pos={x:-S.side*3+Math.cos(a)*0.8,z:-8+Math.sin(a)*0.8};
+    return {pos,face:null}},
+  clones(t){const T=this.T;return t<T.gauge2?{rows:S.rows0,win:[[T.cA1,T.lA1],[T.cB1,T.lB1]]}:NA.clones.call(this)},
+  events(){const T=this.T,stack=()=>this.share(S.target,6,'分攤',0xffa030);
+    at('j1',T.j1,()=>S.first==='stack'?stack():this.spread());at('lA1',T.lA1,()=>this.line(0,S.rows0));
+    at('j2',T.j2,()=>S.first==='stack'?this.spread():stack());at('lB1',T.lB1,()=>this.line(1,S.rows0));
+    at('e1',T.e1,()=>this.elem(0));at('lineA',T.lineA,()=>this.line(0));
+    at('e2',T.e2,()=>this.elem(1));at('lineB',T.lineB,()=>this.line(1));
+    at('cleave',T.cleave,()=>this.cleave());
+    at('aio',T.hit,()=>flash(new THREE.CircleGeometry(H*1.5,48),0xff4020,0,0,0,0.9,0.35))},
+  cast(t){const T=this.T,c=(a,b,n)=>t>=a&&t<b?[n,(t-a)/(b-a)]:null;
+    return c(0,T.cast[1],'術式記述')||c(9,11,'逆魔法')||c(15,17,'強制詠唱')||c(T.fire[0],T.fire[1],'激火燃灰')||c(T.aio[0],T.aio[1],'永恆之火')||['',0]},
+  icons(r,dp){const h=NA.icons.call(this,r,dp);
+    return h&&S.t>=this.T.inv&&S.t<this.castEnd(r)?`${h} <span class="ic" title="逆魔法"><img src="icons/inverse.png" alt="逆魔法"></span>`:h},
+  summary(){const e=S.elem==='fire'?['火','冰']:['冰','火'],o=S.first==='stack'?['分攤','散開']:['散開','分攤'],r=(rs,k)=>`安全第 ${rs[k]+1} 排`;
+    return [`紫圈（逆魔法）：${S.deb.join('、')}`,`實際順序：${o[0]}（${r(S.rows0,0)}）→ ${o[1]}（${r(S.rows0,1)}）`,`實際順序：${e[0]}（${r(S.rows,0)}）→ ${e[1]}（${r(S.rows,1)}），最後半場刀打${S.side>0?'東':'西'}半場`]}
+});
+
+const MECHS={na2:NA2,na1:NA,hc1:HC1,hc2:HC2,snake1:SN,beast2:BE,snake2t:SN2T,snake2f:SN2F,ld:LD};
 
 // ===== 攻略說明 =====
 function renderGuide(){const sel=$('mech'),m=MECHS[sel.value],o=sel.options&&sel.options[sel.selectedIndex];
