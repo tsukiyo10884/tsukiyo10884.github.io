@@ -1104,7 +1104,7 @@ const NA2=Object.assign({},NA,{
   guide:[
     ["逆魔法",["兩位紫圈拿到逆魔法：量表先跑滿的那招其實後判定", "分攤／散開、冰／火都一樣要反過來看", "紫圈的兩人不能被任何東西打到"]],
     ["分身",["分攤散開階段就有分身，安全區是第 1 或第 2 排"]],
-    ["分攤",["六人到安全排的中間分攤", "紫圈兩人在安全排內避開分攤"]],
+    ["分攤",["六人靠近 D 點分攤（站在安全排那一側）", "紫圈兩人在安全排內避開分攤"]],
     ["散開",["固定位置，整組移到安全排，不鏡像", "西 → 東靠北：MT、H1、D3、D1", "西 → 東靠南：ST、H2、D4、D2"]],
     ["冰火",["和第一次一樣：紫圈在 D 點，另一組站 4、2 號標左右緣", "炎：紫圈同組兩人往安全排最遠端", "冰：紫圈同組兩人補到 4、2 號標正中間（順位高的往左）"]],
     ["最後",["看王哪半身冒火，往另一半場閃半場刀", "再吃永恆之火"]]],
@@ -1114,7 +1114,7 @@ const NA2=Object.assign({},NA,{
     if(t<T.cast[1])pos=polar(PRIO.indexOf(r)*45,3);
     else if(t<T.cA1+0.3)pos=mid;
     else if(t<T.lB1+0.2){const k=t<T.lA1+0.2?0:1,row=S.rows0[k],type=k===0?S.first:S.first==='stack'?'spread':'stack';
-      if(type==='stack')pos={x:pur?(S.deb.indexOf(r)?8:-8):0,z:row?-5:-15};
+      if(type==='stack')pos={x:pur?(S.deb.indexOf(r)?8:-8):0,z:row?-8.8:-11.2}; // 靠近 D 點、在安全排那一側
       else{const [x,south]=NA2_FIX[r];pos={x,z:(row?-8.8:-18.8)+(south?7.6:0)}}}
     else if(t<T.cloneA+0.3)pos=mid;
     else if(t<T.lineA+0.2)pos=this.elemSpot(r,0);
