@@ -55,6 +55,7 @@ header p{margin:8px 0 0;color:var(--mute);max-width:60ch;font-size:15px}
   <input id="q" type="search" placeholder="搜尋名稱、裝備、染劑、職業…" aria-label="搜尋">
   <button id="favbtn" class="chip" aria-pressed="false">★ 只看最愛</button>
   <button id="add" class="pri">＋ 新增幻化</button>
+  <button type="button" id="blook" class="chip">查裝備</button>
   <button id="bexp" class="chip">匯出備份</button><button id="bimp" class="chip">匯入備份</button><button id="bcloud" class="chip">☁ 登入同步</button>
   <input id="f_imp" type="file" accept="application/json,.json" hidden>
 </div>
@@ -119,6 +120,20 @@ label.f input:focus,label.f textarea:focus,.slot input:focus{border-color:var(--
 #cbox i{position:absolute;width:24px;height:24px;background:var(--gold);border-radius:2px;opacity:.9}
 #cbox i[data-h=nw]{left:-2px;top:-2px;cursor:nwse-resize}#cbox i[data-h=ne]{right:-2px;top:-2px;cursor:nesw-resize}
 #cbox i[data-h=sw]{left:-2px;bottom:-2px;cursor:nesw-resize}#cbox i[data-h=se]{right:-2px;bottom:-2px;cursor:nwse-resize}
+#lkres{display:grid;gap:14px}
+#lkres h3{font-size:13px;font-weight:400;color:var(--mute);margin:0 0 4px;overflow-wrap:anywhere}
+#lkres ul{margin:0;padding:0;list-style:none}
+#lkres li{display:flex;gap:8px;align-items:center;flex-wrap:wrap;border-bottom:1px solid #2c2f3a;padding:6px 0}
+#lkres .ic{width:28px;height:28px}
+#lkres small{color:var(--mute);font-size:13px}
+#lkres p{margin:4px 0 0;color:var(--mute);font-size:13px}
+#lkres .lkb{display:flex;gap:6px;margin-left:auto}
+#lkres .lkb a,#lkres .lkb button{display:inline-flex;align-items:center;min-height:32px;padding:0 10px;font-size:13px;line-height:1;border:1px solid var(--line);border-radius:3px;color:var(--ink);text-decoration:none}
+#lkres .lkb button:disabled{opacity:.45;cursor:default}
+#lkres .lku{flex-basis:100%;display:flex;flex-wrap:wrap;gap:6px;padding-left:36px}
+#lkres .lku[hidden]{display:none}
+#lkres .lku button{min-height:32px;padding:0 10px;font-size:13px}
+#lkres .lku button small{margin-left:6px}
 .helptxt{gap:18px}
 .helptxt h3{font-size:16px;color:var(--gold);margin-bottom:6px}
 .helptxt ul{margin:0;padding-left:1.2em;display:grid;gap:6px}
@@ -246,6 +261,15 @@ footer{border-top:1px solid var(--line);color:var(--mute);font-size:13px;padding
   <p>FINAL FANTASY XIV © SQUARE ENIX CO., LTD. All Rights Reserved.<br>本站為玩家自製工具，與 SQUARE ENIX 無關。</p>
 </div></footer>
 
+<dialog id="look" aria-labelledby="lkt" style="width:min(640px,100vw - 24px)">
+  <div class="dh"><h2 id="lkt">查裝備</h2><button type="button" id="lkclose">關閉</button></div>
+  <div class="db">
+    <label class="f">裝備名稱（繁中、簡中、日、英都可以），要查很多件就一行寫一件
+      <textarea id="lkq" rows="5" autocomplete="off" spellcheck="false"></textarea></label>
+    <div id="lkres" aria-live="polite"></div>
+  </div>
+</dialog>
+
 <dialog id="help" aria-labelledby="hlt" style="width:min(640px,100vw - 24px)">
   <div class="dh"><h2 id="hlt">使用說明</h2><button type="button" id="hclose">關閉</button></div>
   <div class="db helptxt">
@@ -257,6 +281,8 @@ footer{border-top:1px solid var(--line);color:var(--mute);font-size:13px;padding
       <li>按「貼上文字快速填入」，一行寫一件裝備，染劑放在括號裡，例如 <code>阿拉米格長外衣(天空藍/素雪白)</code>。</li>
       <li>也可以直接貼上 Eorzea Collection 的裝備列表，部位和染劑會自動分好。</li>
       <li>如果名稱打錯或找不到，預覽會列出相近的名稱，點一下就能改。</li></ul></section>
+    <section><h3>只想查裝備</h3><ul>
+      <li>按「查裝備」，貼上任何語言的名稱或清單，會列出繁中名稱和灰機 wiki 連結，不會新增或改到任何幻化。右邊可以直接到市場查價，或看衣櫃裡哪幾套用到這件裝備。</li></ul></section>
     <section><h3>職業與註記</h3><ul>
       <li>適用職業可以多選，輸入「近戰」「坦克」「補師」等分類會一次加入整組；選「全職業」則清空，代表不限職業。</li>
       <li>儲存時會依裝備自動在名稱後面註記最低等級，若裝備與你選的職業不合，會標「待7.4幻化解禁」。</li></ul></section>
@@ -728,6 +754,50 @@ function parsePaste(text){
   });
   return res;
 }
+/* ---------- 查裝備（只查不存） ---------- */
+const LKMAX=20;
+function lookup(raw){
+  const line=raw.replace(/^(主手|副手|頭部|頭|身體|身|手部|手|腿部|腿|腳部|腳|耳飾|項鍊|手鐲|右指環|左指環|指環|戒指)(?:備選)?\s*[:：]\s*/,"");
+  const bare=line.replace(/\s*[（(［\[][^）)］\]]*[）)］\]]\s*$/,"");   // 去掉後面括號裡的染劑
+  const names=[line,bare].filter(n=>norm(n));
+  const uniq=l=>[...new Map(l.map(o=>[o.tc,o])).values()];
+  for(const nm of names){const n=norm(nm),c=ITEMS.filter(o=>o.k.some(k=>k===n));if(c.length)return{list:uniq(c)}}
+  for(const nm of names){const n=norm(nm),c=ITEMS.filter(o=>o.k.some(k=>k.includes(n)));
+    if(c.length)return{list:uniq(c).sort((a,b)=>a.tc.length-b.tc.length)}}
+  return{list:uniq(similar(ITEMS,bare,null,5)),guess:true};
+}
+const marketUrl=it=>"https://beherw.github.io/FFXIV_Market/item/"+it.id;   // 繁中服市場查價（貝爾的市場小屋）
+/* 衣櫃裡用到這件裝備的紀錄（主選與備選都算） */
+function usedIn(name){
+  const out=[],same=s=>s.item===name||(s.id&&BYID.get(s.id)?.tc===name);
+  for(const o of items){const where=[];
+    SLOTS.forEach(([k,n])=>{const s=(o.slots||{})[k];if(!s)return;if(same(s))where.push(n);else if((s.alts||[]).some(same))where.push(n+"備選")});
+    if(where.length)out.push({o,where})}
+  return out;
+}
+const lookRow=o=>{const n=usedIn(o.tc).length;
+  return`<li>${iconImg(o,"ic")}<a class="wk" href="${esc(wikiUrl(o))}" target="_blank" rel="noopener noreferrer" title="在灰機 wiki 查看（新分頁）">${esc(o.tc)}</a>${o.lv?`<small>Lv${o.lv}</small>`:""}${o.cv?"<small>繁中服尚未實裝・暫譯</small>":""}<span class="lkb">${o.cv?"":`<a href="${esc(marketUrl(o))}" target="_blank" rel="noopener noreferrer" title="繁中服市場查價（新分頁）">查價</a>`}<button type="button" data-used="${esc(o.tc)}" aria-expanded="false"${n?"":" disabled"}>${n?"衣櫃 "+n+" 套":"衣櫃沒用到"}</button></span><div class="lku" hidden></div></li>`};
+function drawLook(){
+  const text=$("lkq").value,box=$("lkres");
+  if(!text.trim()){box.innerHTML="";return}
+  if(!ITEMS){box.innerHTML="<p>裝備資料載入中…</p>";loadData().then(()=>{if(ITEMS)drawLook();else box.innerHTML="<p>裝備資料載入失敗，請重新整理再試</p>"});return}
+  const lines=(ecConvert(text)??text).split(/\r?\n/).map(x=>x.trim()).filter(l=>norm(l)&&l!=="—"&&!/^(【|職業|标签|標籤|備註|备注)/.test(l));
+  box.innerHTML=lines.map(l=>{const r=lookup(l),n=r.list.length;
+    return`<section><h3>${esc(l)}${r.guess?(n?"：找不到，相近的名稱有":"：找不到這件裝備"):""}</h3><ul>${r.list.slice(0,LKMAX).map(lookRow).join("")}</ul>${n>LKMAX?`<p>共 ${n} 件，只列出前 ${LKMAX} 件，名稱打完整一點可以縮小範圍。</p>`:""}</section>`}).join("");
+}
+let lkTimer=0;
+$("lkq").oninput=()=>{clearTimeout(lkTimer);lkTimer=setTimeout(drawLook,250)};
+$("blook").onclick=()=>{loadData();$("look").showModal();drawLook();$("lkq").focus()};
+$("lkres").onclick=e=>{
+  const open=e.target.closest("[data-open]");
+  if(open){const o=items.find(x=>x.id===open.dataset.open);if(o)openView(o);return}
+  const b=e.target.closest("[data-used]");if(!b)return;
+  const box=b.closest("li").querySelector(".lku"),show=box.hidden;
+  if(show)box.innerHTML=usedIn(b.dataset.used).map(({o,where})=>`<button type="button" data-open="${esc(o.id)}">${esc(o.name||"未命名")}<small>${esc(where.join("、"))}</small></button>`).join("")||"<small>衣櫃裡已經沒有用到這件的紀錄</small>";
+  box.hidden=!show;b.setAttribute("aria-expanded",String(show));
+};
+$("lkclose").onclick=()=>$("look").close();
+
 function setSlot(r){
   const v={item:r.item.tc,id:r.item.id,dye:r.item.dye,d1:r.d1,d2:r.d2},main=groupOf(r.key).querySelector(".slot");
   if(!r.alt||!rowData(main))setRow(main,v);
