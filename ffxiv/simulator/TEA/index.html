@@ -82,7 +82,7 @@ h1{font-size:16px;margin:0 0 6px}
 <div id="guide" class="p">
   <button id="gClose" type="button">關閉（Esc）</button>
   <h3>傳毒（SEP改・D找TH）</h3>
-  <ul><li>碰到沒有毒的人就會傳過去，每份毒只能傳一次；原本的人要等時間到才消失</li><li>開場的毒可能全在坦補，也可能全在 DPS，走位相同</li><li>第一次：D1／D3／D4 去找 MT／H1／H2；ST 躲完迴旋碎踢後繞去找 D2</li><li>之後都是 DPS 走去找 TH，TH 不動</li><li>終審開庭後，照頭上的「審」字母：第三次：毒在坦補時，DPS 去拿和自己審判相同的毒；毒在 DPS 時，DPS 把毒拿去給審判字母相同的坦補</li><li>第四次不分 D 和 TH：冰塊北側照審判字母排隊，由南到北 α（藍）β（橙）δ（綠）γ（紫），同字母的兩人貼在一起</li></ul>
+  <ul><li>碰到沒有毒的人就會傳過去，每份毒只能傳一次；原本的人要等時間到才消失</li><li>開場的毒可能全在坦補，也可能全在 DPS，走位相同</li><li>第一次傳毒前全員維持場中方形站位，光子砲後傳毒，傳完直接跑水雷分攤</li><li>第一次：D1／D3／D4 去找 MT／H1／H2；ST 躲完迴旋碎踢後繞去找 D2</li><li>之後都是 DPS 走去找 TH，TH 不動</li><li>終審開庭後，照頭上的「審」字母：第三次：毒在坦補時，DPS 去拿和自己審判相同的毒；毒在 DPS 時，DPS 把毒拿去給審判字母相同的坦補</li><li>第四次不分 D 和 TH：冰塊北側照審判字母排隊，由南到北 α（藍）β（橙）δ（綠）γ（紫），同字母的兩人貼在一起</li></ul>
   <h3>開場</h3>
   <ul><li>戰輪：全員在場中排成小方形引導（北排 D3、MT、D1；中排 H1、H2；南排 D2、ST、D4）；戰輪是兩個紅色圓鋸，出現後往場邊散開避開</li><li>制導：戰輪衝出的瞬間就決定大圓位置（沒有預兆），看到戰輪衝過去就回到同樣的方形站位</li><li>迴旋碎踢：巡航驅逐者正面扇形</li></ul>
   <h3>水雷</h3>
@@ -128,6 +128,7 @@ const ENEMIES=[['bj','正義號'],['cc','巡航驅逐者']];
 const PAIR1={D1:'MT',D2:'ST',D3:'H1',D4:'H2'};
 const RCOL={T:0x3d7bff,H:0x3fbf5a,D:0xe04848};
 const D2R=Math.PI/180;
+const GO=28; // 第一次傳毒後離開中間的時間
 const rc=r=>RCOL[r[0]==='H'?'H':r[0]==='D'?'D':'T'];
 const $=id=>document.getElementById(id);
 const AUTO=location.hash==='#auto';
@@ -155,6 +156,7 @@ const polar=(deg,r)=>({x:Math.sin(deg*D2R)*r,z:-Math.cos(deg*D2R)*r});
 
 // 場地：貼 floor.webp（場地俯視圖），圖中央的職責圖示和王用畫的蓋掉
 {const c=document.createElement('canvas');c.width=c.height=1024;const g=c.getContext('2d'),tex=new THREE.CanvasTexture(c);tex.anisotropy=8;
+ const k=473/500;tex.repeat.set(k,k);tex.offset.set((1-k)/2,(1-k)/2); // 圖裡的白圈就是電網（半徑 473/500），對齊場地邊緣，圈外裁掉
  const center=()=>{g.save();g.scale(1.024,1.024);g.translate(500,500); // 以下用原圖的 1000×1000 座標
    const disc=(r,col)=>{g.fillStyle=col;g.beginPath();g.arc(0,0,r,0,7);g.fill()},ring=(r,w,col)=>{g.strokeStyle=col;g.lineWidth=w;g.beginPath();g.arc(0,0,r,0,7);g.stroke()};
    disc(236,'#75602f');
@@ -284,22 +286,17 @@ function route(r){
   const add=(t,x,z)=>L.push([t,P(x,z)]);
   // 戰輪、制導、光子砲
   L.push([T.wheel+0.3,S.spots[r]],[T.wheelHit+0.5,HOME[r]]);
-  // 光子砲後：第一次傳毒
-  if(r==='MT')add(25,0,-12.5);
-  if(r==='ST'){add(25,0,16);add(T.crush+0.6,-6,12)}
-  if(r==='H1')add(25.5,-7,0);
-  if(r==='H2')add(25.5,7,0);
-  if(r==='D2')add(25.5,-6,9);
-  if(r==='D1')add(33,-3,-6);
-  if(r==='D3')add(33,-7,-3);
-  if(r==='D4')add(33,-7,4);
+  // 中間站位不散開，光子砲後第一次傳毒，傳完（GO）直接跑分攤位置
+  if(r==='MT')add(GO,0,-12.5);
+  if(r==='ST'){add(GO,0,16);add(T.crush+0.6,-6,12)}
+  if(r==='D2')add(GO,-6,9);
   // 第一次水雷
-  if(wh)add(33.5,-14,0);
-  if(fh)add(33.5,1,4);
-  if(td)add(r==='D2'?36.4:34,5,4.5);
-  else if(r==='D1')add(36,-13,-3.2);
-  else if(r==='D3')add(33.5,-11,-2.2);
-  else if(r==='D4')add(33.5,-11,2.6);
+  if(wh)add(GO,-14,0);
+  if(fh)add(GO,1,4);
+  if(td)add(r==='D2'?36.4:GO,5,4.5);
+  else if(r==='D1')add(GO,-13,-3.2);
+  else if(r==='D3')add(GO,-11,-2.2);
+  else if(r==='D4')add(GO,-11,2.6);
   else if(r==='D2')add(37.8,-5,13);
   // 飛彈、地雷、計數
   if(r==='D3'){add(39.2,16,8);add(T.enumMark+0.5,12.5,12);add(T.enumMark+1.6,9,10)}
@@ -351,12 +348,16 @@ function route(r){
   return L}
 function plan(r,t){
   if(r==='ST'&&t>=S.mineGo){const m=[...S.mines].reverse().find(m=>!m.done);if(m)return {pos:P(m.x,m.z),target:null,mine:true}} // 引導的人站偏了也要踩得到
-  const o=seek(r,t);if(o){const a=actors[o];return {pos:P(a.x,a.z),target:o}}return {pos:pathAt(S.routes[r],t),target:null}}
+  const o=seek(r,t);if(o){const a=actors[o];return {pos:P(a.x,a.z),target:o}}
+  // 坦補還沒和 D 傳完第一次毒就留在原位等
+  const m=TH.includes(r)&&r!=='ST'&&DPS.find(d=>PAIR1[d]===r);if(m&&t>25&&t<33&&(canSpread(r,m)||canSpread(m,r)))return {pos:HOME[r],target:null};
+  return {pos:pathAt(S.routes[r],t),target:null}}
 
 // 這一刻玩家該做什麼（提示文字）
 function todo(r,t){
   const o=seek(r,t);if(o)return `去找 ${o} 傳毒`;
-  const list=[[0,'場中排方形，引導戰輪'],[T.wheel,'戰輪：到場邊避開直線'],[T.wheelHit,'戰輪衝過去了：回場中方形站位'],[25,r==='D2'?'往下走，等 ST 來傳毒':r==='ST'?'把巡航拉到 C 點':'光子砲後傳毒'],
+  const list=[[0,'場中排方形，引導戰輪'],[T.wheel,'戰輪：到場邊避開直線'],[T.wheelHit,'戰輪衝過去了：回場中方形站位'],[25,'中間站位不要散開，光子砲後傳毒'],
+    [GO,r==='D2'?'往下走，等 ST 來傳毒':r==='ST'?'把巡航拉到 C 點':r==='MT'?'到 A 點側，別進分攤圈':'直接跑第一次水雷分攤位置'],
     [T.crush,r==='ST'?'迴旋碎踢：繞到側面':'避開巡航正面'],[37.4,'第一次水雷就定位'],[39,'分攤完馬上離開，水龍捲 3 秒後擊退'],[42,'飛彈與計數：到定位'],[57,r===S.iceTank?'放冰圈後離開':'傳毒、踩雷'],[59,'第二次水雷就定位（水在 B 點）'],[68.7,'分攤完馬上離開，水龍捲 3 秒後擊退'],
     [72,r==='MT'?'大火炎放射：站到正義號和 B 點水龍捲之間':'打盾；大火炎放射往 B 點噴，遠離 B 點'],[82,'打盾後傳第三次毒'],[92,'第三次水雷就定位'],[98.4,'分攤完馬上離開，水龍捲 3 秒後擊退'],[101.5,'到冰塊北側照字母排隊（南到北 α β δ γ），同字母貼在一起'],[124,r==='MT'||r==='ST'?'雙重火箭拳：把王拉到 D 點附近，兩坦靠在一起站南側':'雙重火箭拳：站到 D 點附近的北側'],[142,r==='D3'?'到 B 點南側引導超級跳躍（站最遠）':'到 D 點那側貼著場邊'],[T.jump,r==='D3'?'往左右走一步！正義號要回頭打扇形':'貼著場邊別往裡走，躲扇形']];
   return pathAt(list,t)}
@@ -413,7 +414,8 @@ function compBoom(kind,i){ // 水雷爆炸並傳給分攤到的另一人
   let next=hit.filter(r=>r!==holder&&!S.comp[r]&&!S.dead[r]);
   if(kind==='water'&&i===1)next=next.filter(r=>r===S.w2).concat(next.filter(r=>r!==S.w2&&DPS.includes(r)),next).slice(0,1);
   else if(kind==='water'){next=next.filter(r=>DPS.includes(r))}
-  if(i<3&&next.length)S.comp[pick(next)]={k:kind,exp:S.t+CFG.COMP}}
+  if(i<3&&next.length){const to=pick(next);S.comp[to]={k:kind,exp:S.t+CFG.COMP};
+    if(kind==='water'&&i===1&&DPS.includes(to)&&to!==S.w2){S.w2=to;for(const r of ROLES)S.routes[r]=route(r)}}}
 
 function photon(){ // 巡航驅逐者打出超亮的一砲（傳毒的時機判斷）
   const who=alive(),cx=who.reduce((n,r)=>n+actors[r].x,0)/(who.length||1),cz=who.reduce((n,r)=>n+actors[r].z,0)/(who.length||1);
@@ -491,7 +493,7 @@ function hitShield(){if(S.shield<=0)return;S.shield--;flash(new THREE.CircleGeom
 
 // 王的移動
 const BJ_PATH=[[0,P(0,-9)],[124,P(-11,-1)]];
-const CC_PATH=[[0,P(0,9)],[25,P(0,12)],[104,P(-13,8)],[124,P(-11,1.2)]];
+const CC_PATH=[[0,P(0,9)],[GO,P(0,12)],[104,P(-13,8)],[124,P(-11,1.2)]];
 function moveBoss(b,target,dt){const dx=target.x-b.x,dz=target.z-b.z,l=Math.hypot(dx,dz);if(l>0.05){const s=Math.min(5*dt,l);b.x+=dx/l*s;b.z+=dz/l*s}}
 
 // ===== 移動 =====
@@ -499,19 +501,21 @@ const keys={};
 function moveActor(a,vx,vz,dt,moving){a.x+=vx*dt;a.z+=vz*dt;if(moving){a.face=angOf(vx,vz);a.walk+=dt*10}else a.walk*=0.8}
 // 第三次傳毒時兩個 DPS 各拿不同的毒，彼此也要保持距離
 const fetching=(a,b)=>!TH.includes(a)&&!TH.includes(b)&&((S.t>T.pass3&&S.t<99)||(S.dpsFirst&&S.t>T.enumHit-3&&S.t<T.verdict)); // 兩個 DPS 會先後拿毒的期間也一樣
+// 傳毒時間前後 5 秒內，該互傳的兩人不互相閃躲
+const due=(a,b)=>[-5,0,5].some(d=>seek(a,S.t+d)===b||seek(b,S.t+d)===a);
 // 隊友自己移動時，不會貼到不該傳毒的人（本來就要去拿毒的除外）
 function keepClear(r,px,pz){const a=actors[r];if(r===myRole)return;
-  for(const o of ROLES){if(o===r||S.dead[o]||!(wouldTouch(r,o)||fetching(r,o))||seek(r,S.t)===o||seek(o,S.t)===r)continue;
+  for(const o of ROLES){if(o===r||S.dead[o]||!(wouldTouch(r,o)||fetching(r,o))||due(r,o))continue;
     const b=actors[o],d=dist(a,b),d0=Math.hypot(px-b.x,pz-b.z);if(d>=CFG.KEEP||(d>=d0&&d>CFG.TOUCH+0.1))continue;
     const t=angOf(a.x-b.x,a.z-b.z)+0.12,k=Math.min(CFG.KEEP,Math.max(d0,CFG.TOUCH+0.1));a.x=b.x+Math.sin(t)*k;a.z=b.z-Math.cos(t)*k}}
 function botMove(r,dt){const a=actors[r],p=plan(r,S.t),dx=p.pos.x-a.x,dz=p.pos.z-a.z,l=Math.hypot(dx,dz);
   if(l<=(p.target?CFG.TOUCH*0.7:0.15)){
     // 站定時，不該碰到的人靠近就讓開
-    let ax=0,az=0;if(!p.target)for(const o of ROLES){if(o===r||!wouldTouch(r,o)||seek(o,S.t)===r)continue;const b=actors[o],d=dist(a,b)||0.01;if(d<1.8){ax+=(a.x-b.x)/d;az+=(a.z-b.z)/d}}
+    let ax=0,az=0;if(!p.target)for(const o of ROLES){if(o===r||!wouldTouch(r,o)||due(r,o))continue;const b=actors[o],d=dist(a,b)||0.01;if(d<1.8){ax+=(a.x-b.x)/d;az+=(a.z-b.z)/d}}
     const m=Math.hypot(ax,az);moveActor(a,m?ax/m*CFG.SPEED:0,m?az/m*CFG.SPEED:0,dt,m>0);return}
   const sp=Math.min(CFG.SPEED*(l>9||p.target?CFG.SPRINT:1),l/dt);let vx=dx/l,vz=dz/l;
   // 繞開不該碰到的人
-  for(const o of ROLES){if(o===r||o===p.target||!wouldTouch(r,o))continue;const b=actors[o],ox=a.x-b.x,oz=a.z-b.z,d=Math.hypot(ox,oz)||0.01;
+  for(const o of ROLES){if(o===r||o===p.target||!wouldTouch(r,o)||due(r,o))continue;const b=actors[o],ox=a.x-b.x,oz=a.z-b.z,d=Math.hypot(ox,oz)||0.01;
     if(d<2.4){const k=(2.4-d)/1.4*1.6,side=(ox*-vz+oz*vx)>=0?1:-1;vx+=(ox/d)*k*0.7+(-vz)*side*k*0.8;vz+=(oz/d)*k*0.7+vx*side*k*0.8}}
   if(!S.ice&&S.tornado&&S.whirls.length){const ox=a.x-S.tornado.x,oz=a.z-S.tornado.z,d=Math.hypot(ox,oz)||0.01;if(d<5.2){const k=(5.2-d);vx+=ox/d*k;vz+=oz/d*k}}
   if(r==='ST'&&!p.target)for(const q of S.puddles){if(S.t>q.end||dist(q,p.pos)<CFG.PUDDLE_R)continue;const ox=a.x-q.x,oz=a.z-q.z,d=Math.hypot(ox,oz)||0.01,k=CFG.PUDDLE_R+0.8-d;if(k>0){vx+=ox/d*k;vz+=oz/d*k}} // ST 踩雷和離開時都繞開火圈
