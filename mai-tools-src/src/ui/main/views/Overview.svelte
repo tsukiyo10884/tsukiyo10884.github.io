@@ -12,14 +12,17 @@
     ));
 
     const circle = $derived(store.data!.circle);
-    const members = $derived([...(circle?.members ?? [])].sort((a, b) => parseInt(b.pt) - parseInt(a.pt)));
+    // 超過 1000 的 PT 帶千分位逗號(2,015)
+    const members = $derived((circle?.members ?? [])
+        .map(m => ({ name: m.name, pt: Number(m.pt.replace(/,/g, '')) }))
+        .sort((a, b) => b.pt - a.pt));
     const circleConfig = $derived<ChartConfiguration<'bar'>>({
         type: 'bar',
         data: {
             labels: members.map(m => m.name),
             datasets: [{
                 label: 'PT',
-                data: members.map(m => Number(m.pt)),
+                data: members.map(m => m.pt),
                 backgroundColor: members.map(m => m.name === store.data!.userInfo.name ? '#ff42b4' : '#ffc7f0'),
                 datalabels: { anchor: 'end', align: 'top' }
             }]
