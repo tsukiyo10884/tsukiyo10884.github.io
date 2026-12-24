@@ -84,7 +84,7 @@ h1{font-size:16px;margin:0 0 6px}
   <h3>傳毒（SEP改・D找TH）</h3>
   <ul><li>碰到沒有毒的人就會傳過去，每份毒只能傳一次；原本的人要等時間到才消失</li><li>開場的毒可能全在坦補，也可能全在 DPS，走位相同</li><li>第一次傳毒前全員維持場中方形站位，光子砲後傳毒，傳完直接跑水雷分攤</li><li>第一次：D1／D3／D4 去找 MT／H1／H2；ST 躲完迴旋碎踢後繞去找 D2</li><li>之後都是 DPS 走去找 TH，TH 不動</li><li>終審開庭後，照頭上的「審」字母：第三次：毒在坦補時，DPS 去拿和自己審判相同的毒；毒在 DPS 時，DPS 把毒拿去給審判字母相同的坦補</li><li>第四次不分 D 和 TH：冰塊北側照審判字母排隊，由南到北 α（藍）β（橙）δ（綠）γ（紫），同字母的兩人貼在一起</li></ul>
   <h3>開場</h3>
-  <ul><li>戰輪：全員在場中排成小方形引導（北排 D3、MT、D1；中排 H1、H2；南排 D2、ST、D4）；戰輪是兩個紅色圓鋸，出現後往場邊散開避開</li><li>制導：戰輪衝出的瞬間就決定大圓位置（沒有預兆），看到戰輪衝過去就回到同樣的方形站位</li><li>迴旋碎踢：巡航驅逐者正面扇形</li></ul>
+  <ul><li>兩隻王：MT、ST 把王停在場地正中央，第一次傳毒後才分別往 A、C 拉開</li><li>戰輪：全員在場中排成小方形引導（北排 D3、MT、D1；中排 H1、H2；南排 D2、ST、D4）；戰輪是兩個紅色圓鋸，出現後往場邊散開避開</li><li>制導：戰輪衝出的瞬間就決定大圓位置（沒有預兆），看到戰輪衝過去就回到同樣的方形站位</li><li>迴旋碎踢：巡航驅逐者正面扇形</li></ul>
   <h3>水雷</h3>
   <ul><li>水至少三人分攤，雷剛好兩人分攤；剛吃過的屬性不能再吃</li><li>第一次：水奶＋D1／D3／D4 在 D 點，雷D＋閒奶在場中右下</li><li>第二次：水固定在 B 點（DPS），雷是兩位奶在場中</li><li>第三次：雷弱奶＋DPS 在 B 左方；雷奶＋水弱D 在冰塊旁</li><li>每次水分攤後原地留下水龍捲，3 秒後強力擊退（排水），分攤完馬上離開</li><li>第一個水龍捲被寒冰凍成冰柱，第二個被大火炎放射燒掉，第三個由終審閉庭清掉</li></ul>
   <h3>飛彈與計數</h3>
@@ -188,7 +188,28 @@ function makeBoss(col,label){const g=new THREE.Group(),m=new THREE.MeshLambertMa
   const ring=new THREE.Mesh(new THREE.RingGeometry(3.7,3.9,48,1,0.75*Math.PI,1.5*Math.PI),new THREE.MeshBasicMaterial({color:col,side:THREE.DoubleSide}));
   ring.rotation.x=-Math.PI/2;ring.position.y=0.05;g.add(ring);
   const s=textSprite(label,'#ffd0c0',3.6,1.8);s.position.y=6.4;g.add(s);scene.add(g);return g}
-const bj={g:makeBoss(0x9b3a22,'正義'),x:0,z:-9,face:0},cc={g:makeBoss(0x35558a,'巡航'),x:0,z:9,face:Math.PI};
+// 正義號：和遊戲裡一樣有巨大的翅膀和身體，會擋住視野（只擋畫面，沒有碰撞）。胯下留空，看得到站在同一點的巡航驅逐者
+function makeJustice(label){const g=new THREE.Group();
+  const mat=c=>new THREE.MeshLambertMaterial({color:c,emissive:c,emissiveIntensity:0.18,side:THREE.DoubleSide});
+  const body=mat(0x9b3a22),dark=mat(0x5a2418),trim=mat(0xc9a24a);
+  const part=(geo,m,x,y,z,rz=0)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.rotation.z=rz;g.add(o)};
+  const box=(w,h,d)=>new THREE.BoxGeometry(w,h,d);
+  for(const s of[-1,1]){ // 腿、肩、手臂
+    part(box(2.2,1,3.4),dark,s*2.8,0.5,0.4);part(box(1.8,6,2),body,s*2.8,3.8,0,s*0.06);
+    part(box(3.4,3,3.8),body,s*4.9,11.2,0,-s*0.18);part(box(1.6,4.6,1.8),dark,s*5.6,7.8,0.2,s*0.1);part(box(2.4,2.6,2.6),body,s*5.9,4.9,0.4)}
+  part(box(6,1.8,3),dark,0,6.8,0);part(box(7,5,4.2),body,0,10,0);part(box(3,2.2,0.6),trim,0,10.4,2.3);
+  part(new THREE.SphereGeometry(1.3,18,12),dark,0,13.6,0.4);part(box(1.6,0.35,0.3),trim,0,13.7,1.65);
+  // 翅膀：每側三片往外張開的刃狀翼，翼尖往後掠
+  const blade=pts=>{const sh=new THREE.Shape();pts.forEach(([x,y],i)=>i?sh.lineTo(x,y):sh.moveTo(x,y));return new THREE.ExtrudeGeometry(sh,{depth:0.35,bevelEnabled:false})};
+  const blades=[[blade([[0,0],[6,5],[16,9],[13,5.5],[14,4],[10,3],[11,1.2],[1,-1.8]]),body,0],
+    [blade([[0,-1],[9,1],[15,0.5],[11,-1],[12,-2.6],[1,-3.2]]),dark,-0.5],
+    [blade([[0,-2.6],[8,-4],[12,-7],[7,-5.8],[1,-4.4]]),dark,-1]];
+  for(const s of[-1,1]){const w=new THREE.Group();w.position.set(s*2,11.5,-2.4);w.scale.x=s;w.rotation.y=s*0.3;
+    for(const[geo,m,z]of blades){const o=new THREE.Mesh(geo,m);o.position.z=z;w.add(o)}g.add(w)}
+  const ring=new THREE.Mesh(new THREE.RingGeometry(5.7,5.95,64,1,0.75*Math.PI,1.5*Math.PI),new THREE.MeshBasicMaterial({color:0x9b3a22,side:THREE.DoubleSide}));
+  ring.rotation.x=-Math.PI/2;ring.position.y=0.05;g.add(ring);
+  const s=textSprite(label,'#ffd0c0',3.6,1.8);s.position.y=16;g.add(s);scene.add(g);return g}
+const bj={g:makeJustice('正義'),x:0,z:0,face:0},cc={g:makeBoss(0x35558a,'巡航'),x:0,z:0,face:Math.PI};
 
 // 帶毒標記：法槌＋三個繞著轉的判決字母（顏色跟字母一致）
 const letterTex=LET.map((t,i)=>canvasTex(128,128,g=>{g.font='700 104px "Times New Roman",serif';g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';
@@ -419,7 +440,9 @@ function compBoom(kind,i){ // 水雷爆炸並傳給分攤到的另一人
 
 function photon(){ // 巡航驅逐者打出超亮的一砲（傳毒的時機判斷）
   const who=alive(),cx=who.reduce((n,r)=>n+actors[r].x,0)/(who.length||1),cz=who.reduce((n,r)=>n+actors[r].z,0)/(who.length||1);
-  const dx=cx-cc.x,dz=cz-cc.z,l=Math.hypot(dx,dz)||1,flat=new THREE.Vector3(dx/l,0,dz/l),up=new THREE.Vector3(0,1,0),len=40;
+  let dx=cx-cc.x,dz=cz-cc.z,l=Math.hypot(dx,dz);
+  if(l<2){dx=Math.sin(cc.face);dz=-Math.cos(cc.face);l=1} // 王站在隊伍中心時朝面向打
+  const flat=new THREE.Vector3(dx/l,0,dz/l),up=new THREE.Vector3(0,1,0),len=40;
   for(const dir of[flat,up])for(const[rad,col,op]of[[0.8,0xffffff,1],[2.4,0x7fe8ff,0.65]]){ // 朝隊伍的光束＋巡航身上的光柱
     const m=new THREE.Mesh(new THREE.CylinderGeometry(rad,rad,len,20,1,true),new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:op,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide}));
     m.quaternion.setFromUnitVectors(up,dir);m.position.set(cc.x+dir.x*len/2,2.2+dir.y*len/2,cc.z+dir.z*len/2);const g=new THREE.Group();g.add(m);scene.add(g);flashes.push({g,life:1.2,max:1.2,op})}
@@ -492,8 +515,9 @@ function segDist(a,b,p){const dx=b.x-a.x,dz=b.z-a.z,l2=dx*dx+dz*dz;const k=l2?Ma
 function hitShield(){if(S.shield<=0)return;S.shield--;flash(new THREE.CircleGeometry(1.5,24),0x60ffc0,S.shieldPos.x,S.shieldPos.z,0,0.4);if(S.shield<=0)drop('shieldM')}
 
 // 王的移動
-const BJ_PATH=[[0,P(0,-9)],[124,P(-11,-1)]];
-const CC_PATH=[[0,P(0,9)],[GO,P(0,12)],[104,P(-13,8)],[124,P(-11,1.2)]];
+// 中間站位期間 MT／ST 讓兩隻王停在正中央，第一次傳毒後（GO）才往 A、C 拉開
+const BJ_PATH=[[0,P(0,0)],[GO,P(0,-9)],[124,P(-11,-1)]];
+const CC_PATH=[[0,P(0,0)],[GO,P(0,12)],[104,P(-13,8)],[124,P(-11,1.2)]];
 function moveBoss(b,target,dt){const dx=target.x-b.x,dz=target.z-b.z,l=Math.hypot(dx,dz);if(l>0.05){const s=Math.min(5*dt,l);b.x+=dx/l*s;b.z+=dz/l*s}}
 
 // ===== 移動 =====
@@ -547,7 +571,7 @@ function step(dt){
 function cleanup(){for(const k in props)drop(k);flashes.splice(0).forEach(f=>removeObj(f.g))}
 function reset(){
   ROLES.forEach(r=>{const a=actors[r];a.mat.color.set(rc(r));a.x=HOME[r].x;a.z=HOME[r].z;a.face=angOf(-a.x,-a.z);a.walk=0});
-  bj.x=0;bj.z=-9;cc.x=0;cc.z=9}
+  bj.x=0;bj.z=0;cc.x=0;cc.z=0}
 function start(){
   for(const k in keys)keys[k]=false;
   $('side').classList.add('min');$('smin').textContent='+';

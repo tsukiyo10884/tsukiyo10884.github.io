@@ -725,7 +725,7 @@ const LD={
   icons(r,dp){return [['vuln','magicvuln','魔法受傷加重'],['fire','firedown','火屬性耐性大幅降低']].filter(([key])=>S[key][r]>S.t)
     .map(([key,img,n])=>`<span class="ic" title="${n}"><img src="icons/${img}.png" alt="${n}"></span>${(S[key][r]-S.t).toFixed(dp)}`).join(' ')},
   tags(r){const h=this.icons(r,0);return h?`<span class="tag">${h}</span>`:''},
-  myBuffs(){const k=this.group(myRole),h=this.icons(myRole,1),o=h?[h]:[];if(S.t>=this.T.boom[k])o.push(`第 ${k+1} 組`);return o},
+  myBuffs(){const h=this.icons(myRole,1);return h?[h]:[]}, // 遊戲裡不會顯示自己是第幾組
   summary(){return [`爆炸順序：左 ${S.g.map(g=>g[0]).join(' → ')}；右 ${S.g.map(g=>g[1]).join(' → ')}`,`你是第 ${this.group(myRole)+1} 組`]}
 };
 
@@ -756,12 +756,12 @@ const HC1={
     ["第一波",["短 α、β、γ 分別去 A、B、C", "兩人分攤去 2（加長 α）", "三人分攤去 3（加長 β、γ）"]],
     ["第一批塔",["能合出塔屬性的兩人到中間合成：風＝α＋β，水＝α＋γ，雷＝β＋γ", "字母在前的踩北塔", "看王哪半身冒火，往另一半場閃"]],
     ["第二波",["長的照樣去角落", "其他三人補位，讓每個角落有兩個同字母", "角落最裡面是長的人，斜前方是補位的人", "合成完的兩人去右上角"]],
-    ["第二批塔（四個同色）",["上位兩人到北邊兩塔中間合成", "下位兩人到南邊兩塔中間合成", "一樣看王哪半身冒火再閃"]],
+    ["第二批塔（四個同色，一定和第一批不同色）",["上位兩人到北邊兩塔中間合成", "下位兩人到南邊兩塔中間合成", "一樣看王哪半身冒火再閃"]],
     ["合成",["兩人要靠近約一個身位、維持 3 秒才會合成"]]],
   T:{cast:[0,9],noAtk:[9,50],exp1:17,tw1:18,fire1:24,judge1:29,cleave1:30,exp2:35,tw2:36,fire2:42,judge2:48,cleave2:49,clear:[50,53],end:54.5},
   setup(){const order=shuffle(ROLES),job={};
     order.forEach((r,i)=>job[r]=i<3?{type:'s',L:i}:i<6?{type:'l',L:i-3}:{type:i===6?'d':'m'});
-    const names=Object.keys(HC_EL),c1=names[Math.random()*3|0],c2=names[Math.random()*3|0],F=HC_EL[c1].pair,left=3-F[0]-F[1],w2={};
+    const names=Object.keys(HC_EL),c1=names[Math.random()*3|0],c2=names.filter(n=>n!==c1)[Math.random()*2|0],F=HC_EL[c1].pair,left=3-F[0]-F[1],w2={};
     for(const r of ROLES){const j=job[r];if(j.type==='s'&&F.includes(j.L))continue;
       const L=j.type==='d'?F[0]:j.type==='m'?F[1]:j.L,isLong=j.type==='l';
       w2[r]={L,isLong,upper:L===0?isLong:!isLong}} // A 角：長的在上；B、C 角：長的在下
