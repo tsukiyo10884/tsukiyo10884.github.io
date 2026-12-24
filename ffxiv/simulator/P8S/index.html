@@ -85,7 +85,7 @@ h1{font-size:16px;margin:0 0 6px}
   <small>依職業和裝備填入。讀條職業的詠唱時間會照比例縮短（GCD 2.5 秒時詠唱 1.5 秒）。</small>
   <div class="keys"><span>疾跑</span><button id="kbsprint" type="button">1</button><span>防擊退</span><button id="kbarms" type="button">2</button><span>輸出</span><button id="kbatk" type="button">3</button></div>
   <small id="kbhelp"></small>
-  <small>WASD 移動（角色面向移動方向）・空白鍵跳躍・滑鼠拖曳轉視角・滾輪縮放・Ctrl+↑/↓ 視線上下旋轉・R 重新開始</small>
+  <small>WASD 移動（角色面向移動方向）・空白鍵跳躍・滑鼠拖曳轉視角・滾輪縮放・Ctrl+↑/↓ 視線上下旋轉・R 重新開始<br>搖桿：左類比移動・右類比視角・A 跳躍・Start 開始</small>
   <button id="guideBtn" type="button">攻略說明</button>
 </div>
 
@@ -97,7 +97,6 @@ h1{font-size:16px;margin:0 0 6px}
 .sk .cdt{position:absolute;inset:0;display:grid;place-items:center;font-size:18px;font-weight:700}
 #mycast{display:none;position:absolute;bottom:calc(100% + 6px);left:0;width:160px;height:10px;border-radius:5px;background:#000a;border:1px solid var(--line);overflow:hidden}
 #mycastbar{height:100%;width:0;background:#ffd080}
-#mycast i{position:absolute;top:0;bottom:0;left:66.7%;width:2px;background:#fff9}
 #buffs{display:flex;gap:6px;flex-wrap:wrap;max-width:300px}
 .bf{font-size:12px;padding:3px 7px;border-radius:6px;background:#ffffff18}
 </style>
@@ -105,7 +104,7 @@ h1{font-size:16px;margin:0 0 6px}
   <div class="sk" id="sk1"><b id="lbsprint">1</b>疾跑<div class="cd"></div><div class="cdt"></div></div>
   <div class="sk" id="sk2"><b id="lbarms">2</b>防擊退<div class="cd"></div><div class="cdt"></div></div>
   <div class="sk" id="sk3"><b id="lbatk">3</b>輸出<div class="cd"></div><div class="cdt"></div></div>
-  <div id="mycast"><div id="mycastbar"></div><i></i></div>
+  <div id="mycast"><div id="mycastbar"></div></div>
   <div id="buffs"></div>
 </div>
 
@@ -128,6 +127,7 @@ h1{font-size:16px;margin:0 0 6px}
 <div id="result" class="p"><h2 id="rTitle"></h2><ul id="rList"></ul><button id="again">再來一次（R）</button></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="../common.js"></script>
 <script>
 {
 // ===== 可調參數（之後依遊戲實測校正）=====
@@ -1168,9 +1168,10 @@ function start(){
 const keys={};
 // 快捷鍵設定（存在這台瀏覽器）
 // 快捷鍵：單鍵，或 Ctrl／Alt／Shift 加一個鍵；兩個修飾鍵的組合可用 Ctrl+Alt、Alt+Shift、Ctrl+Shift（三個同按不行）
-let binds={sprint:{code:'Digit1',ctrl:false,alt:false,shift:false,label:'1'},arms:{code:'Digit2',ctrl:false,alt:false,shift:false,label:'2'},atk:{code:'Digit3',ctrl:false,alt:false,shift:false,label:'3'}},waiting=null;
+let binds={sprint:{code:'Digit1',ctrl:false,alt:false,shift:false,label:'1'},arms:{code:'Digit2',ctrl:false,alt:false,shift:false,label:'2'},atk:{code:'Digit3',ctrl:false,alt:false,shift:false,label:'3'}},waiting=null,pad=null;
 const BK=['sprint','arms','atk'];
-try{const v=JSON.parse(localStorage.getItem('p8s-binds'));if(v&&v.sprint&&v.sprint.code&&v.arms&&v.arms.code){for(const k of['sprint','arms'])binds[k]={ctrl:false,alt:false,shift:false,...v[k]};if(v.atk&&v.atk.code)binds.atk={ctrl:false,alt:false,shift:false,...v.atk};else if(sameCombo2(binds.atk,binds.sprint)||sameCombo2(binds.atk,binds.arms))binds.atk={code:'Digit4',ctrl:false,alt:false,shift:false,label:'4'}}}catch(e){}
+for(const k of BK)binds[k].pad=SIM.PAD_DEFAULT[k];
+try{const v=JSON.parse(localStorage.getItem('p8s-binds'));if(v&&v.sprint&&v.sprint.code&&v.arms&&v.arms.code){for(const k of['sprint','arms'])binds[k]={ctrl:false,alt:false,shift:false,pad:binds[k].pad,...v[k]};if(v.atk&&v.atk.code)binds.atk={ctrl:false,alt:false,shift:false,pad:binds.atk.pad,...v.atk};else if(sameCombo2(binds.atk,binds.sprint)||sameCombo2(binds.atk,binds.arms))binds.atk={code:'Digit4',ctrl:false,alt:false,shift:false,label:'4',pad:binds.atk.pad}}}catch(e){}
 function sameCombo2(a,b){return a.code===b.code&&!!a.ctrl===!!b.ctrl&&!!a.alt===!!b.alt&&!!a.shift===!!b.shift}
 const MODS=['ControlLeft','ControlRight','AltLeft','AltRight','ShiftLeft','ShiftRight','MetaLeft','MetaRight','OSLeft','OSRight'];
 const PLAIN_RESERVED=['KeyW','KeyA','KeyS','KeyD','KeyR']; // 單按時用於移動和重新開始
@@ -1180,8 +1181,9 @@ function baseLabel(e){const c=e.code,m={Space:'Space',Tab:'Tab',CapsLock:'Caps',
 const comboOf=e=>({code:e.code,ctrl:e.ctrlKey,alt:e.altKey,shift:e.shiftKey,label:(e.ctrlKey?'Ctrl+':'')+(e.altKey?'Alt+':'')+(e.shiftKey?'Shift+':'')+baseLabel(e)});
 const sameCombo=(a,b)=>a.code===b.code&&!!a.ctrl===!!b.ctrl&&!!a.alt===!!b.alt&&!!a.shift===!!b.shift;
 const hit=(e,b)=>e.code===b.code&&e.ctrlKey===!!b.ctrl&&e.altKey===!!b.alt&&e.shiftKey===!!b.shift;
-function renderBinds(){for(const k of BK){$('kb'+k).textContent=waiting===k?'請按鍵…':binds[k].label;$('kb'+k).classList.toggle('wait',waiting===k);$('lb'+k).textContent=binds[k].label}}
-const HELP='點按鈕後按下按鍵，可搭配 Ctrl／Alt／Shift（最多兩個），Esc 取消';
+function renderBinds(){for(const k of BK){$('kb'+k).textContent=waiting===k?'請按鍵…':`${binds[k].label}／${SIM.padLabel(binds[k].pad)}`;$('kb'+k).classList.toggle('wait',waiting===k);$('lb'+k).textContent=`${binds[k].label}・${SIM.padLabel(binds[k].pad)}`}}
+const saveBinds=()=>{try{localStorage.setItem('p8s-binds',JSON.stringify(binds))}catch(err){}};
+const HELP='點按鈕後按鍵盤或搖桿即可改鍵（鍵盤可搭 Ctrl／Alt／Shift 最多兩個，搖桿可搭 LB／RB／LT／RT），Esc 取消';
 $('kbhelp').textContent=HELP;
 for(const k of BK)$('kb'+k).onclick=e=>{e.currentTarget.blur();waiting=waiting===k?null:k;$('kbhelp').textContent=HELP;renderBinds()};
 renderBinds();
@@ -1193,8 +1195,8 @@ addEventListener('keydown',e=>{
     if(nMod===3){$('kbhelp').textContent='Ctrl+Alt+Shift 三個同時按不支援，請最多搭配兩個修飾鍵';return}
     if(!nMod&&PLAIN_RESERVED.includes(e.code)){$('kbhelp').textContent='單按 W、A、S、D、R 已用於移動和重新開始；可以加上 Ctrl／Alt／Shift，或換一個鍵';return}
     if(c.ctrl&&!c.alt&&BROWSER_CTRL.includes(e.code)){$('kbhelp').textContent=`${c.label} 會被瀏覽器攔截（關分頁、開新視窗等），請換一個組合`;return}
-    for(const o of BK)if(o!==waiting&&sameCombo(binds[o],c))binds[o]=binds[waiting]; // 撞鍵就互換
-    binds[waiting]=c;waiting=null;try{localStorage.setItem('p8s-binds',JSON.stringify(binds))}catch(err){}
+    for(const o of BK)if(o!==waiting&&sameCombo(binds[o],c))binds[o]={...binds[waiting],pad:binds[o].pad}; // 撞鍵就互換
+    binds[waiting]={...c,pad:binds[waiting].pad};waiting=null;saveBinds();
     $('kbhelp').textContent='已儲存';renderBinds();return}
   if(e.target.tagName==='SELECT')return;
   if(e.code==='Escape'){showGuide(false);return}
@@ -1204,13 +1206,23 @@ addEventListener('keydown',e=>{
   if(isSprint||isArms||isAtk||['KeyW','KeyA','KeyS','KeyD','KeyR','Space','AltLeft','AltRight'].includes(e.code))e.preventDefault();
   keys[e.code]=true;
   if(e.code==='KeyR'&&!e.ctrlKey&&!e.altKey&&!e.shiftKey&&!isSprint&&!isArms&&!isAtk)start();
-  if(e.code==='Space'&&!e.repeat&&!isSprint&&!isArms&&!isAtk&&!(S&&(S.dead[myRole]||S.petrified[myRole]))){const a=actors[myRole];if(!a.jump)a.jump=1e-3} // 空白鍵跳躍（不影響地面判定，但和移動一樣會中斷詠唱）
-  if(!S||!running)return;
-  if(e.repeat||S.dead[myRole]||S.petrified[myRole])return;
-  if(isAtk&&atkBlocked()){toast(M.atkMsg||'四連衝發動期間無法攻擊');return}
-  if(isAtk){if(S.atkCD<=0&&!S.cast)useAtk();else if(S.atkCD>0&&S.atkCD<=CFG.QUEUE)S.qAtk=true} // 預輸入：冷卻剩 0.5 秒內按下，轉好自動施放
-  if(isSprint){if(S.sprintCD<=0&&S.lockT<=0)useSprint();else if(S.sprintCD>0&&S.sprintCD<=CFG.QUEUE)S.qSprint=true}
-  if(isArms){if(S.armsCD<=0&&S.lockT<=0)useArms();else if(S.armsCD>0&&S.armsCD<=CFG.QUEUE)S.qArms=true}});
+  if(e.code==='Space'&&!e.repeat&&!isSprint&&!isArms&&!isAtk)jump(); // 空白鍵跳躍（不影響地面判定，但和移動一樣會中斷詠唱）
+  if(e.repeat)return;
+  if(isAtk)press('atk');if(isSprint)press('sprint');if(isArms)press('arms')});
+function jump(){if(S&&(S.dead[myRole]||S.petrified[myRole]))return;const a=actors[myRole];if(!a.jump)a.jump=1e-3}
+function press(k){
+  if(!S||!running||S.dead[myRole]||S.petrified[myRole])return;
+  if(k==='atk'){if(atkBlocked()){toast(M.atkMsg||'四連衝發動期間無法攻擊');return}
+    if(S.atkCD<=0&&!S.cast)useAtk();else if(S.atkCD>0&&S.atkCD<=CFG.QUEUE)S.qAtk=true} // 預輸入：冷卻剩 0.5 秒內按下，轉好自動施放
+  if(k==='sprint'){if(S.sprintCD<=0&&S.lockT<=0)useSprint();else if(S.sprintCD>0&&S.sprintCD<=CFG.QUEUE)S.qSprint=true}
+  if(k==='arms'){if(S.armsCD<=0&&S.lockT<=0)useArms();else if(S.armsCD>0&&S.armsCD<=CFG.QUEUE)S.qArms=true}}
+// 搖桿：左類比移動、右類比轉視角、A 跳躍、Start 開始
+function padStep(dt){pad=SIM.pollPad();if(!pad)return;
+  for(const p of pad.presses){
+    if(waiting){for(const o of BK)if(o!==waiting&&SIM.samePad(binds[o].pad,p))binds[o].pad=binds[waiting].pad;binds[waiting].pad=p;waiting=null;saveBinds();renderBinds();continue}
+    const k=BK.find(k=>SIM.samePad(binds[k].pad,p));
+    if(k)press(k);else if(!p.m.length&&p.b===0)jump();else if(!p.m.length&&p.b===9)start()}
+  cam.yaw-=pad.rx*2.5*dt;cam.pitch=Math.min(1.45,Math.max(0.12,cam.pitch+pad.ry*1.5*dt))}
 function useAtk(){ // 輸出：冷卻＝GCD；按下後 1 秒內不能用其他技能；H1/H2/D4 要原地詠唱（GCD 2.5 時 1.5 秒）
   S.atkN++;S.atkCD=S.atkMax=gcd;S.lockT=CFG.ATK_LOCK;
   const me=actors[myRole],dx=bossS.x-me.x,dz=bossS.z-me.z;if(Math.hypot(dx,dz)>1e-3)me.face=angOf(dx,dz); // 輸出時自動面向王
@@ -1251,15 +1263,16 @@ $('smin').onclick=e=>{const m=$('side').classList.toggle('min');e.currentTarget.
 $('speed').onchange=e=>timeScale=+e.target.value;
 $('mech').onchange=e=>{e.target.blur();const m=MECHS[$('mech').value];if($('guide').style.display==='block')renderGuide();
   if(!running){if(M)M.cleanup();M=null;S=null;const p2=!!m.arena2;setArena(p2);bossS.x=0;bossS.z=p2?-H:0;bossS.face=p2?Math.PI:0;humanForm.visible=!p2;snakeForm.visible=beastForm.visible=false}};
+const debuffUI=SIM.debuffs();
 function renderUI(){
   if(!S||!M)return;
   const [nm,pr]=M.cast(S.t);$('castName').textContent=nm;$('castBar').style.width=Math.min(100,Math.max(0,pr)*100)+'%';$('clock').textContent=S.t.toFixed(1)+' 秒';
   $('plist').innerHTML=ROLES.map(r=>`<div class="r${r===myRole?' me':''}${S.dead[r]?' dead':''}"><span>${r}${S.petrified[r]?'（石化）':''}</span>${M.tags(r)}</div>`).join('');
   const sk=(id,cd,max)=>{const e=$(id);e.querySelector('.cd').style.height=(cd>0?cd/max*100:0)+'%';e.querySelector('.cdt').textContent=cd>0?Math.ceil(cd):''};
   sk('sk1',S.sprintCD,CFG.SPRINT_CD);sk('sk2',S.armsCD,CFG.ARMS_CD);sk('sk3',S.atkCD,S.atkMax||gcd);$('sk3').querySelector('.cdt').textContent=S.atkCD>0?S.atkCD.toFixed(1):'';
-  $('mycast').style.display=S.cast?'block':'none';if(S.cast){$('mycastbar').style.width=Math.min(100,S.cast.t/S.cast.len*100)+'%';$('mycast').querySelector('i').style.left=(1-CFG.SLIDE/S.cast.len)*100+'%'}
-  const b=[];if(S.sprintT>0)b.push(`疾跑 ${S.sprintT.toFixed(0)}`);if(S.armsT>0)b.push(`防擊退 ${S.armsT.toFixed(0)}`);b.push(`輸出 ${S.atkDone} 次`);
-  $('buffs').innerHTML=b.concat(M.myBuffs()).map(x=>`<span class="bf">${x}</span>`).join('');
+  $('mycast').style.display=S.cast?'block':'none';if(S.cast){$('mycastbar').style.width=Math.min(100,S.cast.t/S.cast.len*100)+'%'}
+  const b=[];if(S.sprintT>0)b.push(`疾跑 ${S.sprintT.toFixed(0)}`);if(S.armsT>0)b.push(`防擊退 ${S.armsT.toFixed(0)}`);
+  const bf=x=>`<span class="bf">${x}</span>`;$('buffs').innerHTML=b.map(bf).join('');debuffUI.set(M.myBuffs().map(bf).join(''));
 }
 
 // ===== 主迴圈 =====
@@ -1268,6 +1281,7 @@ function atkBlocked(){const f=M&&M.T&&(M.T.ff||M.T.noAtk);return !!(f&&S&&S.t>=f
 function moveActor(a,vx,vz,dt,moving){a.x+=vx*dt;a.z+=vz*dt;if(moving){a.face=angOf(vx,vz);a.walk+=dt*10}else a.walk*=0.8}
 function tick(now){
   const rdt=Math.min(0.05,(now-last)/1000);last=now;const dt=rdt*timeScale;
+  padStep(rdt);
   if(S&&running){
     S.t+=dt;
     S.sprintT=Math.max(0,S.sprintT-dt);S.sprintCD=Math.max(0,S.sprintCD-dt);S.armsT=Math.max(0,S.armsT-dt);S.armsCD=Math.max(0,S.armsCD-dt);S.atkCD=Math.max(0,S.atkCD-dt);S.lockT=Math.max(0,S.lockT-dt);runQueue();
@@ -1276,7 +1290,7 @@ function tick(now){
       if(a.kb){a.x+=a.kb.vx*dt;a.z+=a.kb.vz*dt;if((a.kb.t-=dt)<=1e-6)a.kb=null;continue}
       if(S.dead[r]||S.petrified[r]){a.walk=0;continue}
       if(r===myRole&&!AUTO){
-        const f=(keys.KeyW?1:0)-(keys.KeyS?1:0),s=(keys.KeyD?1:0)-(keys.KeyA?1:0);
+        let f=(keys.KeyW?1:0)-(keys.KeyS?1:0),s=(keys.KeyD?1:0)-(keys.KeyA?1:0);if(!f&&!s&&pad){f=-pad.ly;s=pad.lx}
         const fx=-Math.sin(cam.yaw),fz=-Math.cos(cam.yaw),rx=-fz,rz=fx;
         const vx=fx*f+rx*s,vz=fz*f+rz*s,l=Math.hypot(vx,vz),sp=CFG.SPEED*(S.sprintT>0?CFG.SPRINT:1);
         if(l>0)moveActor(a,vx/l*sp,vz/l*sp,dt,true);else moveActor(a,0,0,dt,false);
