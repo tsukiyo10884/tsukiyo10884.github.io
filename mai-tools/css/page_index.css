@@ -1,0 +1,20 @@
+        #palette {
+            cursor: pointer;
+            height: 30px !important;
+            z-index: 1000;
+        }
+
+        .main {
+            --bs-gutter-x: 1.5rem;
+            --bs-gutter-y: 0;
+            margin-left: auto;
+            margin-right: auto;
+            padding-left: calc(var(--bs-gutter-x) * .5);
+            padding-right: calc(var(--bs-gutter-x) * .5);
+            width: 915px;
+        }
+
+        body {
+            overflow-y: scroll;
+        }
+    

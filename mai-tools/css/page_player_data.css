@@ -1,0 +1,168 @@
+    #requiredBattles table,
+    #requiredBattles td {
+        border: 1px solid black;
+        border-collapse: collapse;
+    }
+
+    #requiredBattles th,
+    .color_result {
+        background-color: black;
+        color: white;
+        font-weight: bold;
+        border: 1px solid white;
+        border-collapse: collapse;
+    }
+
+    .class_geuge_frame,
+    .class_geuge_meter {
+        left: 23px;
+    }
+
+    .class_point_box {
+        background-color: rgb(255, 234, 234);
+        border-color: rgb(250, 190, 190);
+        border-image: initial;
+        border-radius: 8px;
+        border-style: solid;
+        border-width: 2px;
+    }
+
+    .class_point_txt {
+        top: 165px;
+    }
+
+    .d_ib {
+        display: inline-block;
+    }
+
+    .f_0 {
+        font-size: 0px;
+        line-height: 0;
+    }
+
+    .f_13 {
+        font-size: 13px;
+        line-height: 1.2rem;
+    }
+
+    .f_20 {
+        font-size: 20px;
+        line-height: 1.2rem;
+    }
+
+    .f_29 {
+        font-size: 29px;
+        line-height: 1.2rem;
+    }
+
+    .f_b {
+        font-weight: bold;
+    }
+
+    .h_25 {
+        height: 25px;
+    }
+
+    .h_50 {
+        height: 50px;
+    }
+
+    .m_15 {
+        margin: 15px;
+    }
+
+    .m_r_10 {
+        margin-right: 10px;
+    }
+
+    .m_t_0 {
+        margin-top: 0px;
+    }
+
+    .p_10 {
+        padding: 10px;
+    }
+
+    .p_15 {
+        padding: 15px;
+    }
+
+    .p_5 {
+        padding: 5px;
+    }
+
+    .p_a {
+        position: absolute;
+    }
+
+    .p_b_10 {
+        padding-bottom: 10px;
+    }
+
+    .p_r {
+        position: relative;
+    }
+
+    .p_t_10 {
+        padding-top: 10px;
+    }
+
+    .red {
+        color: rgb(230, 0, 0);
+    }
+
+    .t_c {
+        text-align: center;
+    }
+
+    .town_block {
+        background: url(https://maimaidx-eng.com/maimai-mobile/img/back_town_01.png) center bottom / 485px no-repeat rgb(255, 255, 255);
+        border-radius: 5px;
+        box-shadow: rgba(0, 0, 0, 0.4) 1px 3px 0px;
+        text-align: center;
+        width: 450px;
+    }
+
+    .v_t {
+        vertical-align: top;
+    }
+
+    .w_120 {
+        width: 120px;
+    }
+
+    .w_160 {
+        width: 160px;
+    }
+
+    .w_180 {
+        width: 180px;
+    }
+
+    .w_215 {
+        width: 215px;
+    }
+
+    .w_230 {
+        width: 230px;
+    }
+
+    .color_B {
+        background-color: #c7eedf;
+    }
+
+    .color_A {
+        background-color: #ffc8c8;
+    }
+
+    .color_S {
+        background-color: #ffe1c9;
+    }
+
+    .color_SS {
+        background-color: #b7daff;
+    }
+
+    .color_SSS {
+        background-color: #fef65e;
+    }

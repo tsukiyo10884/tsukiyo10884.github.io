@@ -1,0 +1,128 @@
+    form[action="https://maimaidx-eng.com/maimai-mobile/map/mapDetail/"] {
+        display: none;
+    }
+
+    .gate7 img {
+        width: 100%;
+    }
+
+    .m_10 {
+        margin: 10px;
+    }
+
+    .m_l_10 {
+        margin-left: 10px;
+    }
+
+    .m_t_0 {
+        margin-top: 0;
+    }
+
+    .m_t_5 {
+        margin-top: 5px;
+    }
+
+    .main {
+        --bs-gutter-x: 1.5rem;
+        --bs-gutter-y: 0;
+        margin-left: auto;
+        margin-right: auto;
+        padding-left: calc(var(--bs-gutter-x) * .5);
+        padding-right: calc(var(--bs-gutter-x) * .5);
+        width: 915px;
+    }
+
+    .map_comp_img {
+        margin: 34px;
+        position: absolute;
+        width: 200px;
+    }
+
+    .map_name_block {
+        background-size: 280px !important;
+        background: url('https://maimaidx-eng.com/maimai-mobile/img/info_base_02.png') bottom no-repeat;
+        height: 36px;
+        line-height: 38px;
+        overflow: hidden;
+        width: 280px;
+    }
+
+    .p_5 {
+        padding: 5px;
+    }
+
+    .p_b_0 {
+        padding-bottom: 0;
+    }
+
+    .p_r_10 {
+        padding-right: 10px;
+    }
+
+    .see_through_block {
+        background-color: rgba(255, 255, 255, 0.6);
+        border-radius: 5px;
+        border: 2px solid #000;
+        box-shadow: 1px 3px 0px rgba(0, 0, 0, 0.4);
+    }
+
+    .square-song-image {
+        top: 32px;
+    }
+
+    .w_180 {
+        width: 320px;
+    }
+
+    .w_270 {
+        width: 270px;
+    }
+
+    #gates {
+        position: relative;
+        width: 440px;
+        height: 470px;
+    }
+
+    #gates>div {
+        position: absolute;
+        width: 120px;
+        height: auto;
+    }
+
+    #gates>div:nth-child(1) {
+        top: 40px;
+        left: 240px;
+    }
+
+    #gates>div:nth-child(2) {
+        top: 180px;
+        left: 320px;
+    }
+
+    #gates>div:nth-child(3) {
+        top: 320px;
+        left: 240px;
+    }
+
+    #gates>div:nth-child(4) {
+        top: 180px;
+        left: 0px;
+    }
+
+    #gates>div:nth-child(5) {
+        top: 40px;
+        left: 80px;
+    }
+
+    #gates>div:nth-child(6) {
+        top: 320px;
+        left: 80px;
+    }
+
+    #gates-container {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        margin: 0;
+    }

@@ -1,0 +1,332 @@
+    @font-face {
+        font-family: 'Hiragino-Maru';
+        src: url(../font/HiraginoMaru-Pro-W4.otf) format('opentype');
+    }
+
+    @font-face {
+        font-family: 'FOT-Rodin-B';
+        src: url(../font/FOT-Rodin-Pro-B.otf) format('opentype');
+    }
+
+    @font-face {
+        font-family: 'FOT-Rodin-DB';
+        src: url(../font/FOT-Rodin-Pro-DB.otf) format('opentype');
+    }
+
+    .main {
+        --bs-gutter-x: 1.5rem;
+        --bs-gutter-y: 0;
+        margin-left: auto;
+        margin-right: auto;
+        padding-left: calc(var(--bs-gutter-x) * .5);
+        padding-right: calc(var(--bs-gutter-x) * .5);
+        width: 915px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+    }
+
+    #collection {
+        width: 640px;
+        height: 264px;
+        position: relative;
+        overflow: hidden;
+    }
+
+    #div-template {
+        position: absolute;
+        top: 0px;
+        left: 0px;
+        width: 640px;
+        height: 264px;
+        z-index: 10;
+    }
+
+    #div-frame,
+    #div-icon {
+        position: relative;
+    }
+
+    #icon {
+        position: absolute;
+        top: 17.9px;
+        left: 23.1px;
+        width: 59.3px;
+        height: 59.3px;
+        z-index: 2;
+    }
+
+    #div-course {
+        position: absolute;
+        top: 50px;
+        left: 193px;
+        display: flex;
+        align-items: center;
+    }
+
+    #course {
+        position: absolute;
+        height: 20.5px;
+        z-index: 2;
+    }
+
+    #div-class {
+        position: absolute;
+        top: 9px;
+        left: 192.2px;
+        display: flex;
+        align-items: center;
+    }
+
+    #class {
+        width: 50.2px;
+        z-index: 2;
+    }
+
+    #div-trophy {
+        position: absolute;
+        top: 64px;
+        left: 84px;
+        display: flex;
+        align-items: center;
+        z-index: 2;
+    }
+
+    #user-trophy-block {
+        font-family: 'Hiragino-Maru', sans-serif;
+        width: 160px;
+        background-size: contain;
+    }
+
+    #user-trophy {
+        font-size: 8.5px;
+        z-index: 2;
+    }
+
+    .trophy-inner-block {
+        color: #fff;
+        line-height: 1.5;
+        margin-top: -2.5px;
+        overflow: hidden;
+        text-shadow: black 0.6px 0.6px 0, black -0.6px -0.6px 0, black -0.6px 0.6px 0, black 0.6px -0.6px 0, black 0px 0.6px 0, black 0 -0.6px 0, black -0.6px 0 0, black 0.6px 0 0;
+        white-space: nowrap;
+    }
+
+    #div-frame {
+        background: url(../img/collection/default_frame.webp);
+        background-size: cover;
+        width: 640px;
+        height: 264px;
+    }
+
+    #frame {
+        position: absolute;
+        top: 0px;
+        left: 0px;
+        width: 640px;
+        height: 264px;
+        z-index: 0;
+    }
+
+    #div-nameplate {
+        position: absolute;
+        top: 48px;
+        left: 19px;
+        display: flex;
+        align-items: center;
+        z-index: 1;
+    }
+
+    #nameplate {
+        position: absolute;
+        height: 67.5px;
+    }
+
+    #div-name {
+        position: absolute;
+        top: 37.9px;
+        left: 84px;
+        display: flex;
+        align-items: center;
+        z-index: 2;
+    }
+
+    #user-name {
+        background-color: #fff;
+        background-size: 34px;
+        border-radius: 3px;
+        border: 2px solid #dedede;
+        color: #000;
+        height: 25px;
+        width: 160px;
+        font-family: 'Hiragino-Maru', sans-serif;
+        line-height: 1.5;
+        font-size: 13px;
+        padding-left: 2px;
+        padding-top: 2px;
+    }
+
+    #div-rating {
+        position: absolute;
+        top: 18px;
+        left: 85px;
+        display: flex;
+        align-items: center;
+        z-index: 2;
+    }
+
+    #rating-base {
+        width: 101px;
+        height: 18.5px;
+        z-index: 2;
+    }
+
+    #rating {
+        font-family: 'FOT-Rodin-DB', sans-serif;
+        position: absolute;
+        left: 48px;
+        top: 2px;
+        font-size: 10px;
+        color: #dbc03a;
+        z-index: 5;
+        text-shadow: black 0.6px 0.6px 0, black -0.6px -0.6px 0, black -0.6px 0.6px 0, black 0.6px -0.6px 0, black 0px 0.6px 0, black 0 -0.6px 0, black -0.6px 0 0, black 0.6px 0 0;
+        letter-spacing: 2px;
+    }
+
+    #div-leader {
+        position: absolute;
+        top: 84px;
+        left: -28px;
+        display: flex;
+        align-items: center;
+        z-index: 2;
+    }
+
+    #div-member2,
+    #div-member3,
+    #div-member4,
+    #div-member5 {
+        position: absolute;
+        top: 128px;
+        display: flex;
+        align-items: center;
+        z-index: 2;
+    }
+
+    #div-member2 {
+        left: 108px;
+    }
+
+    #div-member3 {
+        left: 191px;
+    }
+
+    #div-member4 {
+        left: 274px;
+    }
+
+    #div-member5 {
+        left: 355px;
+    }
+
+    #member2,
+    #member3,
+    #member4,
+    #member5 {
+        width: 117px;
+        clip-path: polygon(20% 0, 80% 0, 80% 80%, 77% 94%, 67% 100%, 28% 99%, 19% 84%);
+        z-index: 1;
+    }
+
+    #leader-bar {
+        position: absolute;
+        left: 52px;
+        bottom: 6px;
+    }
+
+    #leader-level {
+        font-size: 13.5px;
+        position: absolute;
+        top: 134px;
+        left: 85px;
+        z-index: 5;
+    }
+
+    #member2-bg,
+    #member3-bg,
+    #member4-bg,
+    #member5-bg {
+        position: absolute;
+        left: 19px;
+        bottom: -15px;
+        z-index: 0;
+    }
+
+    #member2-layout,
+    #member3-layout,
+    #member4-layout,
+    #member5-layout {
+        position: absolute;
+        left: 19px;
+        bottom: -15px;
+        z-index: 2;
+    }
+
+    .level {
+        font-family: 'FOT-Rodin-B', sans-serif;
+        font-size: 13.5px;
+        left: 51px;
+        color: white;
+        position: absolute;
+        top: -22px;
+        z-index: 5;
+    }
+
+    #leader-reborn {
+        position: absolute;
+        left: 33px;
+        bottom: 29px;
+    }
+
+    .reborn {
+        position: absolute;
+        top: -4px;
+        left: 19px;
+    }
+
+    #div-circle {
+        position: absolute;
+        top: 73px;
+        z-index: 5;
+    }
+
+    #circle-bg {
+        width: 138px;
+        position: relative;
+        left: 106px;
+        height: 17px;
+        z-index: 1;
+    }
+
+    #circle-pre {
+        position: absolute;
+        top: 6.75px;
+        left: 80px;
+        z-index: 0;
+    }
+
+    #circle-name {
+        font-family: 'Hiragino-Maru', sans-serif;
+        position: absolute;
+        white-space: nowrap;
+        font-size: 7px;
+        left: 106px;
+        top: 8.5px;
+        width: 138px;
+        text-align: center;
+        letter-spacing: 0.6px;
+        color: #3064c2;
+        z-index: 2;
+        text-shadow: white 0.6px 0.6px 0, white -0.6px -0.6px 0, white -0.6px 0.6px 0, white 0.6px -0.6px 0, white 0px 0.6px 0, white 0 -0.6px 0, white -0.6px 0 0, white 0.6px 0 0;
+    }
