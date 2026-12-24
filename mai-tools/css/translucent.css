@@ -831,7 +831,6 @@ img[src*="rating_base_silver.png"]+.rating_block::after {
 }
 
 .chart {
-    background-color: #ffffff77 !important;
     margin-top: 1.5rem !important;
     margin-bottom: 1.5rem !important;
 }
@@ -873,4 +872,15 @@ img[src*="rating_base_silver.png"]+.rating_block::after {
     position: absolute;
     width: 50px;
     z-index: 1000;
+}
+
+/* 統計圖表配色 */
+:root {
+    --chart-bg: rgba(255, 255, 255, 0.5);
+    --chart-text: #4a4a4a;
+    --chart-grid: rgba(0, 0, 0, 0.07);
+    --chart-line: #ff42b4;
+    --chart-highlight: #ff0000;
+    --chart-bar: #ffc7f0;
+    --chart-self: #ff42b4;
 }

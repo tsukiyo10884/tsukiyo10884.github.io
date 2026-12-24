@@ -641,3 +641,14 @@ button:not(:disabled):hover {
 	width: 50px;
 	z-index: 1000;
 }
+
+/* 統計圖表配色 */
+:root {
+    --chart-bg: #ffffff;
+    --chart-text: #333333;
+    --chart-grid: #ffe4ec;
+    --chart-line: #e0559a;
+    --chart-highlight: #3d8fe0;
+    --chart-bar: #ffc2d1;
+    --chart-self: #ff69b4;
+}

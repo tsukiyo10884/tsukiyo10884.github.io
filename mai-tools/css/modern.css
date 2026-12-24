@@ -650,7 +650,6 @@ button:disabled {
 }
 
 .chart {
-    background-color: #ffffff77 !important;
     margin-top: 1.5rem !important;
     margin-bottom: 1.5rem !important;
 }
@@ -692,4 +691,15 @@ button:disabled {
 	position: absolute;
 	width: 50px;
 	z-index: 1000;
+}
+
+/* 統計圖表配色 */
+:root {
+    --chart-bg: #34323c;
+    --chart-text: #f2f2f2;
+    --chart-grid: rgba(255, 255, 255, 0.12);
+    --chart-line: #8fd0ff;
+    --chart-highlight: #ffb500;
+    --chart-bar: #77738a;
+    --chart-self: #ffb500;
 }

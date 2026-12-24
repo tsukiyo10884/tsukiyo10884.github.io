@@ -4,21 +4,52 @@ import ChartDataLabels from 'chartjs-plugin-datalabels';
 
 Chart.register(...registerables, annotation);
 
-/** Svelte action：在 canvas 上畫圖，資料變動時重畫 */
-export const chart = (canvas: HTMLCanvasElement, config: ChartConfiguration<any>) => {
-    const draw = (next: ChartConfiguration<any>) => {
-        Chart.defaults.color = '#203844';
-        const instance = new Chart(canvas, { ...next, plugins: [ChartDataLabels] });
-        canvas.style.backgroundColor = '#ffffff';
+/** 圖表顏色。主題 css 用 --chart-* 變數覆寫，沒寫的用預設值 */
+const DEFAULT_COLORS = {
+    bg: '#ffffff',
+    text: '#203844',
+    grid: 'rgba(0, 0, 0, 0.1)',
+    line: '#0b4670',
+    highlight: '#ff0000',
+    bar: '#ffc7f0',
+    self: '#ff42b4'
+};
+export type ChartColors = typeof DEFAULT_COLORS;
+export type ChartBuilder = (colors: ChartColors) => ChartConfiguration<any>;
+
+const readColors = (element: Element): ChartColors => {
+    const style = getComputedStyle(element);
+    return Object.fromEntries(Object.entries(DEFAULT_COLORS)
+        .map(([name, fallback]) => [name, style.getPropertyValue(`--chart-${name}`).trim() || fallback])) as ChartColors;
+};
+
+/** Svelte action：在 canvas 上畫圖，資料或主題變動時重畫 */
+export const chart = (canvas: HTMLCanvasElement, build: ChartBuilder) => {
+    const draw = () => {
+        const colors = readColors(canvas);
+        Chart.defaults.color = colors.text;
+        Chart.defaults.borderColor = colors.grid;
+        const instance = new Chart(canvas, { ...build(colors), plugins: [ChartDataLabels] });
+        canvas.style.backgroundColor = colors.bg;
         return instance;
     };
-    let instance = draw(config);
+    let instance = draw();
+    const redraw = () => {
+        instance.destroy();
+        instance = draw();
+    };
+    // 換主題是改 <link> 的 href，新的 css 載入完才讀得到顏色
+    const theme = document.getElementById('theme');
+    theme?.addEventListener('load', redraw);
     return {
-        update(next: ChartConfiguration<any>) {
-            instance.destroy();
-            instance = draw(next);
+        update(next: ChartBuilder) {
+            build = next;
+            redraw();
         },
-        destroy: () => instance.destroy()
+        destroy() {
+            theme?.removeEventListener('load', redraw);
+            instance.destroy();
+        }
     };
 };
 
@@ -26,21 +57,21 @@ export const chart = (canvas: HTMLCanvasElement, config: ChartConfiguration<any>
 export const ratingLine = (
     labels: string[], values: number[],
     options: { tooltip?: (index: number) => string[]; hideDates?: boolean } = {}
-): ChartConfiguration<'line'> => ({
+) => (colors: ChartColors): ChartConfiguration<'line'> => ({
     type: 'line',
     data: {
         labels,
         datasets: [{
             label: 'Rating',
             data: values,
-            borderColor: '#0b4670',
-            backgroundColor: '#0b4670',
+            borderColor: colors.line,
+            backgroundColor: colors.line,
             fill: false,
             tension: 0,
             borderWidth: 1,
             pointRadius: 3,
-            pointBackgroundColor: values.map((_, i) => i === 0 ? 'white' : '#0b4670'),
-            pointBorderColor: '#0b4670',
+            pointBackgroundColor: values.map((_, i) => i === 0 ? colors.bg : colors.line),
+            pointBorderColor: colors.line,
             pointBorderWidth: 2
         }]
     },
@@ -56,13 +87,13 @@ export const ratingLine = (
             },
             y: {
                 beginAtZero: false,
-                ticks: { color: '#203844', font: { size: 12 }, padding: 15, maxTicksLimit: 10 }
+                ticks: { color: colors.text, font: { size: 12 }, padding: 15, maxTicksLimit: 10 }
             }
         },
         plugins: {
             legend: { display: false },
             datalabels: {
-                color: ctx => ctx.dataIndex === 0 ? 'red' : '#0b4670',
+                color: ctx => ctx.dataIndex === 0 ? colors.highlight : colors.line,
                 align: ctx => ctx.dataIndex === 0 ? 'right' : 'bottom',
                 offset: 2,
                 font: { size: 12 },
@@ -75,7 +106,7 @@ export const ratingLine = (
             },
             annotation: {
                 annotations: {
-                    latest: { type: 'line', yMin: values[0], yMax: values[0], borderColor: 'red', borderWidth: 1, drawTime: 'beforeDatasetsDraw' }
+                    latest: { type: 'line', yMin: values[0], yMax: values[0], borderColor: colors.highlight, borderWidth: 1, drawTime: 'beforeDatasetsDraw' }
                 }
             },
             ...(options.tooltip && {

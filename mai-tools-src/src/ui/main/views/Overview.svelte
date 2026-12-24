@@ -1,6 +1,6 @@
 <script lang="ts">
     import type { ChartConfiguration } from 'chart.js';
-    import { chart, ratingLine } from '../../shared/charts';
+    import { chart, ratingLine, type ChartColors } from '../../shared/charts';
     import { formatDate } from '../../shared/util';
     import { store } from '../store.svelte';
 
@@ -16,32 +16,34 @@
     const members = $derived((circle?.members ?? [])
         .map(m => ({ name: m.name, pt: Number(m.pt.replace(/,/g, '')) }))
         .sort((a, b) => b.pt - a.pt));
-    const circleConfig = $derived<ChartConfiguration<'bar'>>({
-        type: 'bar',
-        data: {
-            labels: members.map(m => m.name),
-            datasets: [{
-                label: 'PT',
-                data: members.map(m => m.pt),
-                backgroundColor: members.map(m => m.name === store.data!.userInfo.name ? '#ff42b4' : '#ffc7f0'),
-                datalabels: { anchor: 'end', align: 'top' }
-            }]
-        },
-        options: {
-            layout: { padding: { left: 20, right: 20, top: 20, bottom: 40 } },
-            plugins: {
-                datalabels: { display: true, color: '#203844', font: { weight: 'bold' }, formatter: (v: number) => v.toLocaleString() },
-                legend: { display: false },
-                title: { display: true, text: circle?.circleName, font: { size: 22, weight: 'bold' }, padding: { bottom: 5 } },
-                subtitle: {
-                    display: true,
-                    text: [`PT: ${circle?.circlePt} | Rank: ${circle?.circleRank}`, `(${circle?.rankingPeriod})`],
-                    font: { size: 14, weight: 'normal' },
-                    padding: { bottom: 20 }
-                }
+    const circleConfig = $derived.by(() => {
+        // 在這裡讀出資料，資料變動時才會重畫
+        const list = members;
+        const self = store.data!.userInfo.name;
+        const name = circle?.circleName;
+        const subtitle = [`PT: ${circle?.circlePt} | Rank: ${circle?.circleRank}`, `(${circle?.rankingPeriod})`];
+        return (colors: ChartColors): ChartConfiguration<'bar'> => ({
+            type: 'bar',
+            data: {
+                labels: list.map(m => m.name),
+                datasets: [{
+                    label: 'PT',
+                    data: list.map(m => m.pt),
+                    backgroundColor: list.map(m => m.name === self ? colors.self : colors.bar),
+                    datalabels: { anchor: 'end', align: 'top' }
+                }]
             },
-            scales: { y: { beginAtZero: true } }
-        }
+            options: {
+                layout: { padding: { left: 20, right: 20, top: 20, bottom: 40 } },
+                plugins: {
+                    datalabels: { display: true, color: colors.text, font: { weight: 'bold' }, formatter: (v: number) => v.toLocaleString() },
+                    legend: { display: false },
+                    title: { display: true, text: name, font: { size: 22, weight: 'bold' }, padding: { bottom: 5 } },
+                    subtitle: { display: true, text: subtitle, font: { size: 14, weight: 'normal' }, padding: { bottom: 20 } }
+                },
+                scales: { y: { beginAtZero: true } }
+            }
+        });
     });
 </script>
 
