@@ -68,7 +68,7 @@ h1{font-size:16px;margin:0 0 6px}
   <label>GCD（秒）<input type="number" id="gcd" min="1.5" max="3.5" step="0.01" value="2.5"></label>
   <div class="keys"><span>疾跑</span><button id="kbsprint" type="button">1</button><span>防擊退</span><button id="kbarms" type="button">2</button><span>攻擊</span><button id="kbatk" type="button">3</button></div>
   <small id="kbhelp"></small>
-  <small>WASD 移動・空白鍵跳躍・滑鼠拖曳轉視角・滾輪縮放・R 重新開始<br>搖桿：左類比移動・右類比視角・A 跳躍・Start 開始</small>
+  <small>WASD 移動・空白鍵跳躍・滑鼠拖曳轉視角・滾輪縮放・Tab 選目標（Shift+Tab 反向）・R 重新開始<br>搖桿：左類比移動・右類比視角・A 跳躍・十字鍵←→ 選目標・Start 開始</small>
   <small>只練走位：傷害和補師刷血不模擬。範圍大小是估計值。</small>
   <button id="guideBtn" type="button">打法說明</button>
 </div>
@@ -82,15 +82,15 @@ h1{font-size:16px;margin:0 0 6px}
 <div id="guide" class="p">
   <button id="gClose" type="button">關閉（Esc）</button>
   <h3>傳毒（SEP改・D找TH）</h3>
-  <ul><li>碰到沒有毒的人就會傳過去，每份毒只能傳一次；原本的人要等時間到才消失</li><li>第一次：D1／D3／D4 去找 MT／H1／H2；ST 躲完迴旋碎踢後繞去找 D2</li><li>之後都是 DPS 走去找 TH，TH 不動</li><li>終審開庭後，照頭上的「審」字母：第三次去拿和自己審判相同的毒</li><li>第四次不分 D 和 TH：冰塊北側照審判字母排隊，由南到北 α（藍）β（橙）δ（綠）γ（紫），同字母的兩人貼在一起</li></ul>
+  <ul><li>碰到沒有毒的人就會傳過去，每份毒只能傳一次；原本的人要等時間到才消失</li><li>開場的毒可能全在坦補，也可能全在 DPS，走位相同</li><li>第一次：D1／D3／D4 去找 MT／H1／H2；ST 躲完迴旋碎踢後繞去找 D2</li><li>之後都是 DPS 走去找 TH，TH 不動</li><li>終審開庭後，照頭上的「審」字母：第三次：毒在坦補時，DPS 去拿和自己審判相同的毒；毒在 DPS 時，DPS 把毒拿去給審判字母相同的坦補</li><li>第四次不分 D 和 TH：冰塊北側照審判字母排隊，由南到北 α（藍）β（橙）δ（綠）γ（紫），同字母的兩人貼在一起</li></ul>
   <h3>開場</h3>
   <ul><li>戰輪：全員在場中排成小方形引導（北排 D3、MT、D1；中排 H1、H2；南排 D2、ST、D4）；戰輪是兩個紅色圓鋸，出現後往場邊散開避開</li><li>制導：戰輪衝出的瞬間就決定大圓位置（沒有預兆），看到戰輪衝過去就回到同樣的方形站位</li><li>迴旋碎踢：巡航驅逐者正面扇形</li></ul>
   <h3>水雷</h3>
-  <ul><li>水至少三人分攤，雷剛好兩人分攤；剛吃過的屬性不能再吃</li><li>第一次：水奶＋D1／D3／D4 在 D 點，雷D＋閒奶在場中右下</li><li>第二次：水在 B 點（DPS），雷是兩位奶在場中</li><li>第三次：雷弱奶＋DPS 在 B 左方；雷奶＋水弱D 在冰塊旁</li></ul>
+  <ul><li>水至少三人分攤，雷剛好兩人分攤；剛吃過的屬性不能再吃</li><li>第一次：水奶＋D1／D3／D4 在 D 點，雷D＋閒奶在場中右下</li><li>第二次：水固定在 B 點（DPS），雷是兩位奶在場中</li><li>第三次：雷弱奶＋DPS 在 B 左方；雷奶＋水弱D 在冰塊旁</li><li>每次水分攤後原地留下水龍捲，3 秒後強力擊退（排水），分攤完馬上離開</li><li>第一個水龍捲被寒冰凍成冰柱，第二個被大火炎放射燒掉，第三個由終審閉庭清掉</li></ul>
   <h3>飛彈與計數</h3>
   <ul><li>D3、D4 引導地上的火圈和隱形地雷；ST 去踩雷</li><li>D1、水奶、D3 一組（上），D2、閒奶、D4 一組（下）；兩個點名在同組時 D3、D4 換邊</li><li>第一次水放在 D 點偏場外，爆炸後變水龍捲；被點寒冰的坦克把冰圈放在旁邊（不要碰到龍捲）</li></ul>
   <h3>後段</h3>
-  <ul><li>電漿盾：DPS 打掉盾才能傳第三次毒</li><li>大火炎放射：除了 MT 不要站在正義號正面</li><li>螺旋槳強風：躲到冰塊北側</li><li>雙重火箭拳：兩坦把兩隻王拉到 D 點附近，靠在一起站南側，其他人站北側；超級跳躍：D3 站最遠引導</li></ul>
+  <ul><li>電漿盾：DPS 打掉盾才能傳第三次毒</li><li>大火炎放射：MT 引導往 B 點的水龍捲噴，其他人遠離 B 點</li><li>螺旋槳強風：躲到冰塊北側</li><li>雙重火箭拳：兩坦把兩隻王拉到 D 點附近，靠在一起站南側，其他人站北側；超級跳躍：D3 在 B 點南側引導，落地後往左右走一步；其他七人貼 D 點那側場邊，躲正義號回頭的末世宣言扇形</li></ul>
 </div>
 <div id="toast" class="p"></div>
 <div id="result" class="p"><h2 id="rTitle"></h2><ul id="rList"></ul><button id="again" type="button">再來一次（R）</button></div>
@@ -107,17 +107,19 @@ const CFG={
   STACK_R:5,COMP:29,RESIST:31,  // 水雷分攤半徑、壓縮秒數、耐性降低秒數
   WHEEL_HW:3,SIGHT_R:5,CRUSH_R:10,CRUSH_HALF:45,
   PUDDLE_R:3.5,MINE_TOUCH:1.5,MINE_R:5,ENUM_R:3.5,TETHER_R:4.5,ICE_R:3.5,
-  SHIELD_HP:8,SHIELD_REACH:6,FLARE_HALF:30,JUMP_R:8
+  SHIELD_HP:8,SHIELD_REACH:6,RANGE:25,WHIRL_R:6,WHIRL_DELAY:3,APO_HALF:45,APO_LEN:34,FLARE_HALF:30,JUMP_R:8
 };
 // 時間軸（秒）：t=0 對應 FFLogs 紀錄 1:48
 const T={nisi:3.9,comp:10,wheel:13,wheelHit:18,sight:20,sightHit:24.5,crush:34.6,crushHit:37.3,
   tornado:44,enumMark:50,mine:52.6,iceMark:49.8,enumHit:57,iceDrop:57,freeze:60,mineDue:65,
-  verdict:71.4,shield:77,flare:81.3,pass3:80,shieldDue:91,pass4:110.7,prop:122.8,judge:123.8,rocket:141,jump:148,end:151};
+  verdict:71.4,shield:77,apo:149.2,flare:81.3,pass3:80,shieldDue:91,pass4:110.7,prop:122.8,judge:123.8,rocket:141,jump:148,end:152.5};
 const CASTS=[[0,3.7,'龍捲風','cc'],[3,3.7,'非最終審判','bj'],[9,2.7,'系統連接','bj'],[17.2,1.7,'制導','cc'],[24.4,2.7,'光子砲','cc'],[34.6,2.7,'迴旋碎踢','cc'],
   [46.4,2.7,'導彈齊發','bj'],[50.6,2.7,'大地導彈','bj'],[52.6,2.7,'隱形地雷散佈','bj'],[67.7,3.7,'終審開庭','bj'],[75.7,1.7,'限制器減檔','cc'],[77.7,3.6,'大火炎放射','bj'],
   [89.9,3.7,'龍捲風','cc'],[117.1,5.7,'螺旋槳強風','cc'],[119.1,4.7,'終審閉庭','bj'],[129.3,2.7,'光子砲','cc'],[137.3,3.7,'雙重火箭拳擊','bj'],[144.4,3.6,'超級跳躍','bj']];
 const ROLES=['MT','ST','H1','H2','D1','D2','D3','D4'],TH=['MT','ST','H1','H2'],DPS=['D1','D2','D3','D4'];
 const LET=['α','β','γ','δ'],LCOL=['#4d9bff','#ff9a2e','#b56bff','#46c95a'];
+const reach=r=>r==='D3'||r==='D4'?CFG.RANGE:CFG.SHIELD_REACH; // 遠敏和法系打得遠，近戰要靠近
+const SPOUT2={x:17,z:0}; // 第二次水固定在 B 點分攤，留下的水龍捲給大火炎放射燒掉
 const SPOUT={x:-14,z:0}; // 第一次水要放的位置（BD 線上偏場外），之後變水龍捲
 // 第四次傳毒：冰塊北側，由南到北 α（藍）β（橙）δ（綠）γ（紫）
 const ROW_Z=[-4.5,-7,-12,-9.5];
@@ -172,11 +174,8 @@ function textSprite(txt,col,sx,sy){const sp=new THREE.Sprite(new THREE.SpriteMat
   g.font='700 80px "Noto Sans TC",system-ui,sans-serif';g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';
   g.lineWidth=16;g.strokeStyle='#000c';g.strokeText(txt,128,68);g.fillStyle=col;g.fillText(txt,128,68)}),transparent:true,depthTest:false}));
   sp.scale.set(sx,sy,1);sp.renderOrder=10;return sp}
-// 場地標記
-for(const [t,deg,col] of[['A',0,'#e5484d'],['B',90,'#e8c547'],['C',180,'#3d8bff'],['D',270,'#a05ce0']]){
-  const p=polar(deg,18);
-  const m=new THREE.Mesh(new THREE.RingGeometry(1,1.2,32),new THREE.MeshBasicMaterial({color:col}));m.rotation.x=-Math.PI/2;m.position.set(p.x,0.04,p.z);scene.add(m);
-  const s=textSprite(t,col,3.2,1.6);s.position.set(p.x,3.2,p.z);scene.add(s)}
+// 場地標記（樣式和其他模擬器共用）
+for(const [t,deg] of[['A',0],['B',90],['C',180],['D',270]]){const p=polar(deg,18);scene.add(SIM.marker(t,p.x,p.z))}
 
 // 王
 function makeBoss(col,label){const g=new THREE.Group(),m=new THREE.MeshLambertMaterial({color:col});
@@ -262,12 +261,17 @@ function nisiStep(){
   for(const a of ROLES)for(const b of ROLES)if(a!==b&&canSpread(a,b)&&dist(actors[a],actors[b])<=CFG.TOUCH)give(a,b)}
 
 // 電腦隊友（與提示圈）這一刻要去找誰傳毒
-function seek(r,t){const n=S.nisi[r],free=o=>!S.nisi[o]&&!S.dead[o];
-  if(r==='ST'&&t>T.crush+0.3&&t<50&&n&&!n.spread&&free('D2'))return 'D2';
+function seek(r,t){const n=S.nisi[r];
+  // 第一次是開場拿毒的那邊傳出去，第二次傳回來；走過去的人永遠是 DPS（和 ST）
+  const pass1=o=>S.dpsFirst?canSpread(r,o):canSpread(o,r),pass2=o=>S.dpsFirst?canSpread(o,r):canSpread(r,o);
+  if(r==='ST'&&t>T.crush+0.3&&t<50&&(S.dpsFirst?canSpread('D2','ST'):canSpread('ST','D2')))return 'D2';
   if(!DPS.includes(r))return null;
-  if(t>27.3&&t<39&&r!=='D2'&&!n&&canSpread(PAIR1[r],r))return PAIR1[r];
-  if(t>T.enumHit+0.3&&t<T.verdict){const to={D1:'MT',D2:'ST',D3:S.swap?S.fh:S.wh,D4:S.swap?S.wh:S.fh}[r];if(r==='D2'&&t<T.mineDue-1)return null;if(n&&!n.spread&&free(to))return to}
-  if(t>T.pass3&&t<99&&S.shield<=0){const v=S.verdict[r];if(!n||n.l!==v){const h=TH.find(o=>canSpread(o,r)&&S.nisi[o].l===v);if(h)return h}}
+  if(t>27.3&&t<39&&r!=='D2'&&pass1(PAIR1[r]))return PAIR1[r];
+  if(t>T.enumHit+0.3&&t<T.verdict){const to={D1:'MT',D2:'ST',D3:S.swap?S.fh:S.wh,D4:S.swap?S.wh:S.fh}[r];if(r==='D2'&&t<T.mineDue-1)return null;if(pass2(to))return to}
+  if(t>T.pass3&&t<99&&S.shield<=0){const v=S.verdict[r];
+    if(S.dpsFirst){ // 毒在 DPS 身上：拿去給審判字母和自己毒相同的 TH
+      const h=n&&TH.find(o=>canSpread(r,o)&&S.verdict[o]===n.l);if(h)return h}
+    else if(!n||n.l!==v){const h=TH.find(o=>canSpread(o,r)&&S.nisi[o].l===v);if(h)return h}}
   return null}
 
 // ===== 各職責的站位 =====
@@ -298,50 +302,52 @@ function route(r){
   else if(r==='D4')add(33.5,-11,2.6);
   else if(r==='D2')add(37.8,-5,13);
   // 飛彈、地雷、計數
-  if(r==='D3'){add(41.5,16,8);add(T.enumMark+0.5,12.5,12);add(T.enumMark+1.6,9,10)}
-  if(r==='D4'){add(41.5,0,17);add(T.enumMark+0.5,4.5,16);add(T.enumMark+1.6,3,10.5)}
+  if(r==='D3'){add(39.2,16,8);add(T.enumMark+0.5,12.5,12);add(T.enumMark+1.6,9,10)}
+  if(r==='D4'){add(39.2,0,17);add(T.enumMark+0.5,4.5,16);add(T.enumMark+1.6,3,10.5)}
   const up={x:-3,z:-4},down={x:-3,z:5};
   const swap=S.swap,third=g=>P(g.x,g.z+1.2),g3=third(swap?down:up),g4=third(swap?up:down);
-  if(r==='D1')add(41,up.x+0.9,up.z-0.6);
-  if(wh)add(41,up.x-0.9,up.z-0.6);
-  if(fh)add(41,down.x+0.9,down.z-0.6);
-  if(r==='D2')add(41,down.x-0.9,down.z-0.6);
+  if(r==='D1')add(39.2,up.x+0.9,up.z-0.6);
+  if(wh)add(39.2,up.x-0.9,up.z-0.6);
+  if(fh)add(39.2,down.x+0.9,down.z-0.6);
+  if(r==='D2')add(39.2,down.x-0.9,down.z-0.6);
   if(r==='D3')add(T.mine+0.3,g3.x,g3.z);
   if(r==='D4')add(T.mine+0.3,g4.x,g4.z);
   // 寒冰與踩雷
   if(r===S.iceTank){add(T.iceMark+0.2,-8.5,r==='ST'?2.5:-2.5);add(T.iceDrop+0.6,r==='MT'?0:-2,r==='MT'?-13:11)}
   if(r==='ST'){const t0=r===S.iceTank?T.iceDrop+0.6:T.mine+1;S.mineGo=t0;add(t0,0,13)} // 踩雷位置看地雷實際放在哪（見 plan）
   // 第二次水雷
-  if(r===S.w2)add(58,17,0);
-  else if(DPS.includes(r)&&r!=='D2'){const s={D1:[14,0.2],D3:[14.5,-3],D4:[14.5,3]}[r];add(58,s[0],s[1])}
+  const mates=['D1','D3','D4'].filter(o=>o!==S.w2);
+  if(r===S.w2)add(58,SPOUT2.x,SPOUT2.z);
+  else if(mates.includes(r)){const s={D1:[14,0.2],D3:[14.5,-3],D4:[14.5,3]}[r];add(58,s[0],s[1])}
   else if(r==='D2')add(66,-3,8);
   if(wh)add(60,0,-2);
   if(fh)add(60,0.5,2.2);
-  if(r==='MT')add(61,0,-13);
+  if(r==='MT'){add(61,0,-13);add(75,8.5,-4.5);add(83,0,-13)} // 75 秒起引導大火炎放射往 B 點的水龍捲
   // 電漿盾、大火炎放射
   if(r==='ST')add(69.5,0,16);
   if(wh)add(72,-2,-1);
   if(fh)add(72,2,1.5);
   if(r==='D2')add(70,-6.5,6);
-  if(r==='D4')add(70,-3,9);
-  if(r==='D1')add(70,9,-5);
-  if(r==='D3')add(70,9,6);
+  if(r==='D4')add(69,-3,9);
+  if(r==='D1')add(69,-7,3);
+  if(r==='D3')add(69,-8,7);
   // 第三次水雷
   if(wh)add(92,-9,-2.5);
   if(r===S.w2)add(92,-9,0.5);
-  if(fh)add(92,11,0);
+  if(fh){add(92,11,0);add(98.6,2,0)}
   const others=DPS.filter(o=>o!==S.w2);
-  if(others.includes(r)){const s=[[12.5,-2],[12.5,2],[9.5,0.5]][others.indexOf(r)];add(92,s[0],s[1])}
+  if(others.includes(r)){const s=[[12.8,-2],[12.8,2],[8.8,0.5]][others.indexOf(r)];add(92,s[0],s[1])}
   // 第四次傳毒：照審判字母到冰塊北側排隊。帶毒的 DPS 先就位（靠場邊），TH 再從東側貼上去
   const row=ROW_Z[S.verdictNext[r]];
   if(r==='ST'){add(104,-13,11);add(T.pass4,-9.5,11);add(T.pass4+1.6,-9.5,row);add(T.pass4+3,-13.4,row)}
   else if(TH.includes(r)){add(T.pass4,-10,row);add(T.pass4+3,-13.4,row)}
-  else{add(101,-10,row);add(103.5,-14.1,row)}
+  else{add(98.6,-10,row);add(103.5,-14.1,row)}
   // 雙重火箭拳、超級跳躍
   if(r==='MT')add(124.5,-11.8,4.6);
   if(r==='ST')add(124.5,-10.2,4.6);
   if(r!=='MT'&&r!=='ST'){const i=['H1','H2','D1','D2','D3','D4'].indexOf(r);add(124.5,-13+(i%3)*2,-6-(i/3|0)*2)}
-  if(r==='D3')add(142,13,11);
+  if(r==='D3'){add(142,16.4,3.6);add(T.jump+0.3,15.6,6.1)} // 在 B 點南側引導，落地後往旁邊（左右）走一步
+  else{const i=ROLES.filter(o=>o!=='D3').indexOf(r),q=polar(258+i*7,19.5);add(142,q.x,q.z)} // 其他七人貼 D 點那側的場邊
   return L}
 function plan(r,t){
   if(r==='ST'&&t>=S.mineGo){const m=[...S.mines].reverse().find(m=>!m.done);if(m)return {pos:P(m.x,m.z),target:null,mine:true}} // 引導的人站偏了也要踩得到
@@ -351,15 +357,16 @@ function plan(r,t){
 function todo(r,t){
   const o=seek(r,t);if(o)return `去找 ${o} 傳毒`;
   const list=[[0,'場中排方形，引導戰輪'],[T.wheel,'戰輪：到場邊避開直線'],[T.wheelHit,'戰輪衝過去了：回場中方形站位'],[25,r==='D2'?'往下走，等 ST 來傳毒':r==='ST'?'把巡航拉到 C 點':'光子砲後傳毒'],
-    [T.crush,r==='ST'?'迴旋碎踢：繞到側面':'避開巡航正面'],[37.4,'第一次水雷就定位'],[39.5,'飛彈與計數：到定位'],[57,r===S.iceTank?'放冰圈後離開':'傳毒、踩雷'],[59,'第二次水雷就定位'],
-    [70,'打盾／避開正義號正面'],[82,'打盾後傳第三次毒'],[92,'第三次水雷就定位'],[99,'到冰塊北側照字母排隊（南到北 α β δ γ），同字母貼在一起'],[124,r==='MT'||r==='ST'?'雙重火箭拳：把王拉到 D 點附近，兩坦靠在一起站南側':'雙重火箭拳：站到 D 點附近的北側'],[142,r==='D3'?'引導超級跳躍（站最遠）':'留在王附近，離 D3 遠一點']];
+    [T.crush,r==='ST'?'迴旋碎踢：繞到側面':'避開巡航正面'],[37.4,'第一次水雷就定位'],[39,'分攤完馬上離開，水龍捲 3 秒後擊退'],[42,'飛彈與計數：到定位'],[57,r===S.iceTank?'放冰圈後離開':'傳毒、踩雷'],[59,'第二次水雷就定位（水在 B 點）'],[68.7,'分攤完馬上離開，水龍捲 3 秒後擊退'],
+    [72,r==='MT'?'大火炎放射：站到正義號和 B 點水龍捲之間':'打盾；大火炎放射往 B 點噴，遠離 B 點'],[82,'打盾後傳第三次毒'],[92,'第三次水雷就定位'],[98.4,'分攤完馬上離開，水龍捲 3 秒後擊退'],[101.5,'到冰塊北側照字母排隊（南到北 α β δ γ），同字母貼在一起'],[124,r==='MT'||r==='ST'?'雙重火箭拳：把王拉到 D 點附近，兩坦靠在一起站南側':'雙重火箭拳：站到 D 點附近的北側'],[142,r==='D3'?'到 B 點南側引導超級跳躍（站最遠）':'到 D 點那側貼著場邊'],[T.jump,r==='D3'?'往左右走一步！正義號要回頭打扇形':'貼著場邊別往裡走，躲扇形']];
   return pathAt(list,t)}
 
 // ===== 機制判定 =====
 function setup(){
   const [wh,fh]=shuffle(['H1','H2']),td=pick(DPS),iceTank=pick(['MT','ST']);
-  const s={wh,fh,td,iceTank,shield:CFG.SHIELD_HP,passes:[],nisi:{},comp:{},resist:{},verdict:{},puddles:[],mines:[],tornado:P(SPOUT.x,SPOUT.z),ice:null};
-  const n=shuffle([0,1,2,3]);s.nisi0=Object.fromEntries(TH.map((r,i)=>[r,n[i]]));
+  const s={wh,fh,td,iceTank,shield:CFG.SHIELD_HP,passes:[],whirls:[],nisi:{},comp:{},resist:{},verdict:{},puddles:[],mines:[],tornado:P(SPOUT.x,SPOUT.z),ice:null};
+  s.dpsFirst=Math.random()<0.5; // 開場的毒可能全在 TH，也可能全在 DPS
+  const n=shuffle([0,1,2,3]);s.nisi0=Object.fromEntries((s.dpsFirst?DPS:TH).map((r,i)=>[r,n[i]]));
   const vt=shuffle([0,1,2,3]),vd=shuffle([0,1,2,3]);
   s.verdictNext=Object.fromEntries([...TH.map((r,i)=>[r,vt[i]]),...DPS.map((r,i)=>[r,vd[i]])]);
   s.marked=shuffle(['D1','D2','D3','D4',wh,fh]).slice(0,2);
@@ -385,12 +392,19 @@ function makeWheel(){const g=new THREE.Group(),w=new THREE.Group(),m=new THREE.M
   w.position.y=1.1;g.add(w);scene.add(g);return g}
 function lineDist(from,dir,p){const k=Math.max(0,(p.x-from.x)*dir.x+(p.z-from.z)*dir.z);return Math.hypot(from.x+dir.x*k-p.x,from.z+dir.z*k-p.z)}
 
+function makeTornado(){const g=new THREE.Group(),m=new THREE.Mesh(new THREE.CylinderGeometry(1.8,0.7,5,16,1,true),new THREE.MeshBasicMaterial({color:0x49d0c0,transparent:true,opacity:.65,side:THREE.DoubleSide}));m.position.y=2.5;g.add(m);scene.add(g);return g}
+function drainStep(){for(const w of S.whirls){if(w.done||S.t<w.at)continue;w.done=true;flash(new THREE.RingGeometry(1,CFG.WHIRL_R,48),0x49d0c0,w.x,w.z,0,0.9,0.7);
+  for(const r of alive()){const a=actors[r],d=dist(a,w);if(d>=CFG.WHIRL_R)continue;const t=angOf(a.x-w.x,a.z-w.z),x=a.x+Math.sin(t)*12,z=a.z-Math.cos(t)*12,k=Math.min(1,(CFG.R-0.5)/(Math.hypot(x,z)||1));
+    a.x=x*k;a.z=z*k;fail(r,'被水龍捲排水擊退（分攤完要馬上離開）')}}}
 function compBoom(kind,i){ // 水雷爆炸並傳給分攤到的另一人
   const holder=ROLES.find(r=>S.comp[r]&&S.comp[r].k===kind);if(!holder)return;
   const h=actors[holder],name=kind==='water'?'水':'雷';delete S.comp[holder];
   flash(new THREE.CircleGeometry(CFG.STACK_R,48),kind==='water'?0x3aa8ff:0xd070ff,h.x,h.z);
   if(S.dead[holder]){wipe(`帶${name}的 ${holder} 已倒地 → 全滅`);return}
-  if(kind==='water'&&i===1){S.tornado=P(h.x,h.z);if(dist(h,SPOUT)>3)wipe('第一次水沒放在 D 點（水龍捲位置錯，之後的冰塊擋不到） → 全滅')}
+  if(kind==='water'){ // 每次水都在原地留下水龍捲，3 秒後排水
+    const p=P(h.x,h.z);S.whirls.push({i,...p,at:S.t+CFG.WHIRL_DELAY,done:false});at2(prop('tornado'+i,makeTornado),p);
+    if(i===1){S.tornado=p;if(dist(h,SPOUT)>3)wipe('第一次水沒放在 D 點（水龍捲位置錯，之後的冰塊擋不到） → 全滅')}
+    if(i===2){S.tornado2=p;if(dist(h,SPOUT2)>6)wipe('第二次水沒在 B 點分攤（水龍捲位置錯，大火炎放射燒不到） → 全滅')}}
   const hit=within(h,CFG.STACK_R);
   for(const r of hit)if(S.resist[r]&&S.resist[r][kind]>S.t)fail(r,`剛吃過${name}又吃到（耐性降低中）`);
   if(kind==='water'&&hit.length<3)wipe(`第 ${i} 次水只有 ${hit.length} 人分攤（要三人以上） → 全滅`);
@@ -410,7 +424,7 @@ function photon(){ // 巡航驅逐者打出超亮的一砲（傳毒的時機判�
   const f=$('flash');f.style.transition='none';f.style.opacity=.75;void f.offsetWidth;f.style.transition='opacity .9s ease-out';f.style.opacity=0}
 function events(){
   const A=actors;
-  at('nisi',T.nisi,()=>{for(const r of TH)S.nisi[r]={l:S.nisi0[r],exp:S.t+CFG.NISI,spread:false}});
+  at('nisi',T.nisi,()=>{for(const r in S.nisi0)S.nisi[r]={l:S.nisi0[r],exp:S.t+CFG.NISI,spread:false}});
   at('comp',T.comp,()=>{S.comp[S.wh]={k:'water',exp:S.t+CFG.COMP};S.comp[S.td]={k:'thunder',exp:S.t+CFG.COMP}});
   // 戰輪：沒有地面預兆，只看得到兩個水平旋轉的紅色圓鋸
   at('wheel',T.wheel,()=>{aimWheels();S.wheelFrom.forEach((f,i)=>at2(prop('wheel'+i,makeWheel),f))});
@@ -426,9 +440,7 @@ function events(){
     for(const r of alive()){const dx=A[r].x-cc.x,dz=A[r].z-cc.z;if(Math.hypot(dx,dz)<CFG.CRUSH_R&&angDiff(angOf(dx,dz),S.crushDir)<CFG.CRUSH_HALF*D2R)fail(r,'吃到迴旋碎踢')}});
   // 水雷 ×3
   [39,68.7,98.4].forEach((t,i)=>at('boom'+i,t,()=>{compBoom('water',i+1);compBoom('thunder',i+1)}));
-  // 水龍捲
-  at('tor',T.tornado,()=>at2(prop('tornado',()=>{const m=new THREE.Mesh(new THREE.CylinderGeometry(1.8,0.7,5,16,1,true),new THREE.MeshBasicMaterial({color:0x49d0c0,transparent:true,opacity:.65,side:THREE.DoubleSide}));m.position.y=2.5;scene.add(m);at2(circle(CFG.TETHER_R,0x49d0c0,0.18),S.tornado);props.tether=scene.children[scene.children.length-1];return m}),S.tornado));
-  if(S.t>=T.tornado&&!S.ice)for(const r of alive())if(dist(A[r],S.tornado)<CFG.TETHER_R)fail(r,'太靠近水龍捲');
+  drainStep();
   // 地上火圈（跟著 D3、D4 放）
   [T.enumMark+0.4,T.enumMark+1.5].forEach((t,i)=>at('pud'+i,t,()=>{for(const r of['D3','D4']){const p=P(A[r].x,A[r].z);S.puddles.push({...p,arm:S.t+1.5,end:68,key:'pud'+i+r});at2(prop('pud'+i+r,()=>circle(CFG.PUDDLE_R,0xff6a10,0.35)),p)}}));
   for(const p of S.puddles){if(S.t>p.end){drop(p.key);continue}if(S.t>p.arm)for(const r of alive())if(dist(p,A[r])<CFG.PUDDLE_R-0.3)fail(r,'踩在火圈裡')}
@@ -446,27 +458,33 @@ function events(){
   if(props.iceMk)at2(props.iceMk,A[S.iceTank]);
   at('iceDrop',T.iceDrop,()=>{drop('iceMk');S.iceAt=P(A[S.iceTank].x,A[S.iceTank].z);at2(prop('icePool',()=>circle(CFG.ICE_R,0x80d8ff,0.45)),S.iceAt)});
   at('freeze',T.freeze,()=>{drop('icePool');const d=dist(S.iceAt,S.tornado);
-    if(d<=CFG.ICE_R+3.5){S.ice=S.tornado;drop('tornado');drop('tether');at2(prop('iceBlock',()=>{const m=new THREE.Mesh(new THREE.CylinderGeometry(CFG.ICE_R*.7,CFG.ICE_R,4.5,6),new THREE.MeshLambertMaterial({color:0xbfeaff,transparent:true,opacity:.85}));m.position.y=2.25;scene.add(m);return m}),S.ice)}
+    if(d<=CFG.ICE_R+3.5){S.ice=S.tornado;drop('tornado1');at2(prop('iceBlock',()=>{const m=new THREE.Mesh(new THREE.CylinderGeometry(CFG.ICE_R*.7,CFG.ICE_R,4.5,6),new THREE.MeshLambertMaterial({color:0xbfeaff,transparent:true,opacity:.85}));m.position.y=2.25;scene.add(m);return m}),S.ice)}
     else wipe(`冰圈離水龍捲太遠（${S.iceTank} 放的），沒有凍住 → 全滅`)});
   // 終審
   at('verdict',T.verdict,()=>S.verdict=S.verdictNext);
   // 電漿盾
   at('shield',T.shield,()=>{S.shieldPos=P(cc.x-2.2,cc.z-3.8);S.botAtk={D2:S.t+1,D4:S.t+2};
     at2(prop('shieldM',()=>{const m=new THREE.Mesh(new THREE.BoxGeometry(3.4,2.6,0.3),new THREE.MeshBasicMaterial({color:0x60ffc0,transparent:true,opacity:.6}));m.position.y=1.5;m.rotation.y=-0.5;scene.add(m);return m}),S.shieldPos)});
-  if(S.fired.shield&&S.shield>0)for(const r of['D2','D4'])if(!S.dead[r]&&(r!==myRole||AUTO)&&S.t>=S.botAtk[r]&&dist(A[r],S.shieldPos)<=CFG.SHIELD_REACH){S.botAtk[r]=S.t+CFG.ATK_CD;hitShield()}
+  if(S.fired.shield&&S.shield>0)for(const r of['D2','D4'])if(!S.dead[r]&&(r!==myRole||AUTO)&&S.t>=S.botAtk[r]&&dist(A[r],S.shieldPos)<=reach(r)){S.botAtk[r]=S.t+CFG.ATK_CD;hitShield()}
   at('shieldDue',T.shieldDue,()=>{if(S.shield>0)wipe(`電漿盾沒打掉（剩 ${S.shield} 下） → 全滅`)});
   // 大火炎放射
   at('flareMark',77.7,()=>{S.flareDir=angOf(A.MT.x-bj.x,A.MT.z-bj.z);const o=prop('flare',()=>groundMesh(coneGeo(28,CFG.FLARE_HALF),0xff4010,0.22));at2(o,bj);o.rotation.y=-S.flareDir});
-  at('flare',T.flare,()=>{drop('flare');flash(coneGeo(28,CFG.FLARE_HALF),0xff4010,bj.x,bj.z,S.flareDir);for(const r of alive()){if(r==='MT')continue;if(angDiff(angOf(A[r].x-bj.x,A[r].z-bj.z),S.flareDir)<CFG.FLARE_HALF*D2R)fail(r,'吃到大火炎放射')}});
+  at('flare',T.flare,()=>{drop('flare');flash(coneGeo(28,CFG.FLARE_HALF),0xff4010,bj.x,bj.z,S.flareDir);
+    if(S.tornado2){if(angDiff(angOf(S.tornado2.x-bj.x,S.tornado2.z-bj.z),S.flareDir)<CFG.FLARE_HALF*D2R)drop('tornado2');else wipe('大火炎放射沒燒掉 B 點的水龍捲（MT 要往它引導） → 全滅')}for(const r of alive()){if(r==='MT')continue;if(angDiff(angOf(A[r].x-bj.x,A[r].z-bj.z),S.flareDir)<CFG.FLARE_HALF*D2R)fail(r,'吃到大火炎放射')}});
   // 螺旋槳強風：巡航到自己之間要被冰塊擋住
   at('prop',T.prop,()=>{flash(new THREE.RingGeometry(1,30,48),0xa0c0ff,cc.x,cc.z,0,0.6,0.3);for(const r of alive())if(!S.ice||segDist(cc,A[r],S.ice)>CFG.ICE_R)fail(r,'沒躲在冰塊後面，被螺旋槳強風吹到')});
   at('judge',T.judge,()=>{for(const r of alive()){const n=S.nisi[r];if(!n||n.l!==S.verdict[r])fail(r,n?`終審時毒不對（拿 ${LET[n.l]}，要 ${LET[S.verdict[r]]}）`:`終審時身上沒有毒（要 ${LET[S.verdict[r]]}）`)}
-    if(ROLES.some(r=>!S.nisi[r]||S.nisi[r].l!==S.verdict[r]))wipe('終審閉庭：有人的毒不對 → 全滅');S.nisi={};S.verdict={};S.comp={}});
+    if(ROLES.some(r=>!S.nisi[r]||S.nisi[r].l!==S.verdict[r]))wipe('終審閉庭：有人的毒不對 → 全滅');S.nisi={};S.verdict={};S.comp={};drop('tornado3')});
   at('rocket',T.rocket,()=>{flash(new THREE.CircleGeometry(4,48),0xff5030,A.MT.x,A.MT.z);if(S.dead.ST||S.dead.MT||dist(A.MT,A.ST)>4)wipe('雙重火箭拳：兩坦沒有站在一起 → 全滅');else for(const r of alive())if(r!=='MT'&&r!=='ST'&&(dist(A[r],A.MT)<4||dist(A[r],A.ST)<4))fail(r,'被雙重火箭拳波及（要站王的北側）')});
   at('jump',T.jump,()=>{if(!alive().length)return;const far=alive().slice().sort((a,b)=>dist(A[b],bj)-dist(A[a],bj))[0],p=P(A[far].x,A[far].z);
     flash(new THREE.CircleGeometry(CFG.JUMP_R,48),0xff5030,p.x,p.z,0,1.2);
     if(far!=='D3')wipe(`超級跳躍引到 ${far}（要由 D3 站最遠）`);
     for(const r of within(p,CFG.JUMP_R))if(r!==far)fail(r,'被超級跳躍波及');bj.x=p.x;bj.z=p.z;S.jumped=true});
+  // 末世宣言：正義號回頭朝最遠的玩家打持續扇形，沒有預兆，扇形本身就是攻擊
+  at('apo',T.apo,()=>{const far=alive().slice().sort((a,b)=>dist(A[b],bj)-dist(A[a],bj))[0];if(!far)return;S.apoDir=angOf(A[far].x-bj.x,A[far].z-bj.z);
+    const o=prop('apo',()=>groundMesh(coneGeo(CFG.APO_LEN,CFG.APO_HALF),0xff8020,0.5));at2(o,bj);o.rotation.y=-S.apoDir});
+  if(S.apoDir!==undefined)for(const r of alive()){const dx=A[r].x-bj.x,dz=A[r].z-bj.z,d=Math.hypot(dx,dz);
+    if(d<1.5||(d<CFG.APO_LEN&&angDiff(angOf(dx,dz),S.apoDir)<CFG.APO_HALF*D2R))fail(r,'被末世宣言扇形打到（D3 往左右走一步，其他人貼場邊）')}
 }
 function segDist(a,b,p){const dx=b.x-a.x,dz=b.z-a.z,l2=dx*dx+dz*dz;const k=l2?Math.max(0,Math.min(1,((p.x-a.x)*dx+(p.z-a.z)*dz)/l2)):0;return Math.hypot(a.x+dx*k-p.x,a.z+dz*k-p.z)}
 function hitShield(){if(S.shield<=0)return;S.shield--;flash(new THREE.CircleGeometry(1.5,24),0x60ffc0,S.shieldPos.x,S.shieldPos.z,0,0.4);if(S.shield<=0)drop('shieldM')}
@@ -480,7 +498,7 @@ function moveBoss(b,target,dt){const dx=target.x-b.x,dz=target.z-b.z,l=Math.hypo
 const keys={};
 function moveActor(a,vx,vz,dt,moving){a.x+=vx*dt;a.z+=vz*dt;if(moving){a.face=angOf(vx,vz);a.walk+=dt*10}else a.walk*=0.8}
 // 第三次傳毒時兩個 DPS 各拿不同的毒，彼此也要保持距離
-const fetching=(a,b)=>S.t>T.pass3&&S.t<99&&!TH.includes(a)&&!TH.includes(b);
+const fetching=(a,b)=>!TH.includes(a)&&!TH.includes(b)&&((S.t>T.pass3&&S.t<99)||(S.dpsFirst&&S.t>T.enumHit-3&&S.t<T.verdict)); // 兩個 DPS 會先後拿毒的期間也一樣
 // 隊友自己移動時，不會貼到不該傳毒的人（本來就要去拿毒的除外）
 function keepClear(r,px,pz){const a=actors[r];if(r===myRole)return;
   for(const o of ROLES){if(o===r||S.dead[o]||!(wouldTouch(r,o)||fetching(r,o))||seek(r,S.t)===o||seek(o,S.t)===r)continue;
@@ -495,7 +513,7 @@ function botMove(r,dt){const a=actors[r],p=plan(r,S.t),dx=p.pos.x-a.x,dz=p.pos.z
   // 繞開不該碰到的人
   for(const o of ROLES){if(o===r||o===p.target||!wouldTouch(r,o))continue;const b=actors[o],ox=a.x-b.x,oz=a.z-b.z,d=Math.hypot(ox,oz)||0.01;
     if(d<2.4){const k=(2.4-d)/1.4*1.6,side=(ox*-vz+oz*vx)>=0?1:-1;vx+=(ox/d)*k*0.7+(-vz)*side*k*0.8;vz+=(oz/d)*k*0.7+vx*side*k*0.8}}
-  if(!S.ice&&S.t>T.tornado){const ox=a.x-S.tornado.x,oz=a.z-S.tornado.z,d=Math.hypot(ox,oz)||0.01;if(d<5.2){const k=(5.2-d);vx+=ox/d*k;vz+=oz/d*k}}
+  if(!S.ice&&S.tornado&&S.whirls.length){const ox=a.x-S.tornado.x,oz=a.z-S.tornado.z,d=Math.hypot(ox,oz)||0.01;if(d<5.2){const k=(5.2-d);vx+=ox/d*k;vz+=oz/d*k}}
   if(r==='ST'&&!p.target)for(const q of S.puddles){if(S.t>q.end||dist(q,p.pos)<CFG.PUDDLE_R)continue;const ox=a.x-q.x,oz=a.z-q.z,d=Math.hypot(ox,oz)||0.01,k=CFG.PUDDLE_R+0.8-d;if(k>0){vx+=ox/d*k;vz+=oz/d*k}} // ST 踩雷和離開時都繞開火圈
   const n=Math.hypot(vx,vz)||1;moveActor(a,vx/n*sp,vz/n*sp,dt,true)}
 
@@ -537,7 +555,7 @@ function start(){
 function finish(){running=false;
   const ok=!S.fails.length;$('rTitle').textContent=ok?'成功！':'失敗';$('rTitle').style.color=ok?'var(--ok)':'var(--bad)';
   const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;');
-  $('rList').innerHTML=(ok?['走位全部正確。']:S.fails.slice(0,12)).concat(`本次：水奶 ${S.wh}、雷D ${S.td}、寒冰 ${S.iceTank}、計數點名 ${S.marked.join('／')}`,CAST_ROLES.includes(myRole)?`攻擊：按下 ${S.atkN} 次（詠唱完成 ${S.atkDone}、中斷 ${S.atkInt}）`:`攻擊：按下 ${S.atkN} 次`).map(s=>`<li>${esc(s)}</li>`).join('');
+  $('rList').innerHTML=(ok?['走位全部正確。']:S.fails.slice(0,12)).concat(`本次：開場毒在${S.dpsFirst?' DPS':'坦補'}、水奶 ${S.wh}、雷D ${S.td}、寒冰 ${S.iceTank}、計數點名 ${S.marked.join('／')}`,CAST_ROLES.includes(myRole)?`攻擊：按下 ${S.atkN} 次（詠唱完成 ${S.atkDone}、中斷 ${S.atkInt}）`:`攻擊：按下 ${S.atkN} 次`).map(s=>`<li>${esc(s)}</li>`).join('');
   $('result').style.display='block'}
 
 // ===== 輸入 =====
@@ -569,10 +587,10 @@ function useArms(){S.armsT=CFG.ARMS_DUR;S.armsCD=CFG.ARMS_CD} // 本階段沒有
 const shieldUp=()=>S.fired.shield&&S.shield>0;
 function useAtk(){ // 冷卻＝GCD；H1/H2/D4 要原地詠唱
   S.atkN++;S.atkCD=S.atkMax=gcd;S.lockT=CFG.ATK_LOCK;
-  const a=actors[myRole],tgt=shieldUp()&&DPS.includes(myRole)?S.shieldPos:dist(a,bj)<dist(a,cc)?bj:cc;a.face=angOf(tgt.x-a.x,tgt.z-a.z);
-  if(shieldUp()){if(!DPS.includes(myRole))toast('電漿盾由 DPS 打');else if(dist(a,S.shieldPos)>CFG.SHIELD_REACH)toast('離電漿盾太遠')}
+  const a=actors[myRole],tgt=shieldUp()&&DPS.includes(myRole)?S.shieldPos:SIM.target()?cc:bj;a.face=angOf(tgt.x-a.x,tgt.z-a.z);
+  if(shieldUp()){if(!DPS.includes(myRole))toast('電漿盾由 DPS 打');else if(dist(a,S.shieldPos)>reach(myRole))toast('離電漿盾太遠')}
   if(CAST_ROLES.includes(myRole))S.cast={t:0,len:gcd*CFG.CAST_T/CFG.ATK_CD};else atkLand()}
-function atkLand(){S.atkDone++;if(shieldUp()&&DPS.includes(myRole)&&dist(actors[myRole],S.shieldPos)<=CFG.SHIELD_REACH)hitShield()}
+function atkLand(){S.atkDone++;if(shieldUp()&&DPS.includes(myRole)&&dist(actors[myRole],S.shieldPos)<=reach(myRole))hitShield()}
 function castStep(dt,px,pz){if(!S.cast)return;const a=actors[myRole],moved=Math.hypot(a.x-px,a.z-pz)>1e-4||a.jump>0,t0=S.cast.t;S.cast.t+=dt; // 最後 0.5 秒可滑步
   if(S.dead[myRole]||(moved&&t0<S.cast.len-CFG.SLIDE)){S.cast=null;S.atkCD=0;S.lockT=0;S.atkInt++;toast('詠唱中斷（最後 0.5 秒前不能移動）')}
   else if(S.cast.t>=S.cast.len){S.cast=null;atkLand()}}
@@ -596,6 +614,7 @@ addEventListener('keydown',e=>{
   const hit=k=>same(binds[k],{code:e.code,ctrl:e.ctrlKey,alt:e.altKey,shift:e.shiftKey});
   const isSprint=hit('sprint'),isArms=hit('arms'),isAtk=hit('atk'),skill=isSprint||isArms||isAtk;
   if(!skill&&(e.ctrlKey||e.altKey||e.metaKey))return;
+  if(e.code==='Tab'&&!skill){e.preventDefault();if(!e.repeat)SIM.nextTarget(e.shiftKey?-1:1);return}
   if(skill||['KeyW','KeyA','KeyS','KeyD','KeyR','Space'].includes(e.code))e.preventDefault();
   keys[e.code]=true;
   if(e.code==='KeyR'&&!skill&&!e.repeat){start();return}
@@ -614,7 +633,7 @@ function padStep(dt){pad=SIM.pollPad();if(!pad)return;
   for(const p of pad.presses){
     if(waiting){for(const o of BK)if(o!==waiting&&SIM.samePad(binds[o].pad,p))binds[o].pad=binds[waiting].pad;binds[waiting].pad=p;waiting=null;saveBinds();renderBinds();continue}
     const k=BK.find(k=>SIM.samePad(binds[k].pad,p));
-    if(k)press(k);else if(!p.m.length&&p.b===0)jump();else if(!p.m.length&&p.b===9)start()}
+    if(k)press(k);else if(!p.m.length&&p.b===0)jump();else if(!p.m.length&&p.b===9)start();else if(!p.m.length&&(p.b===14||p.b===15))SIM.nextTarget(p.b===15?1:-1)}
   cam.yaw-=pad.rx*2.5*dt;cam.pitch=Math.min(1.5,Math.max(0.12,cam.pitch+pad.ry*1.5*dt))}
 addEventListener('keyup',e=>keys[e.code]=false);
 addEventListener('blur',()=>{for(const k in keys)keys[k]=false});
@@ -639,11 +658,11 @@ function marks(r){const out=[],n=S.nisi[r],v=S.verdict[r],c=S.comp[r],rs=S.resis
   if(c)out.push({img:c.k,title:c.k==='water'?'水屬性壓縮':'雷屬性壓縮',s:left(c.exp)});
   for(const k of['water','thunder'])if(rs[k]>S.t)out.push({img:k+'_down',title:(k==='water'?'水':'雷')+'屬性耐性降低',s:left(rs[k])});
   return out}
-const debuffUI=SIM.debuffs();
+const debuffUI=SIM.debuffs();SIM.castBar();
 const icon=m=>`<span class="ic" title="${m.title}"><img src="icons/${m.img}.png" alt="${m.title}"></span>${m.s===null?'':m.s.toFixed(0)}`;
 function renderUI(){
   if(!S)return;
-  SIM.enemies($('elist'),ENEMIES.map(([id,name])=>{const c=CASTS.filter(([t,d,,w])=>w===id&&S.t>=t&&S.t<t+d).pop();return {name,cast:c&&c[2],p:c?(S.t-c[0])/c[1]:0}}));
+  SIM.enemies($('elist'),ENEMIES.map(([id,name])=>{const c=CASTS.filter(([t,d,,w])=>w===id&&S.t>=t&&S.t<t+d).pop();return {name,cast:c&&c[2],p:c?(S.t-c[0])/c[1]:0}}),running);
   $('clock').textContent=S.t.toFixed(1)+' 秒'+(shieldUp()?`　電漿盾剩 ${S.shield}`:'');
   $('todo').textContent=running&&$('hint').checked?todo(myRole,S.t):'';
   $('plist').innerHTML=ROLES.map(r=>`<div class="r${r===myRole?' me':''}${S.dead[r]?' dead':''}"><span>${r}</span><span>${marks(r).map(icon).join('')}</span></div>`).join('');SIM.stack($('plist'));
@@ -661,7 +680,7 @@ function tick(now){
   if(S&&running)step(rdt*timeScale);
   for(const b of[bj,cc]){b.g.position.set(b.x,0,b.z)}
   for(const i of[0,1])if(props['wheel'+i])props['wheel'+i].children[0].rotation.y+=rdt*14;
-  if(S&&running){const mt=actors.MT,st=actors.ST;bj.face=angOf(mt.x-bj.x,mt.z-bj.z);cc.face=angOf(st.x-cc.x,st.z-cc.z)}
+  if(S&&running){const mt=actors.MT,st=actors.ST;bj.face=angOf(mt.x-bj.x,mt.z-bj.z);cc.face=angOf(st.x-cc.x,st.z-cc.z);if(S.apoDir!==undefined&&S.t>T.apo-0.6)bj.face=S.apoDir}
   bj.g.rotation.y=Math.PI-bj.face;cc.g.rotation.y=Math.PI-cc.face;
   for(const r of ROLES){const a=actors[r];if(a.jump&&(a.jump+=rdt)>=0.7)a.jump=0;
     a.g.position.set(a.x,a.jump?Math.sin(Math.PI*a.jump/0.7)*1.1:0,a.z);a.g.rotation.y=Math.PI-a.face;
@@ -681,7 +700,7 @@ function tick(now){
 reset();requestAnimationFrame(tick);
 // 測試用（網址加 #auto）：八人全由電腦操作，快速跑完一輪
 if(AUTO)window.seekTo=x=>{start();while(running&&S.t<x)step(1/30);running=false;renderUI();return S.log};
-if(AUTO)window.sim=(n=1)=>{const out=[];for(let i=0;i<n;i++){start();while(running)step(1/30);out.push({log:S.log.slice(0,6),passes:S.passes.map(p=>`${p[0].toFixed(1)} ${p[1]}>${p[2]} ${LET[p[3]]}`),wh:S.wh,td:S.td,ice:S.iceTank,marked:S.marked})}renderUI();return out};
+if(AUTO)window.sim=(n=1)=>{const out=[];for(let i=0;i<n;i++){start();while(running)step(1/30);out.push({log:S.log.slice(0,6),passes:S.passes.map(p=>`${p[0].toFixed(1)} ${p[1]}>${p[2]} ${LET[p[3]]}`),dps:S.dpsFirst,wh:S.wh,td:S.td,ice:S.iceTank,marked:S.marked})}renderUI();return out};
 }
 </script>
 </body>

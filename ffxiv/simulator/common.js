@@ -9,7 +9,7 @@ const SIM = (() => {
 .sim-grip{position:absolute;right:0;bottom:0;width:16px;height:16px;cursor:nwse-resize;touch-action:none;background:linear-gradient(135deg,transparent 50%,#fff8 50%);border-radius:0 0 9px 0}
 #debuffs{min-width:190px;transform-origin:0 0;z-index:4}#debuffs h1{font-size:13px;margin:0 0 4px}
 #debuffs>div:nth-of-type(1){display:flex;gap:8px;flex-wrap:wrap;align-items:center;min-height:28px;max-width:320px;font-size:12px}
-#debuffs.sim-live{background:transparent;border-color:transparent;pointer-events:none}
+#debuffs.sim-live{background:transparent;border-color:transparent;box-shadow:none;backdrop-filter:none;pointer-events:none}
 #debuffs.sim-live h1,#debuffs.sim-live .sim-grip{visibility:hidden}
 #debuffs.sim-live .bf{background:transparent;padding:0;text-shadow:0 1px 2px #000}
 .sim-list{left:10px;width:270px}#party{top:10px}#enemy{top:400px}
@@ -18,6 +18,15 @@ const SIM = (() => {
 #enemy .e{padding:3px 0}#enemy .n{display:flex;justify-content:space-between;gap:6px;font-size:13px}
 #enemy .eb{height:8px;background:#000a;border-radius:4px;overflow:hidden;margin-top:2px}
 #enemy .eb i{display:block;height:100%;background:linear-gradient(90deg,#ffb066,#ff6a2a)}
+.sim-grip{z-index:1}
+#enemy .e.sel{background:#ffd35a22;box-shadow:inset 3px 0 #ffd35a;padding-left:6px}
+#castbar{width:300px;transform-origin:0 0;z-index:4}#castbar h1{font-size:13px;margin:0 0 4px}
+#castbar .n{display:flex;justify-content:space-between;gap:8px;font-size:14px;font-weight:700;text-shadow:0 1px 3px #000,0 0 3px #000}
+#castbar .eb{height:12px;background:#000a;border:1px solid #c9a86a;border-radius:6px;overflow:hidden;margin-top:3px}
+#castbar .eb i{display:block;height:100%;background:linear-gradient(90deg,#ffb066,#ff6a2a)}
+#castbar.sim-live{background:transparent;border-color:transparent;box-shadow:none;backdrop-filter:none;pointer-events:none}
+#castbar.sim-live h1,#castbar.sim-live .sim-grip{visibility:hidden}
+#castbar.sim-idle{visibility:hidden}
 .sim-deb{display:inline-flex;flex-direction:column;align-items:center;line-height:1.1;font-size:12px;vertical-align:top}
 .sim-deb small{font-size:12px;min-height:1.1em;text-shadow:0 1px 2px #000}`;
   document.head.appendChild(style);
@@ -49,8 +58,31 @@ const SIM = (() => {
   }
 
   // 敵對列表：rows = [{name, cast, p}]，每個敵人一列，cast 是讀條中的招式名，p 是進度 0～1
-  function enemies(box, rows) {
-    const html = rows.map(r => `<div class="e"><div class="n"><span>${r.name}</span><b>${r.cast || ''}</b></div><div class="eb"><i style="width:${r.cast ? Math.max(0, Math.min(1, r.p)) * 100 : 0}%"></i></div></div>`).join('');
+  // live：戰鬥進行中。目前目標在列表上標示，它的讀條另外顯示在敵方詠唱欄
+  let target = 0, count = 1, cast = null;
+  const nextTarget = (dir = 1) => { target = (target + dir + count) % count };
+  const castHtml = (name, skill, p) => `<div class="n"><span>${name}</span><span>${skill}</span></div><div class="eb"><i style="width:${Math.max(0, Math.min(1, p)) * 100}%"></i></div>`;
+  // 敵方詠唱欄：準備和結算時顯示外框和範例，方便調整位置大小；戰鬥中只在目標讀條時出現
+  function castBar() {
+    const el = document.createElement('div'); el.id = 'castbar'; el.className = 'p';
+    el.innerHTML = '<h1>敵方詠唱欄</h1><div></div>';
+    el.style.left = Math.max(10, innerWidth / 2 - 150) + 'px'; el.style.top = '140px';
+    document.body.appendChild(el);
+    panel(el, el.querySelector('h1'), { key: 'sim-castbar', scale: true });
+    cast = { el, box: el.querySelector('div'), last: '' };
+    showCast(null, false);
+  }
+  function showCast(row, live) {
+    if (!cast) return;
+    cast.el.classList.toggle('sim-live', live);
+    cast.el.classList.toggle('sim-idle', live && !(row && row.cast));
+    const html = live ? (row && row.cast ? castHtml(row.name, row.cast, row.p) : '') : castHtml('目標名稱', '招式名稱', 0.6);
+    if (html !== cast.last) cast.box.innerHTML = cast.last = html;
+  }
+  function enemies(box, rows, live) {
+    count = rows.length || 1; if (target >= count) target = 0;
+    showCast(rows[target], !!live);
+    const html = rows.map((r, i) => `<div class="e${i === target ? ' sel' : ''}"><div class="n"><span>${r.name}</span><b>${r.cast || ''}</b></div><div class="eb"><i style="width:${r.cast ? Math.max(0, Math.min(1, r.p)) * 100 : 0}%"></i></div></div>`).join('');
     if (box.simHtml !== html) box.innerHTML = box.simHtml = html;
   }
 
@@ -96,6 +128,30 @@ const SIM = (() => {
     return { set(html, live) { el.classList.toggle('sim-live', !!live); if (html !== last) { list.innerHTML = last = html; stack(list) } } };
   }
 
+  // 場地標點：A～D 圓形、1～4 方形；地面發光框＋向上漸淡的光柱，字母飄在上方
+  const tex = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d')); return new THREE.CanvasTexture(c) };
+  const MARK_COL = { A: '#e5484d', B: '#e8c547', C: '#3d8bff', D: '#a05ce0', 1: '#e5484d', 2: '#e8c547', 3: '#3d8bff', 4: '#a05ce0' };
+  // 顏色和大小固定在這裡，各關卡只給名稱和位置
+  function marker(t, x, z) {
+    const col = MARK_COL[t], size = 2.4;
+    const square = t <= '9', group = new THREE.Group(), r = size / 2; group.position.set(x, 0, z);
+    const ground = tex(128, 128, g => { g.beginPath(); if (square) g.rect(10, 10, 108, 108); else g.arc(64, 64, 54, 0, 7);
+      g.fillStyle = col + '2e'; g.fill(); g.shadowColor = col; g.shadowBlur = 10; g.lineWidth = 6; g.strokeStyle = col; g.stroke(); g.stroke() });
+    const glow = tex(256, 128, g => { const band = (x, w, a) => { const gr = g.createLinearGradient(0, 128, 0, 0); gr.addColorStop(0, col + a); gr.addColorStop(1, col + '00'); g.fillStyle = gr; g.fillRect(x, 0, w, 128) };
+      band(0, 256, '99'); for (let x = 4; x < 256; x += 16) band(x, 4, 'ff') });
+    const letter = tex(128, 128, g => { g.font = '700 92px "Noto Sans TC",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+      g.shadowColor = col; g.shadowBlur = 14; g.lineWidth = 12; g.strokeStyle = '#fff'; g.strokeText(t, 64, 68); g.shadowBlur = 0; g.fillStyle = col; g.fillText(t, 64, 68) });
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(size, size), new THREE.MeshBasicMaterial({ map: ground, transparent: true, depthWrite: false }));
+    floor.rotation.x = -Math.PI / 2; floor.position.y = 0.05; group.add(floor);
+    const rad = square ? r * 0.9 * Math.SQRT2 : r * 0.9;
+    const beam = new THREE.Mesh(new THREE.CylinderGeometry(rad, rad, 2.6, square ? 4 : 32, 1, true),
+      new THREE.MeshBasicMaterial({ map: glow, transparent: true, opacity: 0.6, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }));
+    beam.position.y = 1.35; if (square) beam.rotation.y = Math.PI / 4; group.add(beam);
+    const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: letter, transparent: true, depthWrite: false }));
+    sprite.scale.set(2.2, 2.2, 1); sprite.position.y = 4.6; group.add(sprite);
+    return group;
+  }
+
   // ===== 搖桿（標準配置）=====
   const NAMES = ['A', 'B', 'X', 'Y', 'LB', 'RB', 'LT', 'RT', 'Back', 'Start', 'L3', 'R3', '↑', '↓', '←', '→'];
   const MODS = [4, 5, 6, 7]; // 肩鍵和扳機可以當組合鍵
@@ -119,5 +175,5 @@ const SIM = (() => {
   // 預設：X 攻擊、Y 疾跑、B 防擊退（A 是跳躍、Start 是開始）
   const PAD_DEFAULT = { sprint: { b: 3, m: [] }, arms: { b: 1, m: [] }, atk: { b: 2, m: [] } };
 
-  return { panel, view, enemies, remember, stack, debuffs, pollPad, padLabel, samePad, PAD_DEFAULT };
+  return { panel, marker, view, castBar, nextTarget, target: () => target, enemies, remember, stack, debuffs, pollPad, padLabel, samePad, PAD_DEFAULT };
 })();

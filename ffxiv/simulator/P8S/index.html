@@ -79,7 +79,7 @@ h1{font-size:16px;margin:0 0 6px}
   <small>依職業和裝備填入。讀條職業的詠唱時間會照比例縮短（GCD 2.5 秒時詠唱 1.5 秒）。</small>
   <div class="keys"><span>疾跑</span><button id="kbsprint" type="button">1</button><span>防擊退</span><button id="kbarms" type="button">2</button><span>攻擊</span><button id="kbatk" type="button">3</button></div>
   <small id="kbhelp"></small>
-  <small>WASD 移動（角色面向移動方向）・空白鍵跳躍・滑鼠拖曳轉視角・滾輪縮放・Ctrl+↑/↓ 視線上下旋轉・R 重新開始<br>搖桿：左類比移動・右類比視角・A 跳躍・Start 開始</small>
+  <small>WASD 移動（角色面向移動方向）・空白鍵跳躍・滑鼠拖曳轉視角・滾輪縮放・Ctrl+↑/↓ 視線上下旋轉・Tab 選目標（Shift+Tab 反向）・R 重新開始<br>搖桿：左類比移動・右類比視角・A 跳躍・十字鍵←→ 選目標・Start 開始</small>
   <button id="guideBtn" type="button">打法說明</button>
 </div>
 
@@ -183,25 +183,9 @@ for(const [x,z,w,d] of[[0,-H-0.6,2*H+2.4,1.2],[0,H+0.6,2*H+2.4,1.2],[-H-0.6,0,1.
 function textTex(txt,bg,fg='#fff',w=128,h=128,size=80){const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');
   if(bg){g.fillStyle=bg;g.beginPath();g.arc(w/2,h/2,Math.min(w,h)/2-4,0,7);g.fill()}
   g.fillStyle=fg;g.font=`700 ${size}px "Noto Sans TC",sans-serif`;g.textAlign='center';g.textBaseline='middle';g.fillText(txt,w/2,h/2+4);return new THREE.CanvasTexture(c)}
-const WM=[['A',0,'#e5484d'],['B',90,'#e8c547'],['C',180,'#3d8bff'],['D',270,'#a05ce0'],['1',315,'#e5484d'],['2',45,'#e8c547'],['3',135,'#3d8bff'],['4',225,'#a05ce0']];
+const WM=[['A',0],['B',90],['C',180],['D',270],['1',315],['2',45],['3',135],['4',225]];
 // 場標：A～D 圓形、1～4 方形；地面發光框＋向上漸淡的光柱，字母飄在上方
-function markGlowTex(col){const c=document.createElement('canvas');c.width=256;c.height=128;const g=c.getContext('2d');
-  const band=(x,w,a)=>{const gr=g.createLinearGradient(0,128,0,0);gr.addColorStop(0,col+a);gr.addColorStop(1,col+'00');g.fillStyle=gr;g.fillRect(x,0,w,128)};
-  band(0,256,'99');for(let x=4;x<256;x+=16)band(x,4,'ff');return new THREE.CanvasTexture(c)}
-function markTex(col,square){const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d'); // 地面只有發光外框
-  g.beginPath();if(square)g.rect(10,10,108,108);else g.arc(64,64,54,0,7);
-  g.fillStyle=col+'2e';g.fill();g.shadowColor=col;g.shadowBlur=10;g.lineWidth=6;g.strokeStyle=col;g.stroke();g.stroke();return new THREE.CanvasTexture(c)}
-function letterTex(t,col){const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d'); // 飄在上方的字母／數字
-  g.font='700 92px "Noto Sans TC",sans-serif';g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';
-  g.shadowColor=col;g.shadowBlur=14;g.lineWidth=12;g.strokeStyle='#fff';g.strokeText(t,64,68);g.shadowBlur=0;g.fillStyle=col;g.fillText(t,64,68); /* 實心顏色＋白框 */return new THREE.CanvasTexture(c)}
-function mkMark(t,x,z,col,size){const square=t<='9',G=new THREE.Group(),r=size/2;G.position.set(x,0,z);
-  const m=new THREE.Mesh(new THREE.PlaneGeometry(size,size),new THREE.MeshBasicMaterial({map:markTex(col,square),transparent:true,depthWrite:false}));
-  m.rotation.x=-Math.PI/2;m.position.y=0.05;G.add(m);
-  const beam=new THREE.Mesh(new THREE.CylinderGeometry(square?r*.9*Math.SQRT2:r*.9,square?r*.9*Math.SQRT2:r*.9,2.6,square?4:32,1,true),
-    new THREE.MeshBasicMaterial({map:markGlowTex(col),transparent:true,opacity:.6,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending}));
-  beam.position.y=1.35;if(square)beam.rotation.y=Math.PI/4;G.add(beam);
-  const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:letterTex(t,col),transparent:true,depthWrite:false}));sp.scale.set(2.2,2.2,1);sp.position.y=4.6;G.add(sp);return G}
-for(const [t,deg,col] of WM){const p=polar(deg,t>'9'?8:8*Math.SQRT2),m=mkMark(t,p.x,p.z,col,2.4);scene.add(m);arena1.push(m)} // 這組標記只用於門神
+for(const [t,deg] of WM){const p=polar(deg,t>'9'?8:8*Math.SQRT2),m=SIM.marker(t,p.x,p.z);scene.add(m);arena1.push(m)} // 這組標記只用於門神
 
 // ===== 本體場地：棕色菱格石地板、白紫色發光邊緣、浮在霧色天空中，王在北側場外 =====
 const arena2=new THREE.Group();arena2.visible=false;scene.add(arena2);
@@ -230,8 +214,8 @@ function floorTex2(){const c=document.createElement('canvas');c.width=c.height=2
  const rim=new THREE.MeshBasicMaterial({color:0xe4d6ff}),glow=new THREE.MeshBasicMaterial({color:0xb090ff,transparent:true,opacity:.18,depthWrite:false});
  for(const [x,z,w,d] of[[0,-H,2*H,.45],[0,H,2*H,.45],[-H,0,.45,2*H],[H,0,.45,2*H]]){add(new THREE.BoxGeometry(w,.18,d),rim,x,.09,z);add(new THREE.BoxGeometry(w,1.6,d),glow,x,.8,z)}
  // 本體的場地標記（依遊戲俯視截圖；王在北）
- for(const [t,x,z,col] of[['A',-18.5,-18.5,'#e5484d'],['B',-18.5,18.5,'#e8c547'],['C',18.5,18.5,'#3d8bff'],['D',0,-10,'#a05ce0'],['4',-9,-10,'#a05ce0'],['2',9,-10,'#e8c547'],['1',-1.2,0,'#e5484d'],['3',1.2,0,'#3d8bff']]){
-   arena2.add(mkMark(t,x,z,col,2.2))}
+ for(const [t,x,z] of[['A',-18.5,-18.5],['B',-18.5,18.5],['C',18.5,18.5],['D',0,-10],['4',-9,-10],['2',9,-10],['1',-1.2,0],['3',1.2,0]]){
+   arena2.add(SIM.marker(t,x,z))}
  // 巨大型態的王
  const dark=new THREE.MeshLambertMaterial({color:0x1d1418}),flesh=new THREE.MeshLambertMaterial({color:0x5a1f1c}),core=new THREE.MeshBasicMaterial({color:0xff5a3a}),bone=new THREE.MeshLambertMaterial({color:0x8a7a70});
  const G=new THREE.Group();G.position.set(0,0,-H-7);arena2.add(G);
@@ -1298,6 +1282,7 @@ addEventListener('keydown',e=>{
   if(e.target.type==='number'){if(e.key==='Enter')e.target.blur();return} // 在欄位裡打數字時不觸發技能
   if(e.ctrlKey&&!e.altKey&&(e.code==='ArrowUp'||e.code==='ArrowDown')){e.preventDefault();cam.tilt=Math.min(0.26,Math.max(-0.26,cam.tilt+(e.code==='ArrowUp'?0.02:-0.02)));return}
   const isSprint=hit(e,binds.sprint),isArms=hit(e,binds.arms),isAtk=hit(e,binds.atk);
+  if(e.code==='Tab'&&!isSprint&&!isArms&&!isAtk&&!e.ctrlKey&&!e.altKey){e.preventDefault();if(!e.repeat)SIM.nextTarget(e.shiftKey?-1:1);return}
   if(isSprint||isArms||isAtk||['KeyW','KeyA','KeyS','KeyD','KeyR','Space','AltLeft','AltRight'].includes(e.code))e.preventDefault();
   keys[e.code]=true;
   if(e.code==='KeyR'&&!e.ctrlKey&&!e.altKey&&!e.shiftKey&&!isSprint&&!isArms&&!isAtk)start();
@@ -1316,7 +1301,7 @@ function padStep(dt){pad=SIM.pollPad();if(!pad)return;
   for(const p of pad.presses){
     if(waiting){for(const o of BK)if(o!==waiting&&SIM.samePad(binds[o].pad,p))binds[o].pad=binds[waiting].pad;binds[waiting].pad=p;waiting=null;saveBinds();renderBinds();continue}
     const k=BK.find(k=>SIM.samePad(binds[k].pad,p));
-    if(k)press(k);else if(!p.m.length&&p.b===0)jump();else if(!p.m.length&&p.b===9)start()}
+    if(k)press(k);else if(!p.m.length&&p.b===0)jump();else if(!p.m.length&&p.b===9)start();else if(!p.m.length&&(p.b===14||p.b===15))SIM.nextTarget(p.b===15?1:-1)}
   cam.yaw-=pad.rx*2.5*dt;cam.pitch=Math.min(1.45,Math.max(0.12,cam.pitch+pad.ry*1.5*dt))}
 function useAtk(){ // 輸出：冷卻＝GCD；按下後 1 秒內不能用其他技能；H1/H2/D4 要原地詠唱（GCD 2.5 時 1.5 秒）
   S.atkN++;S.atkCD=S.atkMax=gcd;S.lockT=CFG.ATK_LOCK;
@@ -1357,10 +1342,10 @@ SIM.remember($('hint'),'sim-hint');SIM.remember($('speed'),'sim-speed');timeScal
 $('speed').onchange=e=>timeScale=+e.target.value;
 $('mech').onchange=e=>{e.target.blur();const m=MECHS[$('mech').value];if($('guide').style.display==='block')renderGuide();
   if(!running){if(M)M.cleanup();M=null;S=null;const p2=!!m.arena2;setArena(p2);bossS.x=0;bossS.z=p2?-H:0;bossS.face=p2?Math.PI:0;humanForm.visible=!p2;snakeForm.visible=beastForm.visible=false}};
-const debuffUI=SIM.debuffs();
+const debuffUI=SIM.debuffs();SIM.castBar();
 function renderUI(){
   if(!S||!M)return;
-  const [nm,pr]=M.cast(S.t);SIM.enemies($('elist'),[{name:'赫淮斯托斯',cast:nm,p:pr}]);$('todo').textContent=running&&$('hint').checked&&!S.dead[myRole]?M.tip(myRole,S.t):'';$('clock').textContent=S.t.toFixed(1)+' 秒';
+  const [nm,pr]=M.cast(S.t);SIM.enemies($('elist'),[{name:'赫淮斯托斯',cast:nm,p:pr}],running);$('todo').textContent=running&&$('hint').checked&&!S.dead[myRole]?M.tip(myRole,S.t):'';$('clock').textContent=S.t.toFixed(1)+' 秒';
   $('plist').innerHTML=ROLES.map(r=>`<div class="r${r===myRole?' me':''}${S.dead[r]?' dead':''}"><span>${r}${S.petrified[r]?'（石化）':''}</span>${M.tags(r)}</div>`).join('');SIM.stack($('plist'));
   const sk=(id,cd,max)=>{const e=$(id);e.querySelector('.cd').style.height=(cd>0?cd/max*100:0)+'%';e.querySelector('.cdt').textContent=cd>0?Math.ceil(cd):''};
   sk('sk1',S.sprintCD,CFG.SPRINT_CD);sk('sk2',S.armsCD,CFG.ARMS_CD);sk('sk3',S.atkCD,S.atkMax||gcd);$('sk3').querySelector('.cdt').textContent=S.atkCD>0?S.atkCD.toFixed(1):'';
