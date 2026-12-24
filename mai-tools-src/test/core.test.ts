@@ -4,6 +4,7 @@
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import type { Song } from '../src/core/types';
 import { isAchieved, type PlateType } from '../src/core/achievements';
 import { CLASSES, requiredBattles } from '../src/core/classCalc';
 import { DIFFICULTIES, plateCounts, plateSongs } from '../src/core/plate';
@@ -91,4 +92,23 @@ it('class 計算機', () => {
         table.push(html);
     }
     expect(hash(table)).toBe(golden.classes);
+});
+
+describe('刻意與舊版不同的行為', () => {
+    const song = (over: Partial<Song>): Song => ({ title: 't', type: 'dx', difficulty: 'master', internalLevel: 13, score: '0', ...over } as Song);
+
+    it('剛好等於門檻的成績算達成', () => {
+        expect(isAchieved(song({ score: '100.0000%' }), 'SSS')).toBe(true);
+        expect(isAchieved(song({ score: '99.9999%' }), 'SSS')).toBe(false);
+    });
+
+    it('候選曲的新舊曲判定與 R 表一致，且不會把不同譜面當成同一首', () => {
+        const ctx = { region: 'intl', currentVersion: 'B', versionOrder: ['A', 'CiRCLE', 'B'] } as const;
+        const context = { ...ctx, versionOrder: [...ctx.versionOrder] };
+        const songs = [song({ title: 'prev', versionInternational: 'CiRCLE' }), song({ title: 'same', type: 'std', versionInternational: 'CiRCLE' })];
+        const top = [{ ...song({ title: 'same', type: 'dx', versionInternational: 'CiRCLE' }), rating: 100 }];
+        const charts = gainCharts(songs, top, context);
+        const shown = candidates(songs, charts, top, context, { group: null, isNewVersion: true, rank: 'SSS' });
+        expect(shown.flatMap(([, list]) => list).map(s => s.title).sort()).toEqual(['prev', 'same']);
+    });
 });

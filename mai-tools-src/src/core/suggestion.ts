@@ -54,12 +54,11 @@ export const candidates = (
 
     return groupBy(inRange, s => formatLevel(s.internalLevel)).map(([level, list]) => {
         const shown = list.flatMap((song): Candidate[] => {
-            const own = charts.find(c => c.level === song.internalLevel &&
-                c.isNewVersion === (song.versionInternational === ctx.currentVersion));
+            const own = charts.find(c => c.level === song.internalLevel && c.isNewVersion === isNewSong(song, ctx));
             const upgrade = own?.upgrades.find(u => u.rank === rank);
             if (!upgrade) return [];
             // 已經在 R 表上的歌要跟現有分數比
-            const existing = top.find(s => s.internalLevel === song.internalLevel && s.title === song.title);
+            const existing = top.find(s => s.title === song.title && s.type === song.type && s.difficulty === song.difficulty);
             const gain = existing ? '+' + (upgrade.rating - existing.rating) : upgrade.gain;
             if (gain === '+0' || ratingOf(song.internalLevel, song.score) >= upgrade.rating) return [];
             return [{ ...song, targetRating: upgrade.rating, ratingGain: gain }];

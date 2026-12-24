@@ -31,7 +31,7 @@ export const ACHIEVEMENT_GROUPS = [
 /** 等級進度頁的達成條件 */
 export const isAchieved = (song: Song, goal: string): boolean => {
     const threshold = SCORE_THRESHOLDS.find(t => t.name === goal);
-    if (threshold) return parseFloat(song.score) > threshold.score;
+    if (threshold) return parseFloat(song.score) >= threshold.score;
     switch (goal) {
         case 'AP': return !!(song.ap || song.app || song.fdxp);
         case 'AP+': return !!song.app;
