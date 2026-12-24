@@ -1,3 +1,9 @@
+// 只接受本站(測試資料、頁面互傳)與 maimai-net 傳來的訊息
+const TRUSTED_ORIGINS = [location.origin, 'https://maimaidx-eng.com', 'https://maimaidx.jp'];
+const isTrustedMessage = (event) =>
+    TRUSTED_ORIGINS.includes(event.originalEvent.origin) &&
+    !!event.originalEvent.data && typeof event.originalEvent.data === 'object';
+
 // 成就對應門檻
 const SCORE_THRESHOLDS = [
     { name: 'clear', score: 80.00 },
@@ -274,13 +280,13 @@ function createSongCard(song) {
     const deg = Math.floor(Math.random() * 5)
 
     return `
-    <div class="song-card difficulty-${diffClass} deg${deg}" ${songClickAttrs(song)}>
-        <img src="${image}" class="song-image" alt="${escapeHtml(title)}" />
+    <div class="song-card difficulty-${escapeHtml(diffClass)} deg${deg}" ${songClickAttrs(song)}>
+        <img src="${escapeHtml(image)}" class="song-image" alt="${escapeHtml(title)}" />
         <div class="song-overlay"></div>
         <div class="song-info-block">
-            <div class="rating-block-song-title song-content text-shadow-black">${title}</div>
-            <div class="rating-block-inner-level song-content text-shadow-black">${formatSongLevel(internalLevel)} | ${type.toUpperCase()}</div>
-            <div class="rating-block-score song-content text-shadow-black">${score}</div>
+            <div class="rating-block-song-title song-content text-shadow-black">${escapeHtml(title)}</div>
+            <div class="rating-block-inner-level song-content text-shadow-black">${formatSongLevel(internalLevel)} | ${escapeHtml(type.toUpperCase())}</div>
+            <div class="rating-block-score song-content text-shadow-black">${escapeHtml(score)}</div>
             ${rating !== undefined ? `<div class="rating-block-rating song-content text-shadow-black deg${deg}">${rating}</div>` : ''}
         </div>
         <div class="card-decoration"></div>
@@ -306,14 +312,14 @@ const createSquareSongCard = (song, {
     }
 
     return `
-        <div class="square-song-card difficulty-${getDifficultyClass(song.difficulty)} ${isCompleted === true ? 'completed' : ''} deg${Math.floor(Math.random() * 5)}" 
+        <div class="square-song-card difficulty-${escapeHtml(getDifficultyClass(song.difficulty))} ${isCompleted === true ? 'completed' : ''} deg${Math.floor(Math.random() * 5)}" 
                 ${songClickAttrs(song)}>
-            <img src="${song.image}" class="square-song-image" alt="${escapeHtml(song.title)}">
+            <img src="${escapeHtml(song.image)}" class="square-song-image" alt="${escapeHtml(song.title)}">
             <div class="song-overlay"></div>
             <div class="square-song-info-block">
-                <div class="song-content text-shadow-black square-song-title">${song.title}</div>
-                <div class="song-content text-shadow-black square-song-inner-level">${formatSongLevel(song.internalLevel)} | ${song.type.toUpperCase()}</div>
-                <div class="song-content text-shadow-black square-song-score">${song.score}</div>
+                <div class="song-content text-shadow-black square-song-title">${escapeHtml(song.title)}</div>
+                <div class="song-content text-shadow-black square-song-inner-level">${formatSongLevel(song.internalLevel)} | ${escapeHtml(song.type.toUpperCase())}</div>
+                <div class="song-content text-shadow-black square-song-score">${escapeHtml(song.score)}</div>
                 ${isCompleted === true ? '<div class="completion-check"><b>✓</b></div>' : ''}
                 ${isPlayed !== null ? `<div class="rating-gain-info text-shadow-black" >${song.targetRating ? `${song.targetRating}(${song.ratingGain})` : ''}</div>` : ''}
                 <div class="card-decoration"></div>
@@ -526,9 +532,8 @@ const importData = (file) => {
     window.postMessage({ type: 'init', payload: null }, '*');
     const reader = new FileReader();
     reader.onload = (e) => {
-        const content = e.target.result;
-        $('#output').html(`<textarea id="json-data" class="d-none">${content}</textarea>`);
-        refreshData();
+        $('#output').empty();
+        refreshData(JSON.parse(e.target.result));
     };
     reader.readAsText(file.files[0]);
 }

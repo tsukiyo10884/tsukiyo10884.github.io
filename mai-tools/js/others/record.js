@@ -138,13 +138,13 @@ const showSongRecord = () => {
         </thead>`);
     filteredData.forEach((song, index) => {
         $("#song-table").append(`
-            <tr class="tr-${song.difficulty} toggle-row text-white" data-id="${index}" onclick="toggleRecordDetails(${index})">
-                <td><img src="${song.image}" width="30"></td>
-                <td><span class="text-drop-shadow">${formatRecordLevel(song.internalLevel)}</span></td>
-                <td class="text-start"><span class="text-drop-shadow"><span class="song-tag">${(song.difficulty == "utage" ? song.title.substring(0, 3) : "[" + song.type.toUpperCase() + "]")}</span> ${song.difficulty == "utage" ? song.title.substring(3, song.title.length) : song.title}</span></td>
-                <td class="text-end"><span class="text-drop-shadow">${song.score_new_record ? ' <span class="new-record">NEW!</span>' : ''}${song.score}</span></td>
-                <td class="text-end"><span class="text-drop-shadow">${song.dx_score_new_record ? '<span class="new-record">NEW!</span>' : ''}${song.dx_score}</span></td>
-                <td><span class="text-drop-shadow">${song.date}</span></td>
+            <tr class="tr-${escapeHtml(song.difficulty)} toggle-row text-white" data-id="${index}" onclick="toggleRecordDetails(${index})">
+                <td><img src="${escapeHtml(song.image)}" width="30"></td>
+                <td><span class="text-drop-shadow">${escapeHtml(formatRecordLevel(song.internalLevel))}</span></td>
+                <td class="text-start"><span class="text-drop-shadow"><span class="song-tag">${escapeHtml(song.difficulty == "utage" ? song.title.substring(0, 3) : "[" + song.type.toUpperCase() + "]")}</span> ${escapeHtml(song.difficulty == "utage" ? song.title.substring(3, song.title.length) : song.title)}</span></td>
+                <td class="text-end"><span class="text-drop-shadow">${song.score_new_record ? ' <span class="new-record">NEW!</span>' : ''}${escapeHtml(song.score)}</span></td>
+                <td class="text-end"><span class="text-drop-shadow">${song.dx_score_new_record ? '<span class="new-record">NEW!</span>' : ''}${escapeHtml(song.dx_score)}</span></td>
+                <td><span class="text-drop-shadow">${escapeHtml(song.date)}</span></td>
                 <td style="cursor: pointer;"><span id="toggle-status-${index}" class="text-drop-shadow">＋</span></td>
             </tr>
             <tr class="detail-row" id="detail-${index}" style="display:none;">
@@ -169,11 +169,11 @@ const renderRecordDetails = (song) => {
     return `
         <div class="row f_12 px-2">
             <div class="col-md-3 pt-2">
-                <p class="fw-bold text-start text-danger mb-1">${song.track}</p>
-                <img src="${song.image}" alt="${song.title}" width="120">
+                <p class="fw-bold text-start text-danger mb-1">${escapeHtml(song.track)}</p>
+                <img src="${escapeHtml(song.image)}" alt="${escapeHtml(song.title)}" width="120">
                 <div>
-                    <div><strong>${song.difficulty == "utage" ? song.title.substring(3, song.title.length) : song.title}</strong></div>
-                    <div>${formatRecordLevel(song.internalLevel)} | ${song.difficulty == "utage" ? song.title.substring(1, 2) : song.type.toUpperCase()}</div>
+                    <div><strong>${escapeHtml(song.difficulty == "utage" ? song.title.substring(3, song.title.length) : song.title)}</strong></div>
+                    <div>${escapeHtml(formatRecordLevel(song.internalLevel))} | ${escapeHtml(song.difficulty == "utage" ? song.title.substring(1, 2) : song.type.toUpperCase())}</div>
                 </div>
             </div>
 
@@ -192,12 +192,12 @@ const renderRecordDetails = (song) => {
                     <tbody>
                         ${Object.entries(song.notes).map(([type, stats]) => `
                         <tr>
-                            <td>${type}</td>
-                            <td class="cp">${stats.critical_perfect}</td>
-                            <td class="p">${stats.perfect}</td>
-                            <td class="g">${stats.great}</td>
-                            <td class="good">${stats.good}</td>
-                            <td class="m">${stats.miss}</td>
+                            <td>${escapeHtml(type)}</td>
+                            <td class="cp">${escapeHtml(stats.critical_perfect)}</td>
+                            <td class="p">${escapeHtml(stats.perfect)}</td>
+                            <td class="g">${escapeHtml(stats.great)}</td>
+                            <td class="good">${escapeHtml(stats.good)}</td>
+                            <td class="m">${escapeHtml(stats.miss)}</td>
                         </tr>
                         `).join('')}
                     </tbody>
@@ -206,17 +206,17 @@ const renderRecordDetails = (song) => {
 
             <div class="col px-4 pt-3">
                 <div>
-                    <span class="fast">FAST: ${song.fast}</span> |
-                    <span class="late">LATE: ${song.late}</span>
+                    <span class="fast">FAST: ${escapeHtml(song.fast)}</span> |
+                    <span class="late">LATE: ${escapeHtml(song.late)}</span>
                 </div>
-                <div>Rating: ${song.rating} ${song.rating_plus}</div>
-                <div>Max Combo: ${song.max_combo}</div>
-                <div>Max Sync: ${song.max_sync.replace('―', '-')}</div>
-                <div class="dx-score mt-3">DX SCORE: ${song.dx_score}</div>
-                ${song.star ? `<div class="d-flex justify-content-end w-100"><img src="${song.star}" alt="Star" height="15"></div>` : ''}
+                <div>Rating: ${escapeHtml(song.rating)} ${escapeHtml(song.rating_plus)}</div>
+                <div>Max Combo: ${escapeHtml(song.max_combo)}</div>
+                <div>Max Sync: ${escapeHtml(song.max_sync.replace('―', '-'))}</div>
+                <div class="dx-score mt-3">DX SCORE: ${escapeHtml(song.dx_score)}</div>
+                ${song.star ? `<div class="d-flex justify-content-end w-100"><img src="${escapeHtml(song.star)}" alt="Star" height="15"></div>` : ''}
                 <div class="d-flex justify-content-center w-100 mt-1">
-                    <img src="${song.achive_1}" alt="Achieve 1" height="40">
-                    <img src="${song.achive_2}" alt="Achieve 2" height="40">
+                    <img src="${escapeHtml(song.achive_1)}" alt="Achieve 1" height="40">
+                    <img src="${escapeHtml(song.achive_2)}" alt="Achieve 2" height="40">
                 </div>
             </div>
         </div>
@@ -243,8 +243,8 @@ const createDateButtons = (dates) => {
     dates.forEach((date, i) => {
         const id = `date-filter-${i}`;
         const $button = $(`
-            <input type="checkbox" id="${id}" name="date-filter" value="${date}" class="ms-2" onclick="showSongRecord()" checked>
-            <label for="${id}">${date}</label>`);
+            <input type="checkbox" id="${id}" name="date-filter" value="${escapeHtml(date)}" class="ms-2" onclick="showSongRecord()" checked>
+            <label for="${id}">${escapeHtml(date)}</label>`);
         $dateButtonGroup.append($button);
     });
 };

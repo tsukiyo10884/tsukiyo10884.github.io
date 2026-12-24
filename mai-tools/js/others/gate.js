@@ -227,10 +227,10 @@ const createKeySongCard = (song, {
     return `
         <div class="square-song-card ${isCompleted === true ? 'completed' : ''} deg${Math.floor(Math.random() * 5)}"
                 ${songClickAttrs(song)}>
-            <img src="${song.image}" class="square-song-image" alt="${escapeHtml(song.title)}">
+            <img src="${escapeHtml(song.image)}" class="square-song-image" alt="${escapeHtml(song.title)}">
             <div class="song-overlay"></div>
             <div class="square-song-info-block">
-                <div class="song-content text-shadow-black square-song-title">${song.title}</div>
+                <div class="song-content text-shadow-black square-song-title">${escapeHtml(song.title)}</div>
                 <div class="song-content text-shadow-black square-song-inner-level"> ${song.type.toUpperCase()}</div>
                 ${isCompleted === true ? '<div class="completion-check"><b>✓</b></div>' : ''}
                 <div class="card-decoration"></div>

@@ -89,14 +89,14 @@ const showCourseProgress = async (type) => {
                 return `
                                 <div style="width:fit-content">
                                     ${createSongCard(songData)}
-                                    ${lastPlayedData != null ? `<p class="mt-2 mb-0">成績：${lastPlayedData.score}</p>
-                                    <p class="mb-0">命數：${lastPlayedData.life}</p>` : ''}
+                                    ${lastPlayedData != null ? `<p class="mt-2 mb-0">成績：${escapeHtml(lastPlayedData.score)}</p>
+                                    <p class="mb-0">命數：${escapeHtml(lastPlayedData.life)}</p>` : ''}
                                 </div>`;
             }).join('')}
                     </div>
                     <div class="course-info text-center mt-3">
                         ${currentCourse != null ? `
-                            <p class="mb-2">總成績：${currentCourse.totalScore}、剩餘命數：${currentCourse.remainLife}</p>
+                            <p class="mb-2">總成績：${escapeHtml(currentCourse.totalScore)}、剩餘命數：${escapeHtml(currentCourse.remainLife)}</p>
                         ` : ''}
                     </div>
                 </div>`;

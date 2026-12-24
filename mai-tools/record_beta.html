@@ -74,12 +74,21 @@
         });
     };
 
+    // 資料會直接組成HTML，所以先逸出所有字串
+    const escapeStrings = (value) => {
+        if (typeof value === 'string') return value.replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+        if (Array.isArray(value)) return value.map(escapeStrings);
+        if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, escapeStrings(v)]));
+        return value;
+    };
+
     // 接到message事件(收到資料)
     $(window).on('message', async (event) => {
+        if (event.originalEvent.origin !== location.origin) return;
         $('.test').addClass('d-none');
         const data = event.originalEvent.data;
         if (data.type === 'record') {
-            rawData = data.payload;
+            rawData = escapeStrings(data.payload);
             init();
         }
     });

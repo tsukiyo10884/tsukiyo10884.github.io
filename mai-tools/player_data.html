@@ -77,6 +77,7 @@
 
     // 接到message事件(從maimai-net收到資料)
     $(window).on('message', (event) => {
+        if (!isTrustedMessage(event)) return;
         $('.test').addClass('d-none');
         const data = event.originalEvent.data;
         if (data.type === 'init') {

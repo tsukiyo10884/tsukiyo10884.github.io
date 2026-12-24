@@ -188,7 +188,6 @@
             getFirestore,
             collection,
             addDoc,
-            deleteDoc,
             query,
             where,
             getDocs,
@@ -223,28 +222,6 @@
             }
         }
 
-        async function deleteRating(userId, recordDate) {
-            try {
-                const colRef = collection(db, "ratings");
-                const q = query(
-                    colRef,
-                    where("id", "==", userId),
-                    where("record_date", "==", Timestamp.fromDate(new Date(recordDate)))
-                );
-
-                const querySnapshot = await getDocs(q);
-
-                const deletePromises = [];
-                querySnapshot.forEach((doc) => {
-                    deletePromises.push(deleteDoc(doc.ref));
-                });
-
-                await Promise.all(deletePromises);
-            } catch (e) {
-                console.error("Error deleting rating: ", e);
-            }
-        }
-
         async function getUserHistory(userId) {
             try {
                 const colRef = collection(db, "ratings");
@@ -266,19 +243,13 @@
                     });
                 });
 
-                if (history.length > 50) {
-                    const excessEntries = history.length - 50;
-                    for (let i = 0; i < excessEntries; i++) {
-                        await deleteRating(userId, history[i].record_date);
-                    }
-                }
-                return history;
+                return history.slice(-50);
             } catch (e) {
                 console.error("Error getting user history: ", e);
             }
         }
 
-        window.fbTools = { uploadRating, deleteRating, getUserHistory };
+        window.fbTools = { uploadRating, getUserHistory };
     </script>
     <script>
         let versionList = [];
@@ -321,17 +292,14 @@
             bindCompletionEventListeners();
             bindPlayedEventListeners();
 
-            $(window).on('load', () => {
-                $('#json-data').text() && refreshData();
-            });
         };
 
         // 接到message事件(從maimai-net收到資料)
         $(window).on('message', (event) => {
+            if (!isTrustedMessage(event)) return;
             $('#test').addClass('d-none');
             $('#test2').addClass('d-none');
             const messageData = event.originalEvent.data;
-            if (!messageData || typeof messageData !== "object") return;
 
             const $output = $('#output');
             switch (messageData.type) {
@@ -353,7 +321,7 @@
                     if (!$('#btn-import').hasClass("d-none")) {
                         $('#btn-import').addClass("d-none");
                     }
-                    $output.html(`取得成績中(${messageData.payload})，請勿關閉maimai-net`);
+                    $output.text(`取得成績中(${messageData.payload})，請勿關閉maimai-net`);
                     break;
                 }
                 case "course": {
@@ -365,14 +333,14 @@
                     break;
                 }
                 case "result": {
-                    $output.html(`<textarea id="json-data" class="d-none">${JSON.stringify(messageData.payload, null, 2)}</textarea>`);
-                    refreshData();
+                    $output.empty();
+                    refreshData(messageData.payload);
                     break;
                 }
                 case "result-friend": {
                     $('#self').addClass("d-none");
-                    $output.html(`<textarea id="json-data" class="d-none">${JSON.stringify(messageData.payload, null, 2)}</textarea>`);
-                    refreshData();
+                    $output.empty();
+                    refreshData(messageData.payload);
                     break;
                 }
                 case "jp": {
@@ -402,8 +370,8 @@
             $('#div-test').addClass('d-none');
             window.postMessage({ type: 'init', payload: null }, '*');
             $.getJSON(filePath, (json) => {
-                $('#output').html(`<textarea id="json-data" class="d-none">${JSON.stringify(json, null, 2)}</textarea>`);
-                refreshData();
+                $('#output').empty();
+                refreshData(json);
             });
         };
 
@@ -415,8 +383,8 @@
             }
         };
 
-        const refreshData = async () => {
-            generalData = JSON.parse($('#json-data').text());
+        const refreshData = async (data = generalData) => {
+            generalData = data;
             generalData.ratingRecord = undefined;
             fbTools.getUserHistory(generalData.userInfo.id).then(result => {
                 generalData.ratingRecord = result ?? null;
