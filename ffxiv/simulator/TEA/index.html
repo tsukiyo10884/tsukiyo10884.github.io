@@ -68,7 +68,7 @@ h1{font-size:16px;margin:0 0 6px}
   <label>GCD（秒）<input type="number" id="gcd" min="1.5" max="3.5" step="0.01" value="2.5"></label>
   <div class="keys"><span>疾跑</span><button id="kbsprint" type="button">1</button><span>防擊退</span><button id="kbarms" type="button">2</button><span>攻擊</span><button id="kbatk" type="button">3</button></div>
   <small id="kbhelp"></small>
-  <small>WASD 移動・空白鍵跳躍・滑鼠拖曳轉視角・滾輪縮放・Tab 選目標（Shift+Tab 反向）・R 重新開始<br>搖桿：左類比移動・右類比視角・A 跳躍・十字鍵←→ 選目標・Start 開始</small>
+  <small>WASD 移動・空白鍵跳躍・滑鼠拖曳轉視角・滾輪縮放・Tab 選目標（Shift+Tab 反向）・R 重新開始・Esc 返回選關<br>搖桿：左類比移動・右類比視角・A 跳躍・十字鍵←→ 選目標・Start 開始</small>
   <small>只練走位：傷害和補師刷血不模擬。範圍大小是估計值。</small>
   <button id="guideBtn" type="button">打法說明</button>
 </div>
@@ -638,7 +638,9 @@ addEventListener('keydown',e=>{
     binds[waiting]={...c,pad:binds[waiting].pad};waiting=null;saveBinds();
     $('kbhelp').textContent=HELP;renderBinds();return}
   if(e.target.tagName==='SELECT'||e.target.type==='number')return;
-  if(e.code==='Escape'){$('guide').style.display='none';return}
+  if(e.code==='Escape'){ // 先關打法說明，沒開著才問要不要離開
+    if($('guide').style.display==='block')$('guide').style.display='none';else if(!e.repeat){for(const k in keys)keys[k]=false;SIM.leave()}
+    return}
   const hit=k=>same(binds[k],{code:e.code,ctrl:e.ctrlKey,alt:e.altKey,shift:e.shiftKey});
   const isSprint=hit('sprint'),isArms=hit('arms'),isAtk=hit('atk'),skill=isSprint||isArms||isAtk;
   if(!skill&&(e.ctrlKey||e.altKey||e.metaKey))return;
@@ -674,6 +676,7 @@ $('hint').onchange=e=>{e.target.blur();if(!e.target.checked)$('todo').textConten
 for(const id of['party','enemy'])SIM.panel($(id),$(id).querySelector('.drag'),{key:'sim-'+id});
 $('speed').onchange=e=>{timeScale=+e.target.value;e.target.blur()};
 $('go').onclick=e=>{e.currentTarget.blur();start()};$('again').onclick=e=>{e.currentTarget.blur();start()};
+SIM.leaveButton($('smin'));
 $('smin').onclick=e=>{const m=$('side').classList.toggle('min');e.currentTarget.textContent=m?'+':'–';e.currentTarget.blur()};
 $('guideBtn').onclick=e=>{e.currentTarget.blur();$('guide').style.display='block'};
 $('gClose').onclick=()=>$('guide').style.display='none';

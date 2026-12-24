@@ -86,6 +86,15 @@ const SIM = (() => {
     if (box.simHtml !== html) box.innerHTML = box.simHtml = html;
   }
 
+  // 回到關卡選擇：離開前一定先確認。按鈕放在設定面板標題列，面板收合時也看得到
+  function leave() { if (confirm('要離開這一關，回到關卡選擇嗎？')) location.href = '../index.html' }
+  function leaveButton(before) {
+    const b = document.createElement('button'); b.type = 'button'; b.id = 'back'; b.textContent = '返回選關'; b.title = '回到關卡選擇（Esc）';
+    b.style.cssText = 'margin-left:auto;margin-right:6px;min-height:28px;padding:0 10px;line-height:1;font-size:12px;white-space:nowrap';
+    b.onclick = () => { b.blur(); leave() };
+    before.parentNode.insertBefore(b, before);
+  }
+
   // 記住設定欄位（勾選框或下拉選單），所有模擬器共用。先呼叫這個，再用欄位目前的值
   function remember(el, key) {
     const box = el.type === 'checkbox';
@@ -175,5 +184,5 @@ const SIM = (() => {
   // 預設：X 攻擊、Y 疾跑、B 防擊退（A 是跳躍、Start 是開始）
   const PAD_DEFAULT = { sprint: { b: 3, m: [] }, arms: { b: 1, m: [] }, atk: { b: 2, m: [] } };
 
-  return { panel, marker, view, castBar, nextTarget, target: () => target, enemies, remember, stack, debuffs, pollPad, padLabel, samePad, PAD_DEFAULT };
+  return { panel, marker, view, castBar, nextTarget, target: () => target, enemies, remember, stack, debuffs, pollPad, padLabel, samePad, PAD_DEFAULT, leave, leaveButton };
 })();

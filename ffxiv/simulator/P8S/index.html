@@ -79,7 +79,7 @@ h1{font-size:16px;margin:0 0 6px}
   <small>依職業和裝備填入。讀條職業的詠唱時間會照比例縮短（GCD 2.5 秒時詠唱 1.5 秒）。</small>
   <div class="keys"><span>疾跑</span><button id="kbsprint" type="button">1</button><span>防擊退</span><button id="kbarms" type="button">2</button><span>攻擊</span><button id="kbatk" type="button">3</button></div>
   <small id="kbhelp"></small>
-  <small>WASD 移動（角色面向移動方向）・空白鍵跳躍・滑鼠拖曳轉視角・滾輪縮放・Ctrl+↑/↓ 視線上下旋轉・Tab 選目標（Shift+Tab 反向）・R 重新開始<br>搖桿：左類比移動・右類比視角・A 跳躍・十字鍵←→ 選目標・Start 開始</small>
+  <small>WASD 移動（角色面向移動方向）・空白鍵跳躍・滑鼠拖曳轉視角・滾輪縮放・Ctrl+↑/↓ 視線上下旋轉・Tab 選目標（Shift+Tab 反向）・R 重新開始・Esc 返回選關<br>搖桿：左類比移動・右類比視角・A 跳躍・十字鍵←→ 選目標・Start 開始</small>
   <button id="guideBtn" type="button">打法說明</button>
 </div>
 
@@ -1278,7 +1278,9 @@ addEventListener('keydown',e=>{
     binds[waiting]={...c,pad:binds[waiting].pad};waiting=null;saveBinds();
     $('kbhelp').textContent='已儲存';renderBinds();return}
   if(e.target.tagName==='SELECT')return;
-  if(e.code==='Escape'){showGuide(false);return}
+  if(e.code==='Escape'){ // 先關打法說明，沒開著才問要不要離開
+    if($('guide').style.display==='block')showGuide(false);else if(!e.repeat){for(const k in keys)keys[k]=false;SIM.leave()}
+    return}
   if(e.target.type==='number'){if(e.key==='Enter')e.target.blur();return} // 在欄位裡打數字時不觸發技能
   if(e.ctrlKey&&!e.altKey&&(e.code==='ArrowUp'||e.code==='ArrowDown')){e.preventDefault();cam.tilt=Math.min(0.26,Math.max(-0.26,cam.tilt+(e.code==='ArrowUp'?0.02:-0.02)));return}
   const isSprint=hit(e,binds.sprint),isArms=hit(e,binds.arms),isAtk=hit(e,binds.atk);
@@ -1336,6 +1338,7 @@ $('gcd').onchange=e=>{setGcd(e.target.value);try{localStorage.setItem('p8s-gcd',
   myRole=ROLES.includes(saved)?saved:'D3';$('role').innerHTML=ROLES.map(r=>`<option${r===myRole?' selected':''}>${r}</option>`).join('')}
 $('go').onclick=e=>{e.currentTarget.blur();$('side').classList.add('min');$('smin').textContent='+';start()};$('again').onclick=e=>{e.currentTarget.blur();start()};
 $('role').onchange=e=>{e.target.blur();if(!running)myRole=e.target.value;try{localStorage.setItem('p8s-role',e.target.value)}catch(err){}}; // 準備畫面換職責立刻切換視角
+SIM.leaveButton($('smin'));
 $('smin').onclick=e=>{const m=$('side').classList.toggle('min');e.currentTarget.textContent=m?'+':'–';e.currentTarget.blur()};
 SIM.panel($('party'),$('phead'),{key:'sim-party'});SIM.panel($('enemy'),$('ehead'),{key:'sim-enemy'});
 SIM.remember($('hint'),'sim-hint');SIM.remember($('speed'),'sim-speed');timeScale=+$('speed').value; // 所有模擬器共用
