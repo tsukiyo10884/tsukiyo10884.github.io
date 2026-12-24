@@ -24,25 +24,20 @@ h1{font-size:16px;margin:0 0 6px}
 
 <style>
 #top{top:10px;left:50%;transform:translateX(-50%);min-width:320px;text-align:center}
-#castName{font-weight:700}
-.bar{height:8px;background:#000a;border-radius:4px;overflow:hidden;margin-top:4px}
-.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ffb066,#ff6a2a)}
+#todo{margin-top:4px;color:#ffd35a;font-weight:700;min-height:1.45em}
 #clock{font-size:12px;opacity:.7}
 </style>
-<div id="top" class="p"><div id="castName">選擇機制後按「開始」</div><div class="bar"><i id="castBar"></i></div><div id="clock"></div></div>
+<div id="top" class="p"><div id="clock"></div><div id="todo">選擇機制後按「開始」</div></div>
 
 <style>
-#party{top:10px;left:10px;width:210px}
-#party .r{display:flex;justify-content:space-between;gap:6px;padding:2px 0;border-bottom:1px solid #ffffff10}
-#party .me{color:#ffd35a;font-weight:700}
-#party .dead{opacity:.45;text-decoration:line-through}
 .tag{font-size:12px;padding:0 6px;border-radius:6px;background:#ffffff14}
 #gauges{display:none;position:fixed;top:22%;left:50%;transform:translateX(-50%);width:230px;pointer-events:none;z-index:5}.gr{display:flex;align-items:center;gap:8px;margin:6px 0}.gi{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:18px;color:#fff;border:2px solid #f3d9a0;flex:none}.gi.stack{background:#d8671a}.gi.spread{background:#8a2fc0}.gi.fire{background:#c23a14}.gi.ice{background:#1f86c9}.gt{flex:1;height:9px;border-radius:5px;background:#000a;border:1px solid #c9a86a;overflow:hidden}.gt i{display:block;height:100%;width:0;background:#c8457a}
 .ic{display:inline-flex;gap:2px;vertical-align:middle}.ic img{height:24px;width:auto;image-rendering:auto}
 .tag{display:inline-flex;align-items:center;gap:4px}
 .t-eye{background:#7b3fd1}.t-blood{background:#2f8a3a}
 </style>
-<div id="party" class="p"><h1 id="phead" title="拖曳可移動">小隊 <small style="opacity:.5;font-weight:400">（可拖曳）</small></h1><div id="plist"></div></div>
+<div id="party" class="p sim-list"><h1 id="phead" title="拖曳可移動">小隊 <small style="opacity:.5;font-weight:400">（可拖曳）</small></h1><div id="plist"></div></div>
+<div id="enemy" class="p sim-list"><h1 id="ehead">敵對列表 <small style="opacity:.5;font-weight:400">（可拖曳）</small></h1><div id="elist"></div></div>
 
 <style>
 #side{top:10px;right:10px;width:240px;display:grid;gap:8px;max-height:calc(100vh - 20px);overflow:auto}
@@ -53,7 +48,6 @@ h1{font-size:16px;margin:0 0 6px}
 #smin{min-height:28px;padding:0 10px;line-height:1}
 #side.min>:not(#shead){display:none!important}
 #side.min{width:auto;gap:0}
-#phead{cursor:move;user-select:none;touch-action:none}
 .chk{display:flex!important;align-items:center;gap:6px}
 .keys{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px;align-items:center;font-size:13px}
 .keys button.wait{outline:2px solid var(--acc);background:#4a3222}
@@ -79,14 +73,14 @@ h1{font-size:16px;margin:0 0 6px}
   <label>我的職責 <select id="role"></select></label>
   <label>速度
     <select id="speed"><option value="1">正常</option><option value="0.75">0.75 倍</option><option value="0.5">0.5 倍</option></select></label>
-  <label class="chk"><input type="checkbox" id="hint" checked> 顯示我的正確位置</label>
+  <label class="chk"><input type="checkbox" id="hint" checked> 顯示提示（關掉就自己跑）</label>
   <div class="row"><button id="go">開始（R）</button></div>
   <label>GCD（秒）<input type="number" id="gcd" min="1.5" max="3.5" step="0.01" value="2.5"></label>
   <small>依職業和裝備填入。讀條職業的詠唱時間會照比例縮短（GCD 2.5 秒時詠唱 1.5 秒）。</small>
-  <div class="keys"><span>疾跑</span><button id="kbsprint" type="button">1</button><span>防擊退</span><button id="kbarms" type="button">2</button><span>輸出</span><button id="kbatk" type="button">3</button></div>
+  <div class="keys"><span>疾跑</span><button id="kbsprint" type="button">1</button><span>防擊退</span><button id="kbarms" type="button">2</button><span>攻擊</span><button id="kbatk" type="button">3</button></div>
   <small id="kbhelp"></small>
   <small>WASD 移動（角色面向移動方向）・空白鍵跳躍・滑鼠拖曳轉視角・滾輪縮放・Ctrl+↑/↓ 視線上下旋轉・R 重新開始<br>搖桿：左類比移動・右類比視角・A 跳躍・Start 開始</small>
-  <button id="guideBtn" type="button">攻略說明</button>
+  <button id="guideBtn" type="button">打法說明</button>
 </div>
 
 <style>
@@ -103,7 +97,7 @@ h1{font-size:16px;margin:0 0 6px}
 <div id="bar" class="p">
   <div class="sk" id="sk1"><b id="lbsprint">1</b>疾跑<div class="cd"></div><div class="cdt"></div></div>
   <div class="sk" id="sk2"><b id="lbarms">2</b>防擊退<div class="cd"></div><div class="cdt"></div></div>
-  <div class="sk" id="sk3"><b id="lbatk">3</b>輸出<div class="cd"></div><div class="cdt"></div></div>
+  <div class="sk" id="sk3"><b id="lbatk">3</b>攻擊<div class="cd"></div><div class="cdt"></div></div>
   <div id="mycast"><div id="mycastbar"></div></div>
   <div id="buffs"></div>
 </div>
@@ -319,7 +313,7 @@ const hintMk=groundMesh(new THREE.RingGeometry(0.5,0.8,32),0xffd35a,0.9);hintMk.
 const myRing=groundMesh(new THREE.RingGeometry(0.9,1.05,32),0xffd35a,0.9);
 
 function fail(r,msg){if(S.dead[r])return;S.dead[r]=true;if(r===myRole){S.fails.push(msg);toast(msg)}actors[r].mat.color.set(0x555555)}
-function wipe(msg){S.fails.push(msg);toast(msg)}
+function wipe(msg){if(msg.includes('全滅'))S.wiped=true;S.fails.push(msg);toast(msg)}
 let toastT=0;function toast(m){const e=$('toast');e.textContent=m;e.style.display='block';toastT=2.5}
 function at(k,t,f){if(!S.fired[k]&&S.t>=t){S.fired[k]=1;f()}}
 // 擊退：preventable 時，玩家有防擊退或電腦隊友（預設會開）就無效
@@ -1139,9 +1133,110 @@ const NA2=Object.assign({},NA,{
 
 const MECHS={na2:NA2,na1:NA,hc1:HC1,hc2:HC2,snake1:SN,beast2:BE,snake2t:SN2T,snake2f:SN2F,ld:LD};
 
+// ===== 文字提示（照各機制 plan() 的分段寫，改走位時一起改）=====
+const EW=v=>v>0?'東（B）':'西（D）',NS=v=>v>0?'南（C）':'北（A）',HALF=v=>v>0?'東半場':'西半場';
+const DEG={0:'A（北）',45:'2（東北）',90:'B（東）',135:'3（東南）',180:'C（南）',225:'4（西南）',270:'D（西）',315:'1（西北）'};
+SN.tip=function(r,t){const T=this.T,d=S.deb[r],g=S.gs[d.gi],w=S.waves[d.wave],nm=DEG[g.deg],kind=d.type==='eye'?'石眼':'蛇毒';
+  if(t<T.kick+0.5)return '待在王的目標圈外';
+  if(t<T.debuff)return '原地等 debuff';
+  if(t<T.tun1[0])return `你是${d.wave?'後':'先'}處理組的${kind}，回場中集合`;
+  if(S.waves.some(v=>t>v.gaze-3.5&&t<v.gaze+0.3))return '背對小蛇！面向蛇 45° 內會石化';
+  if(d.type==='eye')return t<=w.eye+0.25?`到場中靠 ${nm} 蛇的方向，轉身讓石眼照到它`:'回場中';
+  if(t<w.eye+0.2)return `到 ${nm} 蛇旁邊，等石眼照完`;
+  return t<=w.blood+0.25?`走到 ${nm} 蛇外側，讓蛇毒打到它（避開隊友）`:'回場中'};
+function sn2Tip(fixed){return function(r,t){const T=this.T,d=S.deb[r],ea=T.eye[d.wave],name=k=>fixed?DEG[S.gs[k].deg]+' 蛇':WCN[k]+'蛇';
+  if(t<T.kick+0.5)return '待在王的目標圈外';
+  if(t>=T.eye[1]+0.3){const gi=S.group[r];return d.type==='crown'?`石光：站在兩蛇連線上、${name(S.rem[gi].k)}的外側`:`站在兩蛇連線上、兩蛇之間（靠${name(S.rem[gi].k)}那側）`}
+  const where=fixed?'站八方自己的位置不動':`站到${WCN[d.gi]}色標點的${((t<T.eye[0]+0.3)===(d.wave===0))?'外側':'內側'}`;
+  let look='面向斜外';
+  if(t>(d.wave?ea-3:T.gaze+0.3)&&t<=ea+0.25)look=`面向${name(d.gi)}，石眼照它`;
+  else if(t>T.gaze-3.5&&t<T.gaze+0.3)look='石化視線：斜向往外看';
+  const other=T.eye[1-d.wave];
+  return `${t>T.land&&t<T.line?'待在白線內躲直線，':''}${where}，${look}${t>other-3&&t<=other+0.2?'（蛇毒：別打到蛇和隊友）':''}`}}
+SN2F.tip=sn2Tip(true);SN2T.tip=sn2Tip(false);
+BE.tip=function(r,t){const T=this.T,k=this.pairIdx[r];
+  if(t<T.kb0+0.6)return '站八方，擊退前可開防擊退';
+  if(t<11)return '等王轉向並讀踐踏';
+  if(t<T.q)return S.q0==='impact'?`衝擊：靠近 ${NS(S.d0)} 落點，讓它擊退你`:`碎擊：遠離 ${NS(S.d0)} 落點`;
+  if(t<T.go)return '回場中，看讀條和衝鋒方向';
+  if(t<T.fire+0.05){const side=`衝鋒①：站${EW(S.s1)}側黑線外`;
+    if(S.concept==='tetra')return `${side}，兩人分攤在${[`王那側（${NS(S.b1)}）白線到場邊中間`,S.b1<0?'1-2 連線':'3-4 連線','B-D 連線',S.b1<0?'3-4 連線':'1-2 連線'][k]}`;
+    return `${side}，四人分攤在${['MT','H1','D1','D2'].includes(r)?`王那側（${NS(S.b1)}）白線到場邊中間`:'B-D 連線'}`}
+  if(t<T.j1+0.05)return S.o[0]==='impact'?`衝擊：靠近 ${EW(S.d1)} 落點，讓它把你推回來`:`碎擊：遠離落點，到${EW(S.s1)}側，靠${NS(S.s2)}黑線外`;
+  if(t<T.tb2+0.05)return `衝鋒②：站${NS(S.s2)}側黑線外`;
+  if(t<T.j2+0.05)return S.o[1]==='impact'?`衝擊：靠近 ${NS(S.d2)} 落點，偏${EW(S.sx)}`:`碎擊：遠離落點，到${NS(S.s2)}${EW(S.sx)}角`;
+  return `走到${EW(S.sx)}最外一列，躲藍火`};
+LD.tip=function(r,t){const T=this.T,k=this.group(r),side=TH.includes(r)?'左':'右',spot=`${side}半場${k%2?'中央':'上方'}的格線交點`;
+  if(t>=T.judge[3]+0.3)return '回中間吃永恆之火';
+  if(t>=T.judge[k]+0.15)return '走到格線上的安全點';
+  if(t>=T.drop[k]+0.2)return '黃圈放好了，斜走進自己的塔';
+  if(k<2)return t<T.boom[k]+0.2?`第 ${k+1} 組：在${side}半場自己的位置等點名爆炸`:`沿格線走到${spot}放黃圈`;
+  return t<T.judge[k-2]+0.15?`第 ${k+1} 組：原地等第 ${k-1} 組黃圈爆炸`:`補位到${spot}`};
+const CORNER=['A 角（西北）','B 角（西南）','C 角（東南）'];
+const dodge=(t,at,s)=>t>=at+0.4?`，往${HALF(-s)}閃半場刀`:'';
+HC1.tip=function(r,t){const T=this.T,j=S.job[r],F=HC_EL[S.c1].pair,G=HC_EL[S.c2].pair,first=this.firstMerger(r);
+  if(t<T.cast[1]+0.3)return '看自己拿到的字母和排斥';
+  if(t<T.exp1+0.3){if(j.type==='s')return `短 ${HC_L[j.L]}：去${CORNER[j.L]}`;
+    return j.type==='d'||(j.type==='l'&&j.L===0)?'去 2 兩人分攤':'去 3 三人分攤'}
+  if(t<T.cleave1+0.3){const d=dodge(t,T.fire1,S.s1),el=HC_EL[S.c1].n;
+    if(first)return (S.el[r]?`帶${el}踩${F.indexOf(j.L)?'南':'北'}塔`:`到中間合成${el}`)+d;
+    return (j.type==='s'?'在外側待命':'在中間待命')+d}
+  if(first&&t<T.fire2+0.4)return '合成完，去右上角';
+  const w=S.w2[r];
+  if(t<T.exp2+0.3)return w.isLong?`長 ${HC_L[w.L]}：去${CORNER[w.L]}最裡面`:`補位：去${CORNER[w.L]}的斜前方`;
+  const d=dodge(t,T.fire2,S.s2);
+  if(first)return '在右上角待命'+d;
+  if(G.includes(w.L)){const half=w.upper?'北':'南';return (S.el[r]?`踩${half}半場的${G.indexOf(w.L)?'南':'北'}塔`:`到${half}邊兩塔中間合成${HC_EL[S.c2].n}`)+d}
+  return '留在角落外側'+d};
+HC2.tip=function(r,t){const T=this.T,j=S.job[r],F=HC_EL[S.c1].pair,b=S.bait.indexOf(r),first=j.type==='s'&&F.includes(j.L);
+  if(t<T.cast[1]+0.3)return '看自己拿到的字母和排斥';
+  if(t<T.exp1+0.3){if(j.type==='s')return `短 ${HC_L[j.L]}：去${CORNER[j.L]}`;
+    if(j.type==='i')return '去 4，被 A 的爆炸炸到後合成火';
+    return j.stack===1?'去 1（單人分攤）':'去 2（雙重分攤）'}
+  if(t<T.cleave1+0.3){const d=dodge(t,T.fire1,S.s1),el=HC_EL[S.c1].n;
+    if(first)return (S.el[r]?`帶${el}踩${F.indexOf(j.L)?'南':'北'}塔`:`到中間合成${el}`)+d;
+    return (j.type==='l'?'在中間待命':'在外側待命')+d}
+  if(t<T.exp2+0.3){if(j.type==='l')return `長 ${HC_L[j.L]}：去${CORNER[j.L]}`;
+    if(first)return `往中間靠，站${F.indexOf(j.L)?'南':'北'}側`;
+    return j.type==='i'?'拿火的站中間左右兩側':'去右上角'}
+  if(b>=0){if(j.type==='i'&&t>=T.flare+0.3)return '帶火走去最近的風，合成不死鳥殘片';
+    const dir=['北','東','南','西'][b];return t<T.lock+0.1?`往${dir}邊引導分身`:'連線出現了，順時針走到定位'}
+  const west=j.type==='l'&&j.L<2,el=S.el[r];
+  if(!el)return west?'到西邊合成風（長 α＋長 β）':'到東邊合成另一色';
+  const mine=S.tw.filter(c=>c.col===el).sort((p,q)=>p.z-q.z),c=mine[(west?j.L===1:j.L===2&&j.type==='l')?1:0];
+  return c?`踩${c.z<0?'北':'南'}${c.x<0?'西':'東'}的${HC_EL[el].n}中央塔`:'到中央塔'};
+// 冰火的站位（兩次術式記述共用）
+function naElemTip(m,r,k){const el=k?(S.elem==='fire'?'ice':'fire'):S.elem,row=S.rows[k],n=el==='fire'?'炎':'冰',head=`${n}（第 ${row+1} 排安全）：`;
+  if(S.deb.includes(r))return head+`紫圈在 D 點重疊，靠${row?'南':'北'}側`;
+  const i=m.mates().indexOf(r);
+  if(i>=0)return head+(el==='fire'?`往安全排最遠端（${row?'南':'北'}）`:`補到 ${i?2:4} 號標正中間`);
+  const x=NA_SIDE[S.th?'TH':'DPS'][r];return head+`站 ${x<0?4:2} 號標${x===-10.2||x===7.8?'左':'右'}緣`}
+NA.tip=function(r,t){const T=this.T,pur=S.deb.includes(r),safe=-S.side;
+  if(t<T.cast[1])return '看量表：橘色分攤、紫色散開，先跑滿的先處理';
+  if(t<T.yellow+0.15)return '場中集合放黃圈';
+  if(t<T.j1+0.2){if(S.first==='stack')return pur?'離開黃圈，紫圈往右（東）避開分攤':'離開黃圈，往左（西）分攤';
+    const [x,z]=NA_EIGHT[r];return `離開黃圈，九宮格散開到${z<0?'北':z>0?'南':'中'}排${x<0?'西':x>0?'東':'中'}格`}
+  if(t<T.cleave+0.2){const h=HALF(safe);
+    if(S.first==='stack'){const [x,z]=NA_HALF[r];return `半場刀：到${h}散開，${x<5?'靠中線':'靠外'}、北起第 ${[-18.5,-10,0,10].indexOf(z)+1} 個`}
+    return pur?`到${h}靠中線偏北，避開分攤`:`到${h}靠中線正中央分攤`}
+  if(t<T.cloneA+0.3)return pur?'去 D 點，兩個紫圈重疊':`在${HALF(safe)}待命`;
+  if(t<T.lineA+0.2)return naElemTip(this,r,0);
+  if(t<T.lineB+0.2)return naElemTip(this,r,1);
+  return '回中間吃永恆之火'};
+NA2.tip=function(r,t){const T=this.T,pur=S.deb.includes(r);
+  if(t<T.cast[1])return '逆魔法：量表先跑滿的那招其實後判定';
+  if(t<T.cA1+0.3)return '到 D 點集合';
+  if(t<T.lB1+0.2){const k=t<T.lA1+0.2?0:1,row=S.rows0[k],type=k===0?S.first:S.first==='stack'?'spread':'stack',head=`${type==='stack'?'分攤':'散開'}（第 ${row+1} 排安全）：`;
+    if(type==='stack')return head+(pur?`紫圈往${S.deb.indexOf(r)?'西':'東'}避開`:`靠近 D 點分攤，站${row?'南':'北'}側`);
+    const [x,south]=NA2_FIX[r];return head+`西起第 ${(x+15)/10+1} 個，靠${south?'南':'北'}`}
+  if(t<T.cloneA+0.3)return '回 D 點';
+  if(t<T.lineA+0.2)return naElemTip(this,r,0);
+  if(t<T.lineB+0.2)return naElemTip(this,r,1);
+  return `半場刀：到${HALF(-S.side)}，再吃永恆之火`};
+
 // ===== 攻略說明 =====
 function renderGuide(){const sel=$('mech'),m=MECHS[sel.value],o=sel.options&&sel.options[sel.selectedIndex];
-  $('gTitle').textContent=(o?o.textContent:'')+'・攻略說明 (菓子)';
+  $('gTitle').textContent=(o?o.textContent:'')+'・打法說明 (菓子)';
   $('gBody').innerHTML=m.guide.map(([h,items])=>`<h3>${h}</h3><ul>${items.map(x=>`<li>${x}</li>`).join('')}</ul>`).join('')}
 function showGuide(on){$('guide').style.display=on?'block':'none';if(on){renderGuide();$('guide').scrollTop=0}}
 $('guideBtn').onclick=e=>{e.currentTarget.blur();showGuide($('guide').style.display!=='block')};
@@ -1151,7 +1246,7 @@ $('gClose').onclick=e=>{e.currentTarget.blur();showGuide(false)};
 function finish(){S.done=true;running=false;
   const ok=!S.fails.length;$('rTitle').textContent=ok?'成功！':'失敗';$('rTitle').style.color=ok?'var(--ok)':'var(--bad)';
   const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;');
-  $('rList').innerHTML=(ok?['漂亮，全部處理完成。']:S.fails).concat(M.summary(),[CAST_ROLES.includes(myRole)?`輸出：按下 ${S.atkN} 次（詠唱完成 ${S.atkDone}、中斷 ${S.atkInt}）`:`輸出：按下 ${S.atkN} 次`]).map(s=>`<li>${esc(s)}</li>`).join('');
+  $('rList').innerHTML=(ok?['漂亮，全部處理完成。']:S.fails).concat(M.summary(),[CAST_ROLES.includes(myRole)?`攻擊：按下 ${S.atkN} 次（詠唱完成 ${S.atkDone}、中斷 ${S.atkInt}）`:`攻擊：按下 ${S.atkN} 次`]).map(s=>`<li>${esc(s)}</li>`).join('');
   $('result').style.display='block'}
 function start(){
   for(const k in keys)keys[k]=false; // 清掉卡住的按鍵（下拉選單開著時放開的按鍵收不到 keyup）
@@ -1161,7 +1256,7 @@ function start(){
   S={t:0,fails:[],dead:{},petrified:{},fired:{},sprintT:0,sprintCD:0,armsT:0,armsCD:0,atkCD:0,lockT:0,atkN:0,atkDone:0,atkInt:0,cast:null,done:false,...M.setup()};
   if(AUTO){window.S=S;window.A=actors}
   ROLES.forEach(r=>{actors[r].mat.color.set(rc(r));actors[r].kb=null});
-  setArena(!!M.arena2);M.init();humanForm.visible=!M.arena2;snakeForm.visible=beastForm.visible=false;if(!M.arena2)bossS.face=0;if(!M.arena2)bossS.x=bossS.z=0;running=true;$('result').style.display='none';showGuide(false);cam.yaw=0;
+  setArena(!!M.arena2);M.init();humanForm.visible=!M.arena2;snakeForm.visible=beastForm.visible=false;if(!M.arena2)bossS.face=0;if(!M.arena2)bossS.x=bossS.z=0;running=true;$('result').style.display='none';showGuide(false);
 }
 
 // ===== 輸入 =====
@@ -1238,6 +1333,7 @@ addEventListener('keyup',e=>keys[e.code]=false);
 addEventListener('blur',()=>{for(const k in keys)keys[k]=false});
 addEventListener('focusin',e=>{if(e.target.tagName==='SELECT'||e.target.tagName==='BUTTON'||e.target.type==='number')for(const k in keys)keys[k]=false});
 const cam={yaw:0,pitch:0.85,dist:25,tilt:0}; // tilt：Ctrl+↑/↓ 攝影機位置不動、視線上下旋轉（約 ±15°）
+SIM.view(cam); // 記住視角（縮放不記）
 let drag=null;
 canvas.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY};canvas.setPointerCapture(e.pointerId)});
 canvas.addEventListener('pointermove',e=>{if(!drag)return;cam.yaw-=(e.clientX-drag.x)*0.006;cam.pitch=Math.min(1.45,Math.max(0.12,cam.pitch+(e.clientY-drag.y)*0.005));drag={x:e.clientX,y:e.clientY}});
@@ -1256,23 +1352,21 @@ $('gcd').onchange=e=>{setGcd(e.target.value);try{localStorage.setItem('p8s-gcd',
 $('go').onclick=e=>{e.currentTarget.blur();$('side').classList.add('min');$('smin').textContent='+';start()};$('again').onclick=e=>{e.currentTarget.blur();start()};
 $('role').onchange=e=>{e.target.blur();if(!running)myRole=e.target.value;try{localStorage.setItem('p8s-role',e.target.value)}catch(err){}}; // 準備畫面換職責立刻切換視角
 $('smin').onclick=e=>{const m=$('side').classList.toggle('min');e.currentTarget.textContent=m?'+':'–';e.currentTarget.blur()};
-{const P=$('party');let d=null;
- $('phead').addEventListener('pointerdown',e=>{const r=P.getBoundingClientRect();d={dx:e.clientX-r.left,dy:e.clientY-r.top};e.currentTarget.setPointerCapture(e.pointerId)});
- $('phead').addEventListener('pointermove',e=>{if(!d)return;P.style.left=Math.max(0,Math.min(innerWidth-60,e.clientX-d.dx))+'px';P.style.top=Math.max(0,Math.min(innerHeight-40,e.clientY-d.dy))+'px'});
- $('phead').addEventListener('pointerup',()=>d=null)}
+SIM.panel($('party'),$('phead'),{key:'sim-party'});SIM.panel($('enemy'),$('ehead'),{key:'sim-enemy'});
+SIM.remember($('hint'),'sim-hint');SIM.remember($('speed'),'sim-speed');timeScale=+$('speed').value; // 所有模擬器共用
 $('speed').onchange=e=>timeScale=+e.target.value;
 $('mech').onchange=e=>{e.target.blur();const m=MECHS[$('mech').value];if($('guide').style.display==='block')renderGuide();
   if(!running){if(M)M.cleanup();M=null;S=null;const p2=!!m.arena2;setArena(p2);bossS.x=0;bossS.z=p2?-H:0;bossS.face=p2?Math.PI:0;humanForm.visible=!p2;snakeForm.visible=beastForm.visible=false}};
 const debuffUI=SIM.debuffs();
 function renderUI(){
   if(!S||!M)return;
-  const [nm,pr]=M.cast(S.t);$('castName').textContent=nm;$('castBar').style.width=Math.min(100,Math.max(0,pr)*100)+'%';$('clock').textContent=S.t.toFixed(1)+' 秒';
-  $('plist').innerHTML=ROLES.map(r=>`<div class="r${r===myRole?' me':''}${S.dead[r]?' dead':''}"><span>${r}${S.petrified[r]?'（石化）':''}</span>${M.tags(r)}</div>`).join('');
+  const [nm,pr]=M.cast(S.t);SIM.enemies($('elist'),[{name:'赫淮斯托斯',cast:nm,p:pr}]);$('todo').textContent=running&&$('hint').checked&&!S.dead[myRole]?M.tip(myRole,S.t):'';$('clock').textContent=S.t.toFixed(1)+' 秒';
+  $('plist').innerHTML=ROLES.map(r=>`<div class="r${r===myRole?' me':''}${S.dead[r]?' dead':''}"><span>${r}${S.petrified[r]?'（石化）':''}</span>${M.tags(r)}</div>`).join('');SIM.stack($('plist'));
   const sk=(id,cd,max)=>{const e=$(id);e.querySelector('.cd').style.height=(cd>0?cd/max*100:0)+'%';e.querySelector('.cdt').textContent=cd>0?Math.ceil(cd):''};
   sk('sk1',S.sprintCD,CFG.SPRINT_CD);sk('sk2',S.armsCD,CFG.ARMS_CD);sk('sk3',S.atkCD,S.atkMax||gcd);$('sk3').querySelector('.cdt').textContent=S.atkCD>0?S.atkCD.toFixed(1):'';
   $('mycast').style.display=S.cast?'block':'none';if(S.cast){$('mycastbar').style.width=Math.min(100,S.cast.t/S.cast.len*100)+'%'}
   const b=[];if(S.sprintT>0)b.push(`疾跑 ${S.sprintT.toFixed(0)}`);if(S.armsT>0)b.push(`防擊退 ${S.armsT.toFixed(0)}`);
-  const bf=x=>`<span class="bf">${x}</span>`;$('buffs').innerHTML=b.map(bf).join('');debuffUI.set(M.myBuffs().map(bf).join(''));
+  const bf=x=>`<span class="bf">${x}</span>`;$('buffs').innerHTML=b.map(bf).join('');debuffUI.set(M.myBuffs().map(bf).join(''),running);
 }
 
 // ===== 主迴圈 =====
@@ -1306,7 +1400,8 @@ function tick(now){
       else if(S.cast.t>=S.cast.len){S.cast=null;S.atkDone++}}
     M.update(dt);M.events();
     {const hm=M.form!=='giant'&&S.t<MORPH;humanForm.visible=hm;snakeForm.visible=!hm&&M.form==='snake';beastForm.visible=!hm&&M.form==='beast'}
-    if(S.t>=M.T.end)finish();
+    if(!S.wiped&&ROLES.every(r=>S.dead[r]))wipe('全員倒地 → 全滅');
+    if(S.wiped||S.t>=M.T.end)finish(); // 全滅就直接結算
   }
   boss.position.set(bossS.x,0,bossS.z);boss.rotation.y=Math.PI-bossS.face;
   {const w=M&&M.T&&M.T.noAtk;bossRing.visible=!(w&&S&&S.t>=w[0]&&S.t<w[1])} // 王不可選中時不顯示身位圈
