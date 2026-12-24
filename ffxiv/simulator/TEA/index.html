@@ -468,8 +468,8 @@ function events(){
   if(S.fired.shield&&S.shield>0)for(const r of['D2','D4'])if(!S.dead[r]&&(r!==myRole||AUTO)&&S.t>=S.botAtk[r]&&dist(A[r],S.shieldPos)<=reach(r)){S.botAtk[r]=S.t+CFG.ATK_CD;hitShield()}
   at('shieldDue',T.shieldDue,()=>{if(S.shield>0)wipe(`電漿盾沒打掉（剩 ${S.shield} 下） → 全滅`)});
   // 大火炎放射
-  at('flareMark',77.7,()=>{S.flareDir=angOf(A.MT.x-bj.x,A.MT.z-bj.z);const o=prop('flare',()=>groundMesh(coneGeo(28,CFG.FLARE_HALF),0xff4010,0.22));at2(o,bj);o.rotation.y=-S.flareDir});
-  at('flare',T.flare,()=>{drop('flare');flash(coneGeo(28,CFG.FLARE_HALF),0xff4010,bj.x,bj.z,S.flareDir);
+  at('flare',T.flare,()=>{S.flareDir=angOf(A.MT.x-bj.x,A.MT.z-bj.z); // 沒有預兆：讀條讀完當下朝 MT 噴
+    flash(coneGeo(28,CFG.FLARE_HALF),0xff4010,bj.x,bj.z,S.flareDir);
     if(S.tornado2){if(angDiff(angOf(S.tornado2.x-bj.x,S.tornado2.z-bj.z),S.flareDir)<CFG.FLARE_HALF*D2R)drop('tornado2');else wipe('大火炎放射沒燒掉 B 點的水龍捲（MT 要往它引導） → 全滅')}for(const r of alive()){if(r==='MT')continue;if(angDiff(angOf(A[r].x-bj.x,A[r].z-bj.z),S.flareDir)<CFG.FLARE_HALF*D2R)fail(r,'吃到大火炎放射')}});
   // 螺旋槳強風：巡航到自己之間要被冰塊擋住
   at('prop',T.prop,()=>{flash(new THREE.RingGeometry(1,30,48),0xa0c0ff,cc.x,cc.z,0,0.6,0.3);for(const r of alive())if(!S.ice||segDist(cc,A[r],S.ice)>CFG.ICE_R)fail(r,'沒躲在冰塊後面，被螺旋槳強風吹到')});
