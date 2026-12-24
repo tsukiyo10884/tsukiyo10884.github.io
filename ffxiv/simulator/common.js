@@ -19,6 +19,8 @@ const SIM = (() => {
 #enemy .eb{height:8px;background:#000a;border-radius:4px;overflow:hidden;margin-top:2px}
 #enemy .eb i{display:block;height:100%;background:linear-gradient(90deg,#ffb066,#ff6a2a)}
 .sim-grip{z-index:1}
+#side{width:256px}
+#shead>span{white-space:nowrap;font-size:15px}
 #enemy .e.sel{background:#ffd35a22;box-shadow:inset 3px 0 #ffd35a;padding-left:6px}
 #castbar{width:300px;transform-origin:0 0;z-index:4}#castbar h1{font-size:13px;margin:0 0 4px}
 #castbar .n{display:flex;justify-content:space-between;gap:8px;font-size:14px;font-weight:700;text-shadow:0 1px 3px #000,0 0 3px #000}
@@ -90,7 +92,7 @@ const SIM = (() => {
   function leave() { if (confirm('要離開這一關，回到關卡選擇嗎？')) location.href = '../index.html' }
   function leaveButton(before) {
     const b = document.createElement('button'); b.type = 'button'; b.id = 'back'; b.textContent = '返回選關'; b.title = '回到關卡選擇（Esc）';
-    b.style.cssText = 'margin-left:auto;margin-right:6px;min-height:28px;padding:0 10px;line-height:1;font-size:12px;white-space:nowrap';
+    b.style.cssText = 'margin-left:auto;margin-right:6px;min-height:28px;padding:0 7px;line-height:1;font-size:12px;white-space:nowrap';
     b.onclick = () => { b.blur(); leave() };
     before.parentNode.insertBefore(b, before);
   }

@@ -84,7 +84,7 @@ h1{font-size:16px;margin:0 0 6px}
   <h3>傳毒（SEP改・D找TH）</h3>
   <ul><li>碰到沒有毒的人就會傳過去，每份毒只能傳一次；原本的人要等時間到才消失</li><li>開場的毒可能全在坦補，也可能全在 DPS，走位相同</li><li>第一次傳毒前全員維持場中方形站位，光子砲後傳毒，傳完直接跑水雷分攤</li><li>第一次：D1／D3／D4 去找 MT／H1／H2；ST 躲完迴旋碎踢後繞去找 D2</li><li>之後都是 DPS 走去找 TH，TH 不動</li><li>終審開庭後，照頭上的「審」字母：第三次：毒在坦補時，DPS 去拿和自己審判相同的毒；毒在 DPS 時，DPS 把毒拿去給審判字母相同的坦補</li><li>第四次不分 D 和 TH：冰塊北側照審判字母排隊，由南到北 α（藍）β（橙）δ（綠）γ（紫），同字母的兩人貼在一起</li></ul>
   <h3>開場</h3>
-  <ul><li>兩隻王：MT、ST 把王停在場地正中央，第一次傳毒後才分別往 A、C 拉開</li><li>戰輪：全員在場中排成小方形引導（北排 D3、MT、D1；中排 H1、H2；南排 D2、ST、D4）；戰輪是兩個紅色圓鋸，出現後往場邊散開避開</li><li>制導：戰輪衝出的瞬間就決定大圓位置（沒有預兆），看到戰輪衝過去就回到同樣的方形站位</li><li>迴旋碎踢：巡航驅逐者正面扇形</li></ul>
+  <ul><li>兩隻王：正義號跟著 MT、巡航跟著 ST；開場在場地正中央，王只會追著坦克走；第一次傳毒後兩坦才分別往 A、C 拉開</li><li>戰輪：全員在場中排成小方形引導（北排 D3、MT、D1；中排 H1、H2；南排 D2、ST、D4）；戰輪是兩個紅色圓鋸，出現後往場邊散開避開</li><li>制導：戰輪衝出的瞬間就決定大圓位置（沒有預兆），看到戰輪衝過去就回到同樣的方形站位</li><li>迴旋碎踢：巡航驅逐者正面扇形</li></ul>
   <h3>水雷</h3>
   <ul><li>水至少三人分攤，雷剛好兩人分攤；剛吃過的屬性不能再吃</li><li>第一次：水奶＋D1／D3／D4 在 D 點，雷D＋閒奶在場中右下</li><li>第二次：水固定在 B 點（DPS），雷是兩位奶在場中</li><li>第三次：雷弱奶＋DPS 在 B 左方；雷奶＋水弱D 在冰塊旁</li><li>每次水分攤後原地留下水龍捲，3 秒後強力擊退（排水），分攤完馬上離開</li><li>第一個水龍捲被寒冰凍成冰柱，第二個被大火炎放射燒掉，第三個由終審閉庭清掉</li></ul>
   <h3>飛彈與計數</h3>
@@ -180,19 +180,20 @@ function textSprite(txt,col,sx,sy){const sp=new THREE.Sprite(new THREE.SpriteMat
 for(const [t,deg] of[['A',0],['B',90],['C',180],['D',270]]){const p=polar(deg,18);scene.add(SIM.marker(t,p.x,p.z))}
 
 // 王
-function makeBoss(col,label){const g=new THREE.Group(),m=new THREE.MeshLambertMaterial({color:col});
-  const part=(geo,x,y,z)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);g.add(o)};
+function makeBoss(col){const g=new THREE.Group(),model=new THREE.Group();model.scale.y=1.5;g.add(model);
+  const m=new THREE.MeshLambertMaterial({color:col});
+  const part=(geo,x,y,z)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);model.add(o)};
   part(new THREE.BoxGeometry(2.2,2.6,1.6),0,3,0);part(new THREE.SphereGeometry(0.8,14,10),0,4.9,0);
   for(const s of[-1,1]){part(new THREE.BoxGeometry(0.7,2,0.8),s*0.7,1,0);part(new THREE.BoxGeometry(0.6,2.4,0.6),s*1.6,3,0)}
   part(new THREE.BoxGeometry(0.4,0.4,1.4),0,3.2,1.3);
   const ring=new THREE.Mesh(new THREE.RingGeometry(3.7,3.9,48,1,0.75*Math.PI,1.5*Math.PI),new THREE.MeshBasicMaterial({color:col,side:THREE.DoubleSide}));
   ring.rotation.x=-Math.PI/2;ring.position.y=0.05;g.add(ring);
-  const s=textSprite(label,'#ffd0c0',3.6,1.8);s.position.y=6.4;g.add(s);scene.add(g);return g}
+  scene.add(g);return g}
 // 正義號：和遊戲裡一樣有巨大的翅膀和身體，會擋住視野（只擋畫面，沒有碰撞）。胯下留空，看得到站在同一點的巡航驅逐者
-function makeJustice(label){const g=new THREE.Group();
+function makeJustice(){const g=new THREE.Group(),model=new THREE.Group();model.scale.setScalar(0.75);g.add(model);
   const mat=c=>new THREE.MeshLambertMaterial({color:c,emissive:c,emissiveIntensity:0.18,side:THREE.DoubleSide});
   const body=mat(0x9b3a22),dark=mat(0x5a2418),trim=mat(0xc9a24a);
-  const part=(geo,m,x,y,z,rz=0)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.rotation.z=rz;g.add(o)};
+  const part=(geo,m,x,y,z,rz=0)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.rotation.z=rz;model.add(o)};
   const box=(w,h,d)=>new THREE.BoxGeometry(w,h,d);
   for(const s of[-1,1]){ // 腿、肩、手臂
     part(box(2.2,1,3.4),dark,s*2.8,0.5,0.4);part(box(1.8,6,2),body,s*2.8,3.8,0,s*0.06);
@@ -205,11 +206,11 @@ function makeJustice(label){const g=new THREE.Group();
     [blade([[0,-1],[9,1],[15,0.5],[11,-1],[12,-2.6],[1,-3.2]]),dark,-0.5],
     [blade([[0,-2.6],[8,-4],[12,-7],[7,-5.8],[1,-4.4]]),dark,-1]];
   for(const s of[-1,1]){const w=new THREE.Group();w.position.set(s*2,11.5,-2.4);w.scale.x=s;w.rotation.y=s*0.3;
-    for(const[geo,m,z]of blades){const o=new THREE.Mesh(geo,m);o.position.z=z;w.add(o)}g.add(w)}
+    for(const[geo,m,z]of blades){const o=new THREE.Mesh(geo,m);o.position.z=z;w.add(o)}model.add(w)}
   const ring=new THREE.Mesh(new THREE.RingGeometry(5.7,5.95,64,1,0.75*Math.PI,1.5*Math.PI),new THREE.MeshBasicMaterial({color:0x9b3a22,side:THREE.DoubleSide}));
   ring.rotation.x=-Math.PI/2;ring.position.y=0.05;g.add(ring);
-  const s=textSprite(label,'#ffd0c0',3.6,1.8);s.position.y=16;g.add(s);scene.add(g);return g}
-const bj={g:makeJustice('正義'),x:0,z:0,face:0},cc={g:makeBoss(0x35558a,'巡航'),x:0,z:0,face:Math.PI};
+  scene.add(g);return g}
+const bj={g:makeJustice(),x:0,z:0,face:0},cc={g:makeBoss(0x35558a),x:0,z:0,face:Math.PI};
 
 // 帶毒標記：法槌＋三個繞著轉的判決字母（顏色跟字母一致）
 const letterTex=LET.map((t,i)=>canvasTex(128,128,g=>{g.font='700 104px "Times New Roman",serif';g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';
@@ -515,9 +516,11 @@ function segDist(a,b,p){const dx=b.x-a.x,dz=b.z-a.z,l2=dx*dx+dz*dz;const k=l2?Ma
 function hitShield(){if(S.shield<=0)return;S.shield--;flash(new THREE.CircleGeometry(1.5,24),0x60ffc0,S.shieldPos.x,S.shieldPos.z,0,0.4);if(S.shield<=0)drop('shieldM')}
 
 // 王的移動
-// 中間站位期間 MT／ST 讓兩隻王停在正中央，第一次傳毒後（GO）才往 A、C 拉開
+// 第一次傳毒（GO）之前正義號跟著 MT、巡航跟著 ST；之後照路線往 A、C 拉開
 const BJ_PATH=[[0,P(0,0)],[GO,P(0,-9)],[124,P(-11,-1)]];
 const CC_PATH=[[0,P(0,0)],[GO,P(0,12)],[104,P(-13,8)],[124,P(-11,1.2)]];
+// 王只會追坦克，追到身前 SQ 格就停。開場兩隻王在正中央；出去引導再回來後停在坦克外側，不會自己回到中央
+function lead(b,r){const a=actors[r],d=dist(a,b),k=SQ/d;return d>SQ?P(a.x+(b.x-a.x)*k,a.z+(b.z-a.z)*k):b}
 function moveBoss(b,target,dt){const dx=target.x-b.x,dz=target.z-b.z,l=Math.hypot(dx,dz);if(l>0.05){const s=Math.min(5*dt,l);b.x+=dx/l*s;b.z+=dz/l*s}}
 
 // ===== 移動 =====
@@ -561,7 +564,7 @@ function step(dt){
   }
   for(const r of ROLES){const a=actors[r],d=Math.hypot(a.x,a.z);if(d>CFG.R-0.3){a.x*=(CFG.R-0.3)/d;a.z*=(CFG.R-0.3)/d;fail(r,'掉出場外')}}
   castStep(dt,px0,pz0);
-  moveBoss(bj,pathAt(BJ_PATH,S.t),S.jumped?0:dt);moveBoss(cc,pathAt(CC_PATH,S.t),dt);
+  moveBoss(bj,S.t<GO?lead(bj,'MT'):pathAt(BJ_PATH,S.t),S.jumped?0:dt);moveBoss(cc,S.t<GO?lead(cc,'ST'):pathAt(CC_PATH,S.t),dt);
   nisiStep();events();
   if(!alive().length&&!S.wiped)wipe('全員倒地 → 全滅');
   if(S.wiped||S.t>=T.end)finish(); // 全滅就直接結算
@@ -587,14 +590,14 @@ function finish(){running=false;
   $('result').style.display='block'}
 
 // ===== 輸入 =====
-const cam={yaw:0,pitch:0.95,dist:28};
+const cam={yaw:0,pitch:0.95,dist:20};
 SIM.view(cam); // 記住視角（縮放不記）
 let drag=null;
 canvas.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY};canvas.setPointerCapture(e.pointerId)});
 canvas.addEventListener('pointermove',e=>{if(!drag)return;cam.yaw-=(e.clientX-drag.x)*0.006;cam.pitch=Math.min(1.5,Math.max(0.12,cam.pitch+(e.clientY-drag.y)*0.005));drag={x:e.clientX,y:e.clientY}});
 canvas.addEventListener('pointerup',()=>drag=null);
 canvas.addEventListener('contextmenu',e=>e.preventDefault());
-canvas.addEventListener('wheel',e=>{e.preventDefault();cam.dist=Math.min(40,Math.max(6,cam.dist+e.deltaY*0.02))},{passive:false});
+canvas.addEventListener('wheel',e=>{e.preventDefault();cam.dist=Math.min(20,Math.max(6,cam.dist+e.deltaY*0.02))},{passive:false});
 // 技能鍵可自訂；按鍵和 GCD 與其他模擬器共用同一份設定
 let binds={sprint:{code:'Digit1',label:'1',pad:SIM.PAD_DEFAULT.sprint},arms:{code:'Digit2',label:'2',pad:SIM.PAD_DEFAULT.arms},atk:{code:'Digit3',label:'3',pad:SIM.PAD_DEFAULT.atk}},waiting=null,gcd=CFG.ATK_CD,pad=null;
 const BK=['sprint','arms','atk'],MODS=['ControlLeft','ControlRight','AltLeft','AltRight','ShiftLeft','ShiftRight','MetaLeft','MetaRight','OSLeft','OSRight'];
