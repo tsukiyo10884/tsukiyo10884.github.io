@@ -62,7 +62,7 @@
     {#if !records && !status.error}
         <Divider title={status.message} />
     {/if}
-    {#if records}<button id="beta" onclick={openBeta}>新版頁面(beta版)</button>{/if}
+    {#if records}<button id="beta" onclick={openBeta}>廚歌分析</button>{/if}
     <div id="result-container" class="my-4" class:d-none={!records}>
         <div id="div-rating-chart" class="mb-4">
             <div id="rating-chart-title" class="text-center mb-3">
