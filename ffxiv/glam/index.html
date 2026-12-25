@@ -130,7 +130,9 @@ label.f input:focus,label.f textarea:focus,.slot input:focus{border-color:var(--
 #lkres .lkb{display:flex;gap:6px;margin-left:auto}
 #lkres .lkb a,#lkres .lkb button{display:inline-flex;align-items:center;min-height:32px;padding:0 10px;font-size:13px;line-height:1;border:1px solid var(--line);border-radius:3px;color:var(--ink);text-decoration:none}
 #lkres .lkb button:disabled{opacity:.45;cursor:default}
-#lkres .lku{flex-basis:100%;display:flex;flex-wrap:wrap;gap:6px;padding-left:36px}
+#lkres .sw{margin:0 5px}
+#lkres .acq{flex-basis:100%;order:1;padding-left:36px;line-height:1.5}
+#lkres .lku{order:2;flex-basis:100%;display:flex;flex-wrap:wrap;gap:6px;padding-left:36px}
 #lkres .lku[hidden]{display:none}
 #lkres .lku button{min-height:32px;padding:0 10px;font-size:13px}
 #lkres .lku button small{margin-left:6px}
@@ -264,7 +266,7 @@ footer{border-top:1px solid var(--line);color:var(--mute);font-size:13px;padding
 <dialog id="look" aria-labelledby="lkt" style="width:min(640px,100vw - 24px)">
   <div class="dh"><h2 id="lkt">查裝備</h2><button type="button" id="lkclose">關閉</button></div>
   <div class="db">
-    <label class="f">裝備名稱（繁中、簡中、日、英都可以），要查很多件就一行寫一件
+    <label class="f">裝備或染劑名稱（繁中、簡中、日、英都可以），要查很多件就一行寫一件
       <textarea id="lkq" rows="5" autocomplete="off" spellcheck="false"></textarea></label>
     <div id="lkres" aria-live="polite"></div>
   </div>
@@ -281,8 +283,9 @@ footer{border-top:1px solid var(--line);color:var(--mute);font-size:13px;padding
       <li>按「貼上文字快速填入」，一行寫一件裝備，染劑放在括號裡，例如 <code>阿拉米格長外衣(天空藍/素雪白)</code>。</li>
       <li>也可以直接貼上 Eorzea Collection 的裝備列表，部位和染劑會自動分好。</li>
       <li>如果名稱打錯或找不到，預覽會列出相近的名稱，點一下就能改。</li></ul></section>
-    <section><h3>只想查裝備</h3><ul>
-      <li>按「查裝備」，貼上任何語言的名稱或清單，會列出繁中名稱和灰機 wiki 連結，不會新增或改到任何幻化。右邊可以直接到市場查價，或看衣櫃裡哪幾套用到這件裝備。</li></ul></section>
+    <section><h3>只想查裝備或染劑</h3><ul>
+      <li>按「查裝備」，貼上任何語言的名稱或清單，會列出繁中名稱和灰機 wiki 連結，不會新增或改到任何幻化。右邊可以直接到市場查價，或看衣櫃裡哪幾套用到。</li>
+      <li>染劑也能查：輸入色名或「○○染劑」，會一併列出取得方式；只打「染劑」會列出全部。</li></ul></section>
     <section><h3>職業與註記</h3><ul>
       <li>適用職業可以多選，輸入「近戰」「坦克」「補師」等分類會一次加入整組；選「全職業」則清空，代表不限職業。</li>
       <li>儲存時會依裝備自動在名稱後面註記最低等級，若裝備與你選的職業不合，會標「待7.4幻化解禁」。</li></ul></section>
@@ -376,7 +379,7 @@ function loadData(){
   if(!dataP)dataP=Promise.all([fetch("items.json").then(r=>r.json()),fetch("stains.json").then(r=>r.json()),fetch("jobs.json").then(r=>r.json()),fetch("jobcats.json").then(r=>r.json())]).then(([it,st,jl,jc])=>{
     JOBCAT=new Map(Object.entries(jc).map(([k,v])=>[+k,[v[0],new Set(v[1])]]));
     ITEMS=it.map(([id,slot,dye,tc,chs,ja,en,icon,lv,cat,cv])=>{const o={id,slot,dye,tc,chs:chs||tc,ja,en,icon,lv,cat,cv};o.k=[tc,o.chs,ja,en].map(norm);BYID.set(id,o);return o});
-    STAINS=st.map(([id,color,tc,chs,ja,en,acq,alt])=>{const o={id,color,tc,chs:chs||tc,ja,en:en.trim(),acq:acq||"",alt:alt||""};o.k=[tc,o.chs,ja,o.en].concat(o.alt?[o.alt]:[]).map(norm);DYEBY.set(tc,o);if(o.alt)DYEBY.set(o.alt,o);return o});
+    STAINS=st.map(([id,color,tc,chs,ja,en,acq,alt,item])=>{const o={id,color,tc,chs:chs||tc,ja,en:en.trim(),acq:acq||"",alt:alt||"",item:item||0};o.k=[tc,o.chs,ja,o.en].concat(o.alt?[o.alt]:[]).map(norm);DYEBY.set(tc,o);if(o.alt)DYEBY.set(o.alt,o);return o});
     buildJobs(jl);slotIcons();backfill();
     if(viewing&&$("view").open)openView(viewing);
   }).catch(()=>{dataP=null;toast("裝備資料載入失敗，仍可手動輸入")});
@@ -756,34 +759,56 @@ function parsePaste(text){
 }
 /* ---------- 查裝備（只查不存） ---------- */
 const LKMAX=20;
+/* 染劑：接受色名或染劑道具名（○○染劑／○○ Dye／カララント:○○），裝備後面括號裡的染劑也一併列出 */
+const dyeName=s=>s.replace(/^\s*カララント\s*[:：]/,"").replace(/\s*(染色劑|染劑|染剂|\bdye)\s*$/i,"");
+function lookupDye(line,marked){
+  const q=dyeName(line),n=norm(q);
+  if(!n)return marked?STAINS:[];
+  const c=STAINS.filter(o=>o.k.some(k=>k===n));
+  return c.length?c:STAINS.filter(o=>o.k.some(k=>k.includes(n)));
+}
 function lookup(raw){
-  const line=raw.replace(/^(主手|副手|頭部|頭|身體|身|手部|手|腿部|腿|腳部|腳|耳飾|項鍊|手鐲|右指環|左指環|指環|戒指)(?:備選)?\s*[:：]\s*/,"");
+  const line=raw.replace(/^(主手|副手|頭部|頭|身體|身|手部|手|腿部|腿|腳部|腳|耳飾|項鍊|手鐲|右指環|左指環|指環|戒指|染劑|染色)(?:備選)?\s*[:：]\s*/,"");
+  const marked=dyeName(line)!==line;
   const bare=line.replace(/\s*[（(［\[][^）)］\]]*[）)］\]]\s*$/,"");   // 去掉後面括號裡的染劑
   const names=[line,bare].filter(n=>norm(n));
   const uniq=l=>[...new Map(l.map(o=>[o.tc,o])).values()];
-  for(const nm of names){const n=norm(nm),c=ITEMS.filter(o=>o.k.some(k=>k===n));if(c.length)return{list:uniq(c)}}
+  if(marked){const d=lookupDye(line,true);   // 寫明是染劑就只查染劑
+    return d.length?{dyes:d,list:[]}:{dyes:similar(STAINS,dyeName(line),null,5),list:[],guess:true}}
+  const inParen=line.slice(bare.length).replace(/^\s*[（(［\[]|[）)］\]]\s*$/g,"");
+  const paren=inParen?[...new Set(tokenize(inParen).map(t=>stainOf(dyeName(t))).filter(Boolean))]:[];
+  const exact=lookupDye(bare).filter(o=>o.k.includes(norm(bare)));
+  for(const nm of names){const n=norm(nm),c=ITEMS.filter(o=>o.k.some(k=>k===n));if(c.length)return{list:uniq(c),dyes:[...new Set([...exact,...paren])]}}
+  if(exact.length)return{list:[],dyes:exact};
+  const dyes=[...new Set([...lookupDye(bare),...paren])];
   for(const nm of names){const n=norm(nm),c=ITEMS.filter(o=>o.k.some(k=>k.includes(n)));
-    if(c.length)return{list:uniq(c).sort((a,b)=>a.tc.length-b.tc.length)}}
-  return{list:uniq(similar(ITEMS,bare,null,5)),guess:true};
+    if(c.length)return{list:uniq(c).sort((a,b)=>a.tc.length-b.tc.length),dyes}}
+  if(dyes.length)return{list:[],dyes};
+  return{list:uniq(similar(ITEMS,bare,null,5)),dyes:similar(STAINS,bare,null,3),guess:true};
 }
 const marketUrl=it=>"https://beherw.github.io/FFXIV_Market/item/"+it.id;   // 繁中服市場查價（貝爾的市場小屋）
-/* 衣櫃裡用到這件裝備的紀錄（主選與備選都算） */
-function usedIn(name){
-  const out=[],same=s=>s.item===name||(s.id&&BYID.get(s.id)?.tc===name);
+/* 衣櫃裡用到這件裝備（或這個染劑）的紀錄，主選與備選都算 */
+function usedIn(name,isDye){
+  const st=isDye&&DYEBY.get(name);
+  const out=[],same=st?s=>[s.d1,s.d2].some(d=>d&&DYEBY.get(d)===st):s=>s.item===name||(s.id&&BYID.get(s.id)?.tc===name);
   for(const o of items){const where=[];
     SLOTS.forEach(([k,n])=>{const s=(o.slots||{})[k];if(!s)return;if(same(s))where.push(n);else if((s.alts||[]).some(same))where.push(n+"備選")});
     if(where.length)out.push({o,where})}
   return out;
 }
-const lookRow=o=>{const n=usedIn(o.tc).length;
-  return`<li>${iconImg(o,"ic")}<a class="wk" href="${esc(wikiUrl(o))}" target="_blank" rel="noopener noreferrer" title="在灰機 wiki 查看（新分頁）">${esc(o.tc)}</a>${o.lv?`<small>Lv${o.lv}</small>`:""}${o.cv?"<small>繁中服尚未實裝・暫譯</small>":""}<span class="lkb">${o.cv?"":`<a href="${esc(marketUrl(o))}" target="_blank" rel="noopener noreferrer" title="繁中服市場查價（新分頁）">查價</a>`}<button type="button" data-used="${esc(o.tc)}" aria-expanded="false"${n?"":" disabled"}>${n?"衣櫃 "+n+" 套":"衣櫃沒用到"}</button></span><div class="lku" hidden></div></li>`};
+const usedBtn=(name,isDye)=>{const n=usedIn(name,isDye).length;
+  return`<button type="button" data-used="${esc(name)}"${isDye?" data-isdye":""} aria-expanded="false"${n?"":" disabled"}>${n?"衣櫃 "+n+" 套":"衣櫃沒用到"}</button>`};
+const dyeRow=o=>{const name=o.tc+"染劑";
+  return`<li><i class="sw" style="background:${esc(o.color)}"></i><a class="wk" href="${esc(wikiUrl({chs:o.chs+"染剂"}))}" target="_blank" rel="noopener noreferrer" title="在灰機 wiki 查看（新分頁）">${esc(name)}</a>${o.alt?`<small>${esc(o.alt)}</small>`:""}<span class="lkb">${o.item?`<a href="${esc(marketUrl({id:o.item}))}" target="_blank" rel="noopener noreferrer" title="繁中服市場查價（新分頁）">查價</a>`:""}${usedBtn(o.tc,true)}</span>${o.acq?`<small class="acq">${acqBr(o.acq)}</small>`:""}<div class="lku" hidden></div></li>`};
+const lookRow=o=>{
+  return`<li>${iconImg(o,"ic")}<a class="wk" href="${esc(wikiUrl(o))}" target="_blank" rel="noopener noreferrer" title="在灰機 wiki 查看（新分頁）">${esc(o.tc)}</a>${o.lv?`<small>Lv${o.lv}</small>`:""}${o.cv?"<small>繁中服尚未實裝・暫譯</small>":""}<span class="lkb">${o.cv?"":`<a href="${esc(marketUrl(o))}" target="_blank" rel="noopener noreferrer" title="繁中服市場查價（新分頁）">查價</a>`}${usedBtn(o.tc)}</span><div class="lku" hidden></div></li>`};
 function drawLook(){
   const text=$("lkq").value,box=$("lkres");
   if(!text.trim()){box.innerHTML="";return}
   if(!ITEMS){box.innerHTML="<p>裝備資料載入中…</p>";loadData().then(()=>{if(ITEMS)drawLook();else box.innerHTML="<p>裝備資料載入失敗，請重新整理再試</p>"});return}
   const lines=(ecConvert(text)??text).split(/\r?\n/).map(x=>x.trim()).filter(l=>norm(l)&&l!=="—"&&!/^(【|職業|标签|標籤|備註|备注)/.test(l));
-  box.innerHTML=lines.map(l=>{const r=lookup(l),n=r.list.length;
-    return`<section><h3>${esc(l)}${r.guess?(n?"：找不到，相近的名稱有":"：找不到這件裝備"):""}</h3><ul>${r.list.slice(0,LKMAX).map(lookRow).join("")}</ul>${n>LKMAX?`<p>共 ${n} 件，只列出前 ${LKMAX} 件，名稱打完整一點可以縮小範圍。</p>`:""}</section>`}).join("");
+  box.innerHTML=lines.map(l=>{const r=lookup(l),n=r.list.length,d=r.dyes||[],all=!norm(dyeName(l));
+    return`<section><h3>${esc(l)}${r.guess?(n||d.length?"：找不到，相近的名稱有":"：找不到這件裝備或染劑"):""}</h3><ul>${(all?d:d.slice(0,LKMAX)).map(dyeRow).join("")}${r.list.slice(0,LKMAX).map(lookRow).join("")}</ul>${!all&&d.length>LKMAX?`<p>共 ${d.length} 種染劑，只列出前 ${LKMAX} 種。</p>`:""}${n>LKMAX?`<p>共 ${n} 件，只列出前 ${LKMAX} 件，名稱打完整一點可以縮小範圍。</p>`:""}</section>`}).join("");
 }
 let lkTimer=0;
 $("lkq").oninput=()=>{clearTimeout(lkTimer);lkTimer=setTimeout(drawLook,250)};
@@ -793,7 +818,7 @@ $("lkres").onclick=e=>{
   if(open){const o=items.find(x=>x.id===open.dataset.open);if(o)openView(o);return}
   const b=e.target.closest("[data-used]");if(!b)return;
   const box=b.closest("li").querySelector(".lku"),show=box.hidden;
-  if(show)box.innerHTML=usedIn(b.dataset.used).map(({o,where})=>`<button type="button" data-open="${esc(o.id)}">${esc(o.name||"未命名")}<small>${esc(where.join("、"))}</small></button>`).join("")||"<small>衣櫃裡已經沒有用到這件的紀錄</small>";
+  if(show)box.innerHTML=usedIn(b.dataset.used,"isdye" in b.dataset).map(({o,where})=>`<button type="button" data-open="${esc(o.id)}">${esc(o.name||"未命名")}<small>${esc(where.join("、"))}</small></button>`).join("")||"<small>衣櫃裡已經沒有相關紀錄</small>";
   box.hidden=!show;b.setAttribute("aria-expanded",String(show));
 };
 $("lkclose").onclick=()=>$("look").close();

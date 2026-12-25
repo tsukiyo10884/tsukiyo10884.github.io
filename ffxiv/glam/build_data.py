@@ -55,8 +55,9 @@ import os
 old_extra = {}
 if os.path.exists('stains.json'):
     for s in json.load(open('stains.json', encoding='utf-8')):
-        if len(s) > 6: old_extra[s[1]] = s[6:]
+        if len(s) > 6: old_extra[s[1]] = s[6:8]
 
+dye_item = {n['tc']: i for i, n in names.items() if n.get('tc', '').endswith('染劑')}
 sn = {}; en_st = None
 for l in ['tc','chs','ja','en']:
     rs = rows(l, 'Stain')
@@ -69,9 +70,12 @@ for row in en_st:
     i = int(row[0]); n = sn.get(i, {})
     if i == 0 or not (n.get('en') or n.get('chs')): continue
     chs = n.get('chs', ''); tc = n.get('tc') or (cc.convert(chs) if chs else '')
-    # [id, 顏色, 繁中, 簡中, 日, 英, 繁中服取得方式, 繁中服名稱別名(與資料名稱不同時才有)]
+    # [id, 顏色, 繁中, 簡中, 日, 英, 繁中服取得方式, 繁中服名稱別名(與資料名稱不同時才有), 染劑道具id]
     color = '#%06x' % int(row[1])
-    st.append([i, color, tc, chs if chs != tc else '', n.get('ja',''), n.get('en','').strip()] + old_extra.get(color, []))
+    extra = (old_extra.get(color, []) + ['', ''])[:2]
+    alt_name = extra[1]
+    item = dye_item.get(tc + '染劑') or dye_item.get(alt_name + '染劑') or 0   # 染劑道具 id，市場查價用
+    st.append([i, color, tc, chs if chs != tc else '', n.get('ja',''), n.get('en','').strip()] + extra + [item])
 json.dump(st, open('stains.json','w',encoding='utf-8'), ensure_ascii=False, separators=(',',':'))
 print('stains', len(st))
 
