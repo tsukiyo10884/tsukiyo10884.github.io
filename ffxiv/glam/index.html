@@ -54,6 +54,7 @@ header p{margin:8px 0 0;color:var(--mute);max-width:60ch;font-size:15px}
 <div class="bar"><div class="wrap">
   <input id="q" type="search" placeholder="搜尋名稱、裝備、染劑、職業…" aria-label="搜尋">
   <button id="favbtn" class="chip" aria-pressed="false">★ 只看最愛</button>
+  <button type="button" id="bfil" class="chip" aria-pressed="false">詳細篩選</button>
   <button id="add" class="pri">＋ 新增幻化</button>
   <button type="button" id="blook" class="chip">查裝備</button>
   <button id="bexp" class="chip">匯出備份</button><button id="bimp" class="chip">匯入備份</button><button id="bcloud" class="chip">☁ 登入同步</button>
@@ -136,6 +137,34 @@ label.f input:focus,label.f textarea:focus,.slot input:focus{border-color:var(--
 #lkres .lku[hidden]{display:none}
 #lkres .lku button{min-height:32px;padding:0 10px;font-size:13px}
 #lkres .lku button small{margin-left:6px}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg label{display:flex;align-items:center;gap:6px;min-height:44px;padding:0 12px;border:1px solid var(--line);border-radius:3px;color:var(--ink);cursor:pointer}
+.seg label:has(:checked){border-color:var(--glow);background:#27404d}
+.hairbox{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.hairbox img{width:56px;height:56px;border:1px solid #3d3a2c;border-radius:2px;background:var(--inset)}
+.hairbox img[hidden]{display:none}
+.lim{min-height:28px;padding:0 8px;font-size:12px;color:#ffd9a0;border-color:#8a6a2a;background:#2b2415}
+.cw .lim{position:absolute;left:17px;top:46px}
+#hfil{display:grid;gap:8px}
+#hfil>div{display:flex;flex-wrap:wrap;gap:6px}
+#hq{border:1px solid var(--line);border-radius:3px;padding:0 12px;min-height:44px;background:var(--inset);width:100%}
+#hgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
+#hgrid button{display:grid;gap:4px;justify-items:center;align-content:start;padding:6px;font-size:12px;line-height:1.3;overflow-wrap:anywhere;content-visibility:auto;contain-intrinsic-size:auto 120px}
+#hgrid img{width:64px;height:64px}
+#hgrid button[aria-pressed=true]{border-color:var(--glow);background:#27404d}
+#hgrid small{color:#ffd9a0}
+#limb table td,#limb table th{text-align:center}
+#limb table th:first-child,#limb table td:first-child{text-align:start}
+#limb .no{color:var(--mute)}
+.checks{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:6px}
+.checks label{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 10px;border:1px solid var(--line);border-radius:3px;cursor:pointer}
+.checks label:has(:checked){border-color:var(--glow);background:#27404d}
+.fgrp{display:flex;flex-wrap:wrap;gap:6px}
+.fdb h3{font-size:14px;color:var(--gold);margin-bottom:6px}
+.jic{width:44px;height:44px;min-height:44px;padding:2px;display:grid;place-items:center}
+.jic img{width:36px;height:36px}
+.jic[aria-pressed=false] img{opacity:.55}
+.jic[aria-pressed=true]{border-color:var(--glow);background:#27404d;box-shadow:0 0 0 1px var(--glow)}
 .helptxt{gap:18px}
 .helptxt h3{font-size:16px;color:var(--gold);margin-bottom:6px}
 .helptxt ul{margin:0;padding-left:1.2em;display:grid;gap:6px}
@@ -220,6 +249,11 @@ footer{border-top:1px solid var(--line);color:var(--mute);font-size:13px;padding
         <label class="f">標籤（用逗號或空白分隔）<input id="f_tags" placeholder="例：冬季 正式 戰鬥"></label>
         <label class="f">目前存在投影台第幾格（選填）<input id="f_plate" inputmode="numeric" placeholder="例：7"></label>
       </div>
+      <div class="two">
+        <div class="f"><span id="sexlbl">性別</span><div class="seg" role="radiogroup" aria-labelledby="sexlbl"><label><input type="radio" name="sex" value="" checked>通用</label><label><input type="radio" name="sex" value="m">限男性</label><label><input type="radio" name="sex" value="f">限女性</label></div><small id="sexhint" style="color:#ffd9a0"></small></div>
+        <div class="f"><span>種族（可多選）</span><div class="hairbox"><button type="button" id="rpick">選擇種族</button><span id="rname" style="color:var(--ink)">通用</span></div><small id="rhint" style="color:#ffd9a0"></small></div>
+        <div class="f"><span>髮型</span><div class="hairbox"><img id="himg" alt="" hidden><span id="hname" style="color:var(--ink)"></span><button type="button" id="hpick">選擇髮型</button><button type="button" id="hclear" hidden>清除</button></div><small id="hwarn" style="color:#ffd9a0"></small></div>
+      </div>
       <div class="shot">
         <div class="pics" id="pics"></div>
         <label class="f">截圖（遊戲內拍照或螢幕截圖，可一次選多張）<input id="f_img" type="file" accept="image/png,image/jpeg,image/webp" multiple></label>
@@ -272,6 +306,38 @@ footer{border-top:1px solid var(--line);color:var(--mute);font-size:13px;padding
   </div>
 </dialog>
 
+<dialog id="hairdlg" aria-labelledby="hdt" style="width:min(720px,100vw - 24px)">
+  <div class="dh"><h2 id="hdt">選擇髮型</h2><button type="button" id="hairclose">關閉</button></div>
+  <div class="db">
+    <div id="hfil"><div id="hsex" aria-label="性別篩選"></div><div id="hrace" aria-label="種族篩選"></div><input id="hq" type="search" placeholder="搜尋髮型名稱（基本髮型沒有名稱）" aria-label="搜尋髮型名稱"></div>
+    <div id="hgrid"></div>
+  </div>
+</dialog>
+
+<dialog id="races" aria-labelledby="rat" style="width:min(480px,100vw - 24px)">
+  <div class="dh"><h2 id="rat">選擇種族</h2><button type="button" id="raclose">完成</button></div>
+  <div class="db">
+    <p style="margin:0;font-size:13px;color:var(--mute)">全選或全不選都算「通用」。</p>
+    <div class="fgrp"><button type="button" class="chip" id="raall">全選</button><button type="button" class="chip" id="ranone">全不選</button></div>
+    <div class="checks" id="rachecks"></div>
+  </div>
+</dialog>
+
+<dialog id="fil" aria-labelledby="flt" style="width:min(560px,100vw - 24px)">
+  <div class="dh"><h2 id="flt">詳細篩選</h2><button type="button" id="flclose">完成</button></div>
+  <div class="db fdb">
+    <section><h3>性別</h3><div class="fgrp" id="flsex"></div></section>
+    <section><h3>種族（可多選）</h3><div class="fgrp" id="flrace"></div></section>
+    <section><h3>職業（可多選）</h3><div id="fljob" style="display:grid;gap:6px"></div></section>
+  </div>
+  <div class="df"><div><button type="button" id="flclear">清除篩選</button></div><div id="flcount" aria-live="polite" style="align-self:center;color:var(--mute);font-size:14px"></div></div>
+</dialog>
+
+<dialog id="limit" aria-labelledby="lit" style="width:min(400px,100vw - 24px)">
+  <div class="dh"><h2 id="lit">可使用的種族</h2><button type="button" id="limclose">關閉</button></div>
+  <div class="db" id="limb"></div>
+</dialog>
+
 <dialog id="help" aria-labelledby="hlt" style="width:min(640px,100vw - 24px)">
   <div class="dh"><h2 id="hlt">使用說明</h2><button type="button" id="hclose">關閉</button></div>
   <div class="db helptxt">
@@ -286,6 +352,12 @@ footer{border-top:1px solid var(--line);color:var(--mute);font-size:13px;padding
     <section><h3>只想查裝備或染劑</h3><ul>
       <li>按「查裝備」，貼上任何語言的名稱或清單，會列出繁中名稱和灰機 wiki 連結，不會新增或改到任何幻化。右邊可以直接到市場查價，或看衣櫃裡哪幾套用到。</li>
       <li>染劑也能查：輸入色名或「○○染劑」，會一併列出取得方式；只打「染劑」會列出全部。</li></ul></section>
+    <section><h3>性別與髮型</h3><ul>
+      <li>性別預設「通用」。同一件衣服男女穿起來可能不一樣，可以自己設「限男性」「限女性」；主選裝備本身限性別時會自動標示。</li>
+      <li>種族可以多選，全選或全不選都算「通用」。</li>
+      <li>上方「詳細篩選」可依性別、種族、職業找幻化；篩「男性」會列出限男性和通用的，沒限定種族或職業的幻化也會一起列出。</li>
+      <li>按「選擇髮型」可以用性別、種族和名稱篩選。基本髮型沒有名稱，請看圖挑。</li>
+      <li>主選裝備或髮型有使用限制時會標「⚠️種族限定」或「⚠️性別限定」，點一下可以看哪些種族、性別能用。</li></ul></section>
     <section><h3>職業與註記</h3><ul>
       <li>適用職業可以多選，輸入「近戰」「坦克」「補師」等分類會一次加入整組；選「全職業」則清空，代表不限職業。</li>
       <li>儲存時會依裝備自動在名稱後面註記最低等級，若裝備與你選的職業不合，會標「待7.4幻化解禁」。</li></ul></section>
@@ -376,9 +448,9 @@ function addAlt(k,v){
 let JOBCAT=new Map(),JOBKEY=new Map(),ITEMS=null,STAINS=null,BYID=new Map(),DYEBY=new Map(),dataP=null;
 const norm=s=>String(s||"").toLowerCase().replace(/[\s·・\-'’]/g,"");
 function loadData(){
-  if(!dataP)dataP=Promise.all([fetch("items.json").then(r=>r.json()),fetch("stains.json").then(r=>r.json()),fetch("jobs.json").then(r=>r.json()),fetch("jobcats.json").then(r=>r.json())]).then(([it,st,jl,jc])=>{
+  if(!dataP)dataP=Promise.all([fetch("items.json").then(r=>r.json()),fetch("stains.json").then(r=>r.json()),fetch("jobs.json").then(r=>r.json()),fetch("jobcats.json").then(r=>r.json()),fetch("equiplimit.json").then(r=>r.json())]).then(([it,st,jl,jc,sx])=>{
     JOBCAT=new Map(Object.entries(jc).map(([k,v])=>[+k,[v[0],new Set(v[1])]]));
-    ITEMS=it.map(([id,slot,dye,tc,chs,ja,en,icon,lv,cat,cv])=>{const o={id,slot,dye,tc,chs:chs||tc,ja,en,icon,lv,cat,cv};o.k=[tc,o.chs,ja,en].map(norm);BYID.set(id,o);return o});
+    ITEMS=it.map(([id,slot,dye,tc,chs,ja,en,icon,lv,cat,cv])=>{const o={id,slot,dye,tc,chs:chs||tc,ja,en,icon,lv,cat,cv};o.k=[tc,o.chs,ja,en].map(norm);o.blocks=sx[id]||null;BYID.set(id,o);return o});
     STAINS=st.map(([id,color,tc,chs,ja,en,acq,alt,item])=>{const o={id,color,tc,chs:chs||tc,ja,en:en.trim(),acq:acq||"",alt:alt||"",item:item||0};o.k=[tc,o.chs,ja,o.en].concat(o.alt?[o.alt]:[]).map(norm);DYEBY.set(tc,o);if(o.alt)DYEBY.set(o.alt,o);return o});
     buildJobs(jl);slotIcons();backfill();
     if(viewing&&$("view").open)openView(viewing);
@@ -388,7 +460,7 @@ function loadData(){
 const icon=id=>"https://v2.xivapi.com/api/asset?path=ui/icon/"+String(Math.floor(id/1000)*1000).padStart(6,"0")+"/"+String(id).padStart(6,"0")+".tex&format=png";
 const iconImg=(it,cls)=>it&&it.icon?`<img class="${cls}" src="${icon(it.icon)}" alt="">`:"";
 function slotIcons(){slotRows().forEach(row=>{const I=row.querySelector("input"),it=I.dataset.iid&&BYID.get(+I.dataset.iid),im=row.querySelector(".si");
-  if(it&&it.icon){im.src=icon(it.icon);im.hidden=false}else{im.hidden=true;im.removeAttribute("src")}})}
+  if(it&&it.icon){im.src=icon(it.icon);im.hidden=false}else{im.hidden=true;im.removeAttribute("src")}});drawHair()}
 /* ---------- jobs ---------- */
 let JOBLIST=[];
 const GROUPS=[
@@ -430,9 +502,10 @@ function annot(slots,jobNames){
 const wikiUrl=it=>"https://ff14.huijiwiki.com/wiki/"+encodeURIComponent("物品:"+it.chs.replace(/ /g,"_"));
 const itemLink=s=>{const it=s.id&&BYID.get(s.id);return it&&it.tc===s.item?`<a class="wk" href="${esc(wikiUrl(it))}" target="_blank" rel="noopener noreferrer" title="在灰機 wiki 查看（新分頁）">${esc(s.item)}</a>`:esc(s.item)};
 const noteHTML=o=>(o.lv?`<span class="an">Lv${o.lv}</span>`:"")+(o.wait74?`<span class="an w">待7.4幻化解禁</span>`:"");
+const needNote=o=>(o.lv===undefined||o.glimit===undefined)&&Object.values(o.slots||{}).some(s=>s.id);
 async function backfill(){   // 舊的幻化第一次載入裝備資料後補上註記
-  for(const o of items.filter(x=>x.lv===undefined&&Object.values(x.slots||{}).some(s=>s.id))){
-    const a=annot(o.slots,splitJobs(o.job));try{await persist({...o,lv:a.lv,wait74:a.wait})}catch{}}
+  for(const o of items.filter(needNote)){
+    const a=annot(o.slots,splitJobs(o.job));try{await persist({...o,lv:a.lv,wait74:a.wait,glimit:gearLimit(o.slots)})}catch{}}
 }
 const catName=o=>{const c=JOBCAT.get(o.cat);return c&&o.cat!==1?c[0]:""};
 let jobs=[];
@@ -472,7 +545,7 @@ async function acShow(inp){
   }
   const isDye=inp.dataset.ac==="dye",slot=+inp.dataset.slot;
   acRes=search(isDye?STAINS:ITEMS.filter(o=>o.slot===slot),q,isDye?20:40);acSel=acRes.length?0:-1;
-  ac.innerHTML=acRes.length?acRes.map(([o,h],i)=>`<li role="option" id="ac${i}" data-i="${i}" aria-selected="${i===acSel}">${isDye?`<i class="sw" style="background:${esc(o.color)}"></i>`:iconImg(o,"ic")}<div><b>${esc(o.tc)}</b>${o.cv?'<small style="display:inline;margin-left:6px">繁中服尚未實裝・暫譯</small>':''}${h>0&&h<4?`<small>${LANG[h]}：${esc(h===1?o.chs:h===2?o.ja:o.en)}</small>`:(!isDye&&o.en?`<small>${esc(o.en)}</small>`:"")}${isDye&&o.alt?`<small>繁中服名稱：${esc(o.alt)}</small>`:""}${isDye&&o.acq?`<small>繁中服：${acqBr(o.acq)}</small>`:""}</div>${!isDye&&o.lv?`<span class="lvt">Lv${o.lv}${catName(o)?" · "+esc(catName(o)):""}</span>`:""}</li>`).join(""):'<li class="msg">找不到，也可以直接輸入名稱</li>';
+  ac.innerHTML=acRes.length?acRes.map(([o,h],i)=>`<li role="option" id="ac${i}" data-i="${i}" aria-selected="${i===acSel}">${isDye?`<i class="sw" style="background:${esc(o.color)}"></i>`:iconImg(o,"ic")}<div><b>${esc(o.tc)}</b>${o.cv?'<small style="display:inline;margin-left:6px">繁中服尚未實裝・暫譯</small>':''}${!isDye&&o.blocks?`<small style="display:inline;margin-left:6px;color:#ffd9a0">⚠️${limitLabel(o)}</small>`:""}${h>0&&h<4?`<small>${LANG[h]}：${esc(h===1?o.chs:h===2?o.ja:o.en)}</small>`:(!isDye&&o.en?`<small>${esc(o.en)}</small>`:"")}${isDye&&o.alt?`<small>繁中服名稱：${esc(o.alt)}</small>`:""}${isDye&&o.acq?`<small>繁中服：${acqBr(o.acq)}</small>`:""}</div>${!isDye&&o.lv?`<span class="lvt">Lv${o.lv}${catName(o)?" · "+esc(catName(o)):""}</span>`:""}</li>`).join(""):'<li class="msg">找不到，也可以直接輸入名稱</li>';
   ac.hidden=false;inp.setAttribute("aria-expanded","true");if(acSel>=0)inp.setAttribute("aria-activedescendant","ac0");acPlace();
 }
 function acPick(i){
@@ -515,12 +588,12 @@ const MAXPIC=3;
 const imgIds=o=>Array.isArray(o.imgIds)?o.imgIds:(o.imgId?[o.imgId]:[]);   // 舊資料只有單一 imgId
 const imgList=o=>imgIds(o).map(k=>imgUrls.get(k)).filter(Boolean);
 const tagsOf=o=>Array.isArray(o.tags)?o.tags:[];
-const hay=o=>[o.name,o.job,o.notes,...tagsOf(o),...SLOTS.flatMap(([k])=>{const m=(o.slots||{})[k]||{};return[m,...(m.alts||[])].flatMap(s=>{const it=s.id&&BYID.get(s.id);return[s.item,s.d1,s.d2,...(it?[it.chs,it.ja,it.en]:[])]})})].join(" ").toLowerCase();
+const hay=o=>[o.name,o.job,o.notes,o.hair?.name,...tagsOf(o),...SLOTS.flatMap(([k])=>{const m=(o.slots||{})[k]||{};return[m,...(m.alts||[])].flatMap(s=>{const it=s.id&&BYID.get(s.id);return[s.item,s.d1,s.d2,...(it?[it.chs,it.ja,it.en]:[])]})})].join(" ").toLowerCase();
 const SIL='<svg viewBox="0 0 64 96" fill="currentColor" aria-hidden="true"><circle cx="32" cy="16" r="11"/><path d="M14 34c4-5 11-7 18-7s14 2 18 7l6 30h-9l-3-16-2 44h-8l-2-26-2 26h-8l-2-44-3 16H8z"/></svg>';
 
 function render(){
   const q=$("q").value.trim().toLowerCase();
-  const list=items.filter(o=>(cat==="all"||(cat==="wish")===!!o.wish)&&(!onlyFav||o.fav)&&(!filterTag||tagsOf(o).includes(filterTag))&&(!q||hay(o).includes(q)))
+  const list=items.filter(o=>(cat==="all"||(cat==="wish")===!!o.wish)&&(!onlyFav||o.fav)&&(!filterTag||tagsOf(o).includes(filterTag))&&(!q||hay(o).includes(q))&&advMatch(o))
     .sort((a,b)=>(b.fav?1:0)-(a.fav?1:0)||(b.updated||0)-(a.updated||0));
   $("count").innerHTML=`${items.length}<small>套幻化</small>`;
   const nw=items.filter(o=>o.wish).length;
@@ -530,7 +603,7 @@ function render(){
   $("tagrow").innerHTML=tags.length?[`<button class="chip" data-tag="" aria-pressed="${!filterTag}">全部</button>`,...tags.map(t=>`<button class="chip" data-tag="${esc(t)}" aria-pressed="${filterTag===t}">${esc(t)}</button>`)].join(""):"";
   $("grid").innerHTML=list.length?list.map(o=>{
     const pics=imgList(o),u=pics[0],filled=SLOTS.filter(([k])=>((o.slots||{})[k]||{}).item).length;
-    return `<div class="cw"><button class="card" data-id="${esc(o.id)}"><div class="ph">${u?`<img src="${esc(u)}" alt="" loading="lazy">`:SIL}${o.wish?'<span class="wishb">預計想穿</span>':""}${pics.length>1?`<span class="picn" aria-label="共 ${pics.length} 張截圖">▣ ${pics.length}</span>`:""}</div><div class="bd"><h3>${esc(o.name||"未命名")}${noteHTML(o)}</h3><div class="meta">${esc(o.job||"不限職業")} · ${filled} 個部位${o.plate?` · 投影台 ${esc(o.plate)}`:""}</div>${tagsOf(o).length?`<div class="tags">${tagsOf(o).map(t=>`<span class="tg">${esc(t)}</span>`).join("")}</div>`:""}</div></button><button type="button" class="favb" data-fav="${esc(o.id)}" aria-pressed="${!!o.fav}" aria-label="${o.fav?"取消最愛":"加入最愛"}：${esc(o.name||"未命名")}" title="${o.fav?"取消最愛":"加入最愛"}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.6l-5.8 3.1 1.1-6.5L2.6 9.6l6.5-.9z"/></svg></button></div>`}).join("")
+    return `<div class="cw"><button class="card" data-id="${esc(o.id)}"><div class="ph">${u?`<img src="${esc(u)}" alt="" loading="lazy">`:SIL}${o.wish?'<span class="wishb">預計想穿</span>':""}${pics.length>1?`<span class="picn" aria-label="共 ${pics.length} 張截圖">▣ ${pics.length}</span>`:""}</div><div class="bd"><h3>${esc(o.name||"未命名")}${noteHTML(o)}</h3><div class="meta">${SEX[sexOf(o)]?SEX[sexOf(o)]+" · ":""}${raceText(o,2)?esc(raceText(o,2))+" · ":""}${esc(o.job||"不限職業")} · ${filled} 個部位${o.plate?` · 投影台 ${esc(o.plate)}`:""}</div>${tagsOf(o).length?`<div class="tags">${tagsOf(o).map(t=>`<span class="tg">${esc(t)}</span>`).join("")}</div>`:""}</div></button><button type="button" class="favb" data-fav="${esc(o.id)}" aria-pressed="${!!o.fav}" aria-label="${o.fav?"取消最愛":"加入最愛"}：${esc(o.name||"未命名")}" title="${o.fav?"取消最愛":"加入最愛"}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.6l-5.8 3.1 1.1-6.5L2.6 9.6l6.5-.9z"/></svg></button>${limBtn(o)}</div>`}).join("")
     :`<div class="empty">${items.length?"<h2>找不到符合的幻化</h2>換個關鍵字或標籤試試。":"<h2>衣櫃還是空的</h2>按「＋ 新增幻化」記下你的第一套裝扮。"}</div>`;
 }
 
@@ -574,7 +647,7 @@ async function boot(){
     setStatus("這個瀏覽器無法使用本機儲存（可能是無痕模式），關閉頁面後資料會消失，請務必「匯出備份」。");
   }
   render();
-  if(items.some(o=>o.lv===undefined&&Object.values(o.slots||{}).some(s=>s.id)))loadData();
+  if(items.some(needNote))loadData();
 }
 
 /* o：套裝資料；blobs：新截圖 {imgId:Blob}；del：要刪除的舊截圖 id */
@@ -662,7 +735,7 @@ function fill(o){
   $("f_name").value=o.name||"";jobs=splitJobs(o.job);drawJobs();$("f_jobin").value="";$("f_tags").value=tagsOf(o).join(" ");$("f_plate").value=o.plate||"";
   $("f_notes").value=o.notes||"";$("f_fav").checked=!!o.fav;$("f_wish").checked=!!o.wish;$("f_img").value="";
   SLOTS.forEach(([k])=>{const s=(o.slots||{})[k]||{};altRows(k).forEach(r=>r.remove());setRow(groupOf(k).querySelector(".slot"),s);(s.alts||[]).forEach(v=>addAlt(k,v));syncAlt(k)});
-  $("edel").hidden=!o.id;drawPics();slotIcons();loadData();
+  $("edel").hidden=!o.id;document.querySelector(`[name=sex][value="${SEX[o.sex]?o.sex:""}"]`).checked=true;hairSel=o.hair||null;raceSel=(o.races||[]).slice();drawHair();drawPics();slotIcons();loadData();
 }
 function drawPics(){
   $("pics").innerHTML=pics.map((p,i)=>`<div class="pic"><div class="pv"><img src="${esc(p.url)}" alt="截圖 ${i+1}"></div>
@@ -676,7 +749,7 @@ function readForm(){
   const slots={};SLOTS.forEach(([k])=>{
     const list=[...groupOf(k).querySelectorAll(".slot")].map(rowData).filter(Boolean);   // 主選清空時，第一件備選遞補
     if(list.length){const [main,...alts]=list;slots[k]=alts.length?{...main,alts}:main}});
-  return{name:$("f_name").value.trim(),job:[...new Set([...jobs,...splitJobs($("f_jobin").value)])].join("、"),tags:[...new Set($("f_tags").value.split(/[,，、\s]+/).map(s=>s.trim()).filter(Boolean))],plate:$("f_plate").value.trim(),notes:$("f_notes").value,fav:$("f_fav").checked,wish:$("f_wish").checked,slots};
+  return{name:$("f_name").value.trim(),job:[...new Set([...jobs,...splitJobs($("f_jobin").value)])].join("、"),tags:[...new Set($("f_tags").value.split(/[,，、\s]+/).map(s=>s.trim()).filter(Boolean))],plate:$("f_plate").value.trim(),notes:$("f_notes").value,fav:$("f_fav").checked,wish:$("f_wish").checked,sex:formSex(),races:raceSel.slice(),hair:hairSel,slots};
 }
 /* ---------- paste import ---------- */
 const LBL={"主手":0,"副手":1,"頭部":2,"頭":2,"身體":3,"身":3,"手部":4,"手":4,"腿部":5,"腿":5,"腳部":6,"腳":6,"耳飾":7,"項鍊":8,"手鐲":9,"右指環":10,"左指環":10,"指環":10,"戒指":10};
@@ -801,7 +874,7 @@ const usedBtn=(name,isDye)=>{const n=usedIn(name,isDye).length;
 const dyeRow=o=>{const name=o.tc+"染劑";
   return`<li><i class="sw" style="background:${esc(o.color)}"></i><a class="wk" href="${esc(wikiUrl({chs:o.chs+"染剂"}))}" target="_blank" rel="noopener noreferrer" title="在灰機 wiki 查看（新分頁）">${esc(name)}</a>${o.alt?`<small>${esc(o.alt)}</small>`:""}<span class="lkb">${o.item?`<a href="${esc(marketUrl({id:o.item}))}" target="_blank" rel="noopener noreferrer" title="繁中服市場查價（新分頁）">查價</a>`:""}${usedBtn(o.tc,true)}</span>${o.acq?`<small class="acq">${acqBr(o.acq)}</small>`:""}<div class="lku" hidden></div></li>`};
 const lookRow=o=>{
-  return`<li>${iconImg(o,"ic")}<a class="wk" href="${esc(wikiUrl(o))}" target="_blank" rel="noopener noreferrer" title="在灰機 wiki 查看（新分頁）">${esc(o.tc)}</a>${o.lv?`<small>Lv${o.lv}</small>`:""}${o.cv?"<small>繁中服尚未實裝・暫譯</small>":""}<span class="lkb">${o.cv?"":`<a href="${esc(marketUrl(o))}" target="_blank" rel="noopener noreferrer" title="繁中服市場查價（新分頁）">查價</a>`}${usedBtn(o.tc)}</span><div class="lku" hidden></div></li>`};
+  return`<li>${iconImg(o,"ic")}<a class="wk" href="${esc(wikiUrl(o))}" target="_blank" rel="noopener noreferrer" title="在灰機 wiki 查看（新分頁）">${esc(o.tc)}</a>${o.lv?`<small>Lv${o.lv}</small>`:""}${o.cv?"<small>繁中服尚未實裝・暫譯</small>":""}${gearBtn(o)}<span class="lkb">${o.cv?"":`<a href="${esc(marketUrl(o))}" target="_blank" rel="noopener noreferrer" title="繁中服市場查價（新分頁）">查價</a>`}${usedBtn(o.tc)}</span><div class="lku" hidden></div></li>`};
 function drawLook(){
   const text=$("lkq").value,box=$("lkres");
   if(!text.trim()){box.innerHTML="";return}
@@ -814,6 +887,7 @@ let lkTimer=0;
 $("lkq").oninput=()=>{clearTimeout(lkTimer);lkTimer=setTimeout(drawLook,250)};
 $("blook").onclick=()=>{loadData();$("look").showModal();drawLook();$("lkq").focus()};
 $("lkres").onclick=e=>{
+  const lim=e.target.closest(".lim");if(lim){showLimit(BYID.get(+lim.dataset.gear));return}
   const open=e.target.closest("[data-open]");
   if(open){const o=items.find(x=>x.id===open.dataset.open);if(o)openView(o);return}
   const b=e.target.closest("[data-used]");if(!b)return;
@@ -907,7 +981,7 @@ $("ef").onsubmit=async e=>{
   try{
     const old=editing||{};const o={...old,...readForm(),id:old.id||("g"+uid()),created:old.created||Date.now(),updated:Date.now()};
     await loadData();
-    const an=annot(o.slots,splitJobs(o.job));o.lv=an.lv;o.wait74=an.wait;o.tags=(o.tags||[]).filter(t=>!AUTO_TAG.test(t));
+    const an=annot(o.slots,splitJobs(o.job));o.lv=an.lv;o.wait74=an.wait;o.glimit=gearLimit(o.slots);delete o.gsex;o.tags=(o.tags||[]).filter(t=>!AUTO_TAG.test(t));
     delete o.imgData;delete o.imgId;const blobs={};
     o.imgIds=pics.map(p=>{if(!p.blob)return p.id;const k="i"+uid();blobs[k]=p.blob;return k});
     await persist(o,blobs,imgIds(old).filter(k=>!o.imgIds.includes(k)));if(cat!=="all"&&cat!==(o.wish?"wish":"done")){cat=o.wish?"wish":"done";render()}$("edit").close();toast("已儲存");
@@ -919,6 +993,157 @@ $("edel").onclick=()=>$("confirm").showModal();
 $("vdel").onclick=()=>{editing=viewing;$("confirm").showModal()};
 $("cno").onclick=()=>$("confirm").close();
 $("cyes").onclick=async()=>{const o=editing;$("confirm").close();$("edit").close();$("view").close();if(o&&o.id){try{await remove(o);toast("已刪除")}catch{toast("刪除失敗")}}};
+
+/* ---------- 性別與髮型 ---------- */
+const SEX={m:"限男性",f:"限女性"};
+/* 主選裝備的種族／性別限制：取交集；沒有任何限制時回傳 0 */
+const both=(a,b)=>a.filter(x=>b.includes(x));
+function gearLimit(slots){
+  const l=Object.values(slots||{}).map(s=>s.id&&BYID.get(s.id)).filter(it=>it&&it.blocks);
+  return l.length?{blocks:l.map(it=>it.blocks).reduce(both),from:l.map(it=>it.tc)}:0;
+}
+const sexFromBlocks=b=>b.length&&new Set(b.map(x=>x%2)).size===1?(b[0]%2?"f":"m"):"";
+/* 性別：裝備本身限性別就用裝備的，否則看使用者選的（同一件衣服男女穿起來可能不同） */
+const sexOf=o=>(o.glimit&&sexFromBlocks(o.glimit.blocks))||o.sex||"";
+/* 整套的限制 = 主選裝備與髮型的交集 */
+function setLimit(o){
+  const l=[o.glimit,o.hair&&limitLabel(o.hair)&&{blocks:o.hair.blocks,from:["髮型："+(o.hair.name||"基本髮型")]}].filter(Boolean);
+  return l.length?{blocks:l.map(x=>x.blocks).reduce(both),from:l.flatMap(x=>x.from)}:0;
+}
+/* 只限性別、且卡片已經寫了「限男性／限女性」時不重複標示 */
+function setLabel(o){
+  const l=setLimit(o);if(!l)return"";
+  const t=limitLabel(l);return t==="性別限定"&&sexFromBlocks(l.blocks)===sexOf(o)?"":t;
+}
+const gearBtn=it=>{const t=it&&it.blocks&&limitLabel(it);return t?` <button type="button" class="lim" data-gear="${it.id}">⚠️${t}</button>`:""};
+const formSlots=()=>Object.fromEntries(SLOTS.map(([k])=>[k,rowData(groupOf(k).querySelector(".slot"))||{}]));
+const RACES=["中原人族","高地人族","精靈族","拉拉菲爾族","貓魅族","魯加族","敖龍族","硌獅族","維艾拉族"];
+/* 區塊編號 = 種族序*2 + 性別(0男 1女)；紀錄裡的 hair.blocks 存可使用的區塊，不用載資料就能判斷限定 */
+const limitLabel=h=>{if(!h||!h.blocks||h.blocks.length>=RACES.length*2)return"";
+  const oneSex=new Set(h.blocks.map(b=>b%2)).size===1;   // 整個性別都不能用、但每個種族都有 → 性別限定
+  return oneSex&&h.blocks.length===RACES.length?"性別限定":"種族限定"};
+const limBtn=o=>{const t=setLabel(o);return t?`<button type="button" class="lim" data-lim="${esc(o.id)}" title="查看哪些種族可以使用">⚠️${t}</button>`:""};
+function showLimit(h){
+  const cell=b=>h.blocks.includes(b)?"<td>✅</td>":'<td class="no">✕</td>';
+  $("limb").innerHTML=`<p style="margin:0">${esc(h.from?h.from.join("、"):h.tc||h.name||"基本髮型")}</p>${h.blocks.length?"":'<p style="margin:0;color:#ffd9a0">這些限制互相衝突，沒有角色能同時使用。</p>'}<table class="vt"><thead><tr><th>種族</th><th>男</th><th>女</th></tr></thead><tbody>${RACES.map((n,r)=>`<tr><td>${n}</td>${cell(r*2)}${cell(r*2+1)}</tr>`).join("")}</tbody></table>`;
+  $("limit").showModal();
+}
+$("limclose").onclick=()=>$("limit").close();
+function hairView(o){
+  const h=o.hair;if(!h)return"";
+  const links=h.item?`<a class="wk" href="${esc(wikiUrl({chs:h.chs}))}" target="_blank" rel="noopener noreferrer">灰機 wiki</a>${h.cv?"<small>繁中服尚未實裝・暫譯</small>":`<a class="wk" href="${esc(marketUrl({id:h.item}))}" target="_blank" rel="noopener noreferrer">查價</a>`}`:"";
+  const t=limitLabel(h);
+  return`<div class="hairbox"><img src="${esc(icon(h.icon))}" alt=""><span>髮型：${esc(h.name||"基本髮型")}</span>${links}${t?`<button type="button" class="lim">⚠️${t}</button>`:""}</div>`;
+}
+let hairSel=null,HAIR=null,hairP=null,hSex="",hRace=-1;
+const formSex=()=>document.querySelector("[name=sex]:checked").value;
+const effSex=()=>{const g=gearLimit(formSlots());return(g&&sexFromBlocks(g.blocks))||formSex()};
+function drawHair(){
+  const gl=gearLimit(formSlots()),g=gl?sexFromBlocks(gl.blocks):"",note=[];
+  if(gl&&!gl.blocks.length)note.push("⚠️ 主選裝備的種族／性別限制互相衝突");
+  if(g)note.push("裝備本身"+SEX[g]+"，儲存後會標示"+SEX[g]+(formSex()&&formSex()!==g?"（跟你選的不同）":""));
+  if(gl&&limitLabel(gl)==="種族限定"&&gl.blocks.length)note.push("⚠️ 裝備有種族限定");
+  $("sexhint").textContent=note.join("；");
+  $("rname").textContent=raceSel.length?raceSel.map(r=>RACES[r]).join("、"):"通用";
+  $("rhint").textContent=raceSel.length&&gl&&gl.blocks.length&&!gl.blocks.some(b=>raceSel.includes(b>>1))?"⚠️ 主選裝備限定的種族不在你選的裡面":"";
+  const h=hairSel,im=$("himg");
+  im.hidden=!h;if(h)im.src=icon(h.icon);
+  $("hname").textContent=h?(h.name||"基本髮型"):"未選擇";$("hclear").hidden=!h;
+  const s=effSex(),ok=!h||!s||h.blocks.some(b=>b%2===(s==="f"?1:0));
+  if(ok&&h&&gl&&gl.blocks.length&&!both(gl.blocks,h.blocks).length){$("hwarn").textContent="⚠️ 這款髮型跟裝備的種族／性別限制對不上";return}
+  $("hwarn").textContent=ok?(limitLabel(h)?"⚠️"+limitLabel(h):""):"⚠️ 這款髮型"+SEX[s].slice(1)+"不能用";
+}
+document.querySelectorAll("[name=sex]").forEach(r=>r.onchange=drawHair);
+$("hclear").onclick=()=>{hairSel=null;drawHair()};
+function loadHair(){
+  if(!hairP)hairP=fetch("hair.json").then(r=>r.json()).then(d=>{HAIR=d.map(([key,name,chs,item,cv,list])=>({key,name,chs,item,cv,icons:new Map(list)}))}).catch(()=>{hairP=null});
+  return hairP;
+}
+/* 目前篩選下可用的區塊 */
+const hBlocks=h=>[...h.icons.keys()].filter(b=>(!hSex||b%2===(hSex==="f"?1:0))&&(hRace<0||b>>1===hRace));
+function drawHairGrid(){
+  const chip=(v,n,on,k)=>`<button type="button" class="chip" data-${k}="${v}" aria-pressed="${on}">${n}</button>`;
+  $("hsex").innerHTML=[["","男女都看"],["m","男性"],["f","女性"]].map(([v,n])=>chip(v,n,hSex===v,"hs")).join("");
+  $("hrace").innerHTML=[[-1,"全部種族"],...RACES.map((n,i)=>[i,n])].map(([v,n])=>chip(v,n,hRace===v,"hr")).join("");
+  if(!HAIR){$("hgrid").textContent="髮型資料載入中…";return}
+  const q=norm($("hq").value);
+  const list=HAIR.map((h,i)=>({h,i,b:hBlocks(h)})).filter(x=>x.b.length&&(!q||norm(x.h.name+x.h.chs).includes(q)))
+    .sort((a,b)=>(a.h.key[0]==="b")-(b.h.key[0]==="b"));
+  $("hgrid").innerHTML=list.map(({h,i,b})=>{const t=limitLabel({blocks:[...h.icons.keys()]});
+    return`<button type="button" data-h="${i}" aria-pressed="${hairSel?.key===h.key}"><img loading="lazy" src="${esc(icon(h.icons.get(b[0])))}" alt=""><span>${esc(h.name||(h.key[0]==="b"?"基本髮型":"未命名"))}</span>${h.key[0]==="b"?`<small>${RACES[b[0]>>1]}・${b[0]%2?"女":"男"}</small>`:t?`<small>⚠️${t}</small>`:""}</button>`}).join("")||"<p>找不到符合的髮型</p>";
+}
+$("hpick").onclick=()=>{
+  hSex=effSex();const r=localStorage.getItem("ff14-glam-race");hRace=raceSel.length===1?raceSel[0]:r===null?-1:+r;$("hq").value="";
+  $("hairdlg").showModal();drawHairGrid();loadHair().then(()=>{if(HAIR)drawHairGrid();else $("hgrid").textContent="髮型資料載入失敗，請關閉後再試"});
+};
+$("hfil").onclick=e=>{const b=e.target.closest("button");if(!b)return;
+  if(b.dataset.hs!==undefined)hSex=b.dataset.hs;else{hRace=+b.dataset.hr;try{localStorage.setItem("ff14-glam-race",hRace)}catch{}}
+  drawHairGrid()};
+$("hq").oninput=drawHairGrid;
+$("hq").onkeydown=e=>{if(e.key==="Enter")e.preventDefault()};
+$("hgrid").onclick=e=>{const b=e.target.closest("[data-h]");if(!b)return;const h=HAIR[+b.dataset.h];
+  hairSel={key:h.key,name:h.name,chs:h.chs,item:h.item,cv:h.cv,icon:h.icons.get(hBlocks(h)[0]),blocks:[...h.icons.keys()]};
+  drawHair();$("hairdlg").close()};
+$("hairclose").onclick=()=>$("hairdlg").close();
+
+/* ---------- 種族多選 ---------- */
+let raceSel=[];
+const raceText=(o,max)=>{const l=(o.races||[]).map(r=>RACES[r]);return max&&l.length>max?l[0]+"等 "+l.length+" 族":l.join("、")};
+function setRaces(l){
+  raceSel=l.length===RACES.length?[]:l.sort((a,b)=>a-b);   // 全選跟全不選都是通用
+  drawHair();
+}
+const raceBoxes=()=>[...$("rachecks").querySelectorAll("input")];
+$("rpick").onclick=()=>{
+  $("rachecks").innerHTML=RACES.map((n,i)=>`<label><input type="checkbox" value="${i}"${raceSel.includes(i)?" checked":""}>${n}</label>`).join("");
+  $("races").showModal();
+};
+const readRaces=()=>setRaces(raceBoxes().filter(c=>c.checked).map(c=>+c.value));
+$("rachecks").onchange=readRaces;
+$("raall").onclick=()=>{raceBoxes().forEach(c=>c.checked=true);readRaces()};
+$("ranone").onclick=()=>{raceBoxes().forEach(c=>c.checked=false);readRaces()};
+$("raclose").onclick=()=>$("races").close();
+
+/* ---------- 詳細篩選 ---------- */
+const fil={sex:"",races:new Set(),jobs:new Set()};
+/* 職業縮寫 → ClassJob 編號（圖示是 62100+編號）；依定位分列 */
+const JOBROWS=[["坦克",{PLD:19,WAR:21,DRK:32,GNB:37}],["補師",{WHM:24,SCH:28,AST:33,SGE:40}],["近戰",{MNK:20,DRG:22,NIN:30,SAM:34,RPR:39,VPR:41}],["遠程物理",{BRD:23,MCH:31,DNC:38}],["魔法遠程",{BLM:25,SMN:27,RDM:35,PCT:42,BLU:36}],["生產",{CRP:8,BSM:9,ARM:10,GSM:11,LTW:12,WVR:13,ALC:14,CUL:15}],["採集",{MIN:16,BTN:17,FSH:18}]];
+const BASEJOB={GLA:"PLD",MRD:"WAR",CNJ:"WHM",PGL:"MNK",LNC:"DRG",ROG:"NIN",ARC:"BRD",THM:"BLM",ACN:"SMN"};
+const filCount=()=>(fil.sex?1:0)+(fil.races.size?1:0)+(fil.jobs.size?1:0);
+/* 這套幻化可以用的種族×性別：裝備、髮型限制，再套上自己設的性別和種族（跟限制衝突時以限制為準） */
+function outfitBlocks(o){
+  const l=setLimit(o);let b=l?l.blocks:Array.from({length:RACES.length*2},(_,i)=>i);
+  const narrow=f=>{const x=b.filter(f);if(x.length)b=x},s=sexOf(o);
+  if(s)narrow(i=>i%2===(s==="f"?1:0));
+  if(o.races?.length)narrow(i=>o.races.includes(i>>1));
+  return b;
+}
+function advMatch(o){
+  if((fil.sex||fil.races.size)&&!outfitBlocks(o).some(b=>(!fil.sex||b%2===(fil.sex==="f"?1:0))&&(!fil.races.size||fil.races.has(b>>1))))return false;
+  if(!fil.jobs.size||!ITEMS)return true;
+  const l=splitJobs(o.job);if(!l.length)return true;   // 不限職業
+  return l.some(j=>{const a=JOBKEY.get(norm(j));return fil.jobs.has(BASEJOB[a]||a)});
+}
+function drawFil(){
+  const chip=(k,v,n,on)=>`<button type="button" class="chip" data-${k}="${v}" aria-pressed="${on}">${n}</button>`;
+  $("flsex").innerHTML=[["","全部"],["m","男性"],["f","女性"]].map(([v,n])=>chip("fs",v,n,fil.sex===v)).join("");
+  $("flrace").innerHTML=chip("fr",-1,"全部",!fil.races.size)+RACES.map((n,i)=>chip("fr",i,n,fil.races.has(i))).join("");
+  const name=a=>{const j=JOBLIST.find(j=>j.ab===a);return j?j.tc:a};
+  $("fljob").innerHTML=ITEMS?`<div class="fgrp">${chip("fj","","全部",!fil.jobs.size)}</div>`+JOBROWS.map(([g,m])=>`<div class="fgrp" role="group" aria-label="${g}">${Object.entries(m).map(([a,id])=>`<button type="button" class="jic" data-fj="${a}" aria-pressed="${fil.jobs.has(a)}" title="${esc(name(a))}" aria-label="${esc(name(a))}"><img src="${icon(62100+id)}" alt=""></button>`).join("")}</div>`).join(""):'<span style="color:var(--mute)">職業資料載入中…</span>';
+  const n=filCount();$("bfil").textContent=n?`詳細篩選（${n}）`:"詳細篩選";$("bfil").setAttribute("aria-pressed",n>0);
+}
+function applyFil(){drawFil();render();$("flcount").textContent=`符合 ${$("grid").querySelectorAll(".card").length} 套`}
+$("bfil").onclick=()=>{$("fil").showModal();applyFil();loadData().then(()=>{if(ITEMS)applyFil();else $("fljob").textContent="職業資料載入失敗，請關閉後再試"})};
+$("fil").onclick=e=>{
+  const b=e.target.closest("[data-fs],[data-fr],[data-fj]");if(!b)return;const d=b.dataset;
+  const flip=(set,v)=>set.has(v)?set.delete(v):set.add(v);
+  if(d.fs!==undefined)fil.sex=d.fs;
+  else if(d.fr!==undefined){if(+d.fr<0)fil.races.clear();else flip(fil.races,+d.fr);if(fil.races.size===RACES.length)fil.races.clear()}
+  else if(d.fj)flip(fil.jobs,d.fj);else fil.jobs.clear();
+  applyFil();
+};
+$("flclear").onclick=()=>{fil.sex="";fil.races.clear();fil.jobs.clear();applyFil()};
+$("flclose").onclick=()=>$("fil").close();
 
 /* ---------- viewer ---------- */
 function sliderHTML(list,name){
@@ -944,7 +1169,7 @@ function initSlider(){
   t.onpointerup=t.onpointercancel=e=>{if(x0===null)return;const d=e.clientX-x0;x0=null;t.classList.remove("drag");go(Math.abs(d)>50?i0-Math.sign(d):i0)};
 }
 function asText(o){
-  const L=[`【${o.name||"未命名"}】`+(o.lv||o.wait74?`（${[o.lv?"Lv"+o.lv:"",o.wait74?"待7.4幻化解禁":""].filter(Boolean).join("・")}）`:"")];if(o.job)L.push("職業："+o.job);if(tagsOf(o).length)L.push("標籤："+tagsOf(o).join("、"));
+  const L=[`【${o.name||"未命名"}】`+(o.lv||o.wait74?`（${[o.lv?"Lv"+o.lv:"",o.wait74?"待7.4幻化解禁":""].filter(Boolean).join("・")}）`:"")];if(SEX[sexOf(o)])L.push("性別："+SEX[sexOf(o)]);if(raceText(o))L.push("種族："+raceText(o));if(setLabel(o))L.push("⚠️"+setLabel(o)+"："+setLimit(o).from.join("、"));if(o.hair)L.push("髮型："+(o.hair.name||"基本髮型")+(limitLabel(o.hair)?"（"+limitLabel(o.hair)+"）":""));if(o.job)L.push("職業："+o.job);if(tagsOf(o).length)L.push("標籤："+tagsOf(o).join("、"));
   SLOTS.forEach(([k,n])=>{const m=(o.slots||{})[k];if(!m)return;[m,...(m.alts||[])].forEach((s,i)=>{if(s.item||s.d1||s.d2)L.push(`${n}${i?"備選":""}：${s.item||"—"}${s.d1||s.d2?`（${[s.d1,s.d2].filter(Boolean).join(" / ")}）`:""}`)})});
   if(o.notes)L.push("備註："+o.notes);return L.join("\n");
 }
@@ -952,12 +1177,14 @@ function openView(o){loadData();
   viewing=o;$("vt").innerHTML=esc(o.name||"未命名")+noteHTML(o);$("vdone").hidden=!o.wish;const pl=imgList(o);
   const rows=SLOTS.filter(([k])=>{const s=(o.slots||{})[k];return s&&(s.item||s.d1||s.d2)});
   $("vb").innerHTML=sliderHTML(pl,o.name)+
-    `<div class="meta" style="color:var(--mute)">${o.wish?"預計想穿 · ":""}${esc(o.job||"不限職業")}${o.plate?` · 目前在投影台第 ${esc(o.plate)} 格`:""}${tagsOf(o).length?" · "+tagsOf(o).map(esc).join("、"):""}</div>`+
-    (rows.length?`<table class="vt stack"><thead><tr><th>部位</th><th>裝備</th><th>染劑 1</th><th>染劑 2</th></tr></thead><tbody>${rows.map(([k,n])=>{const m=o.slots[k];return[m,...(m.alts||[])].map((s,i)=>`<tr${i?' class="alt"':""}><td>${i?"備選":n}</td><td>${iconImg(s.id&&BYID.get(s.id),"ic")}${itemLink(s)}${(()=>{const it=s.id&&BYID.get(s.id);return it&&it.lv?` <small style="color:var(--mute)">Lv${it.lv}</small>`:""})()}</td><td>${swatch(s.d1)}${esc(s.d1)}${acqHTML(s.d1)}</td><td>${swatch(s.d2)}${esc(s.d2)}${acqHTML(s.d2)}</td></tr>`).join("")}).join("")}</tbody></table>`:`<p style="color:var(--mute);margin:0">還沒有填寫裝備。</p>`)+
+    `<div class="meta" style="color:var(--mute)">${o.wish?"預計想穿 · ":""}${SEX[sexOf(o)]?SEX[sexOf(o)]+" · ":""}${raceText(o)?esc(raceText(o))+" · ":""}${esc(o.job||"不限職業")}${o.plate?` · 目前在投影台第 ${esc(o.plate)} 格`:""}${tagsOf(o).length?" · "+tagsOf(o).map(esc).join("、"):""}${setLabel(o)?` <button type="button" class="lim" data-set>⚠️${setLabel(o)}</button>`:""}</div>`+
+    (rows.length?`<table class="vt stack"><thead><tr><th>部位</th><th>裝備</th><th>染劑 1</th><th>染劑 2</th></tr></thead><tbody>${rows.map(([k,n])=>{const m=o.slots[k];return[m,...(m.alts||[])].map((s,i)=>`<tr${i?' class="alt"':""}><td>${i?"備選":n}</td><td>${iconImg(s.id&&BYID.get(s.id),"ic")}${itemLink(s)}${(()=>{const it=s.id&&BYID.get(s.id);return it&&it.lv?` <small style="color:var(--mute)">Lv${it.lv}</small>`:""})()}${gearBtn(s.id&&BYID.get(s.id))}</td><td>${swatch(s.d1)}${esc(s.d1)}${acqHTML(s.d1)}</td><td>${swatch(s.d2)}${esc(s.d2)}${acqHTML(s.d2)}</td></tr>`).join("")}).join("")}</tbody></table>`:`<p style="color:var(--mute);margin:0">還沒有填寫裝備。</p>`)+
+    hairView(o)+
     (o.notes?`<div class="notes">${esc(o.notes)}</div>`:"");
   if(!$("view").open)$("view").showModal();
   initSlider();
 }
+$("vb").addEventListener("click",e=>{const b=e.target.closest(".lim");if(b)showLimit(b.dataset.gear?BYID.get(+b.dataset.gear):b.dataset.set!==undefined?setLimit(viewing):viewing.hair)});
 $("vclose").onclick=()=>{$("view").close();viewing=null};
 $("vdone").onclick=async()=>{const o={...viewing,wish:false,updated:Date.now()};try{await persist(o);openView(o);toast("已移到「已搭配」")}catch{toast("更新失敗")}};
 $("vedit").onclick=()=>{fill(viewing);$("edit").showModal()};
@@ -966,7 +1193,8 @@ $("vcopy").onclick=async()=>{try{await navigator.clipboard.writeText(asText(view
 $("grid").addEventListener("click",async e=>{const f=e.target.closest(".favb");if(!f)return;
   const o=items.find(x=>x.id===f.dataset.fav);if(!o)return;
   const nf=!o.fav;try{await persist({...o,fav:nf,updated:Date.now()});toast(nf?"已加入最愛":"已取消最愛")}catch{toast("更新失敗")}});
-$("grid").onclick=e=>{const c=e.target.closest(".card");if(!c)return;const o=items.find(x=>x.id===c.dataset.id);if(o)openView(o)};
+$("grid").onclick=e=>{const l=e.target.closest(".lim");if(l){const x=items.find(x=>x.id===l.dataset.lim);if(x)showLimit(setLimit(x));return}
+  const c=e.target.closest(".card");if(!c)return;const o=items.find(x=>x.id===c.dataset.id);if(o)openView(o)};
 $("catrow").onclick=e=>{const c=e.target.closest("[data-cat]");if(!c)return;cat=c.dataset.cat;render()};
 $("tagrow").onclick=e=>{const c=e.target.closest(".chip");if(!c)return;filterTag=c.dataset.tag;render()};
 $("favbtn").onclick=()=>{onlyFav=!onlyFav;$("favbtn").setAttribute("aria-pressed",onlyFav);render()};

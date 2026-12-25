@@ -1,5 +1,5 @@
 """
-重新產生 items.json / stains.json（遊戲改版後執行）
+重新產生 items.json / stains.json / hair.json / equiplimit.json / jobs.json / jobcats.json（遊戲改版後執行）
 需要：pip install opencc-python-reimplemented
 資料來源：
   繁中  thewakingsands/ffxiv-datamining-tc
@@ -78,6 +78,43 @@ for row in en_st:
     st.append([i, color, tc, chs if chs != tc else '', n.get('ja',''), n.get('en','').strip()] + extra + [item])
 json.dump(st, open('stains.json','w',encoding='utf-8'), ensure_ascii=False, separators=(',',':'))
 print('stains', len(st))
+
+# 髮型：CharaMakeCustomize 欄位 1=FeatureID, 2=圖示, 3=解鎖編號, 4=可購買, 6=解鎖道具
+# 圖示id // 100 決定種族性別（每組佔兩個百位），區塊編號 = 種族序*2 + 性別(0男 1女)
+HB = [1310,1312,1315,1317,1320,1322,1330,1332,1340,1342,1350,1352,1360,1362,1370,1372,1380,1382]
+hair = {}
+for row in rows('tc', 'CharaMakeCustomize'):
+    pic, data, item = int(row[2] or 0), int(row[3] or 0), int(row[6] or 0)
+    b = next((k for k, h in enumerate(HB) if pic // 100 in (h, h + 1)), None)
+    if b is None: continue   # 臉部彩繪等
+    key = 'u%d' % data if data else 'b%d' % pic
+    e = hair.setdefault(key, {'item': 0, 'icons': {}})
+    if item: e['item'] = item
+    e['icons'].setdefault(b, pic)
+import re
+hr = []
+for key, e in hair.items():
+    n = names.get(e['item'], {}) if e['item'] else {}
+    t, c = n.get('tc', ''), n.get('chs', '')
+    name = re.sub('^.*?[：:]', '', t or (cc.convert(c) if c else ''))
+    # [鍵, 名稱(基本髮型為空), 道具簡中名(灰機用), 道具id, 繁中服未實裝, [[區塊, 圖示id], ...]]
+    hr.append([key, name, c if c and c != t else t, e['item'], 1 if e['item'] and not t else 0, sorted(e['icons'].items())])
+json.dump(hr, open('hair.json','w',encoding='utf-8'), ensure_ascii=False, separators=(',',':'))
+print('hair', len(hr))
+
+# 限種族／性別的裝備：Item 的 EquipRestriction -> EquipRaceCategory（欄位 1~8=種族, 9=男, 10=女）
+# 區塊編號同髮型：種族序(中原、高地分開)*2 + 性別
+RC = [[0,1],[2],[3],[4],[5],[6],[7],[8]]
+cat = {}
+for row in rows('tc', 'EquipRaceCategory'):
+    bl = [x*2 + g for i, rs in enumerate(RC) if row[i+1] == 'True' for x in rs for g in (0, 1) if row[9+g] == 'True']
+    if bl and len(bl) < 18: cat[int(row[0])] = bl
+limit = {}
+for row in en_rows:   # EquipRestriction 在第 43 欄
+    bl = cat.get(int(row[43] or 0))
+    if bl and int(row[18] or 0) in SL: limit[row[0]] = bl
+json.dump(limit, open('equiplimit.json','w',encoding='utf-8'), ensure_ascii=False, separators=(',',':'))
+print('equiplimit', len(limit))
 
 # ClassJob.csv 欄位：1=Name, 2=Abbreviation, 31=Name{English}（只收 1~42 的戰鬥／生產／採集職業）
 cj = {}
