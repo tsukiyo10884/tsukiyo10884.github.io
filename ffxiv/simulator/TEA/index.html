@@ -61,6 +61,7 @@ h1{font-size:16px;margin:0 0 6px}
 <div id="side" class="p">
   <h1 id="shead"><span>絕亞・練習設定</span><button id="smin" type="button" title="最小化／展開">–</button></h1>
   <label>階段 <select id="phase"><option value="p2">P2（正義號＋巡航驅逐者）</option></select></label>
+  <label>模式 <select id="mode"><option value="play">練習</option><option value="demo">示範（全部電腦跑）</option></select></label>
   <label>我的職責 <select id="role"></select></label>
   <label>速度 <select id="speed"><option value="1">正常</option><option value="0.75">0.75 倍</option><option value="0.5">0.5 倍</option></select></label>
   <label class="chk"><input type="checkbox" id="hint" checked> 顯示提示（關掉就自己跑）</label>
@@ -68,7 +69,7 @@ h1{font-size:16px;margin:0 0 6px}
   <label>GCD（秒）<input type="number" id="gcd" min="1.5" max="3.5" step="0.01" value="2.5"></label>
   <div class="keys"><span>疾跑</span><button id="kbsprint" type="button">1</button><span>防擊退</span><button id="kbarms" type="button">2</button><span>攻擊</span><button id="kbatk" type="button">3</button></div>
   <small id="kbhelp"></small>
-  <small>WASD 移動・空白鍵跳躍・滑鼠拖曳轉視角・滾輪縮放・Tab 選目標（Shift+Tab 反向）・R 重新開始・Esc 返回選關<br>搖桿：左類比移動・右類比視角・A 跳躍・十字鍵←→ 選目標・Start 開始</small>
+  <small>WASD 移動・空白鍵跳躍・滑鼠拖曳轉視角・滾輪縮放・Tab 選目標（Shift+Tab 反向）・R 重新開始・Esc 返回選關<br>示範模式：八人全由電腦操作，WASD 移動鏡頭，點小隊名單跟隨職位（再點一次取消）<br>搖桿：左類比移動・右類比視角・A 跳躍・十字鍵←→ 選目標・Start 開始</small>
   <small>只練走位：傷害和補師刷血不模擬。範圍大小是估計值。</small>
   <button id="guideBtn" type="button">打法說明</button>
 </div>
@@ -132,6 +133,7 @@ const GO=28; // 第一次傳毒後離開中間的時間
 const rc=r=>RCOL[r[0]==='H'?'H':r[0]==='D'?'D':'T'];
 const $=id=>document.getElementById(id);
 const AUTO=location.hash==='#auto';
+const auto=()=>AUTO||!!(S&&S.demo); // 全部由電腦操作（示範模式或 #auto 測試）
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 const pick=a=>a[Math.random()*a.length|0];
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
@@ -267,7 +269,7 @@ const myRing=groundMesh(new THREE.RingGeometry(0.9,1.05,32),0xffd35a,0.9);
 
 let toastT=0;function toast(m){const e=$('toast');e.textContent=m;e.style.display='block';toastT=3}
 const stamp=m=>`${S.t.toFixed(0)} 秒：${m}`;
-function fail(r,msg){if(S.dead[r])return;S.dead[r]=true;actors[r].mat.color.set(0x555555);const m=stamp(r===myRole?msg:`${r} ${msg}`);S.log.push(m);if(r===myRole){S.fails.push(m);toast(msg)}}
+function fail(r,msg){if(S.dead[r])return;S.dead[r]=true;actors[r].mat.color.set(0x555555);const me=r===myRole&&!S.demo,m=stamp(me?msg:`${r} ${msg}`);S.log.push(m);if(me||S.demo){S.fails.push(m);toast(msg)}}
 function wipe(msg){S.wiped=true;const m=stamp(msg);S.fails.push(m);S.log.push(m);toast(msg)}
 function at(k,t,f){if(!S.fired[k]&&S.t>=t){S.fired[k]=1;f()}}
 const alive=()=>ROLES.filter(r=>!S.dead[r]);
@@ -297,6 +299,15 @@ function seek(r,t){const n=S.nisi[r];
       const h=n&&TH.find(o=>canSpread(r,o)&&S.verdict[o]===n.l);if(h)return h}
     else if(!n||n.l!==v){const h=TH.find(o=>canSpread(o,r)&&S.nisi[o].l===v);if(h)return h}}
   return null}
+
+// 終審開庭後、打盾時就先告訴 DPS 第三次傳毒的對象（打完盾才找會太慢）
+function vaccine(r,t){
+  if(!DPS.includes(r)||!S.fired.verdict||t>=99)return null;
+  const n=S.nisi[r],v=S.verdict[r];let h,act;
+  if(S.dpsFirst){h=n&&TH.find(o=>canSpread(r,o)&&S.verdict[o]===n.l);act=`把毒給 ${h}`}
+  else{if(n&&n.l===v)return null;h=TH.find(o=>canSpread(o,r)&&S.nisi[o].l===v);act=`去找 ${h} 拿毒`}
+  if(!h)return null;
+  return `疫苗是 ${h}：${S.shield>0?'打完盾':'等一下'}${act}`+(t<T.flare?'（先遠離 B 點）':'')}
 
 // ===== 各職責的站位 =====
 function pathAt(list,t){let p=list[0][1];for(const [k,q] of list)if(t>=k)p=q;return p}
@@ -378,6 +389,7 @@ function plan(r,t){
 // 這一刻玩家該做什麼（提示文字）
 function todo(r,t){
   const o=seek(r,t);if(o)return `去找 ${o} 傳毒`;
+  const vac=vaccine(r,t);if(vac)return vac;
   const list=[[0,'場中排方形，引導戰輪'],[T.wheel,'戰輪：到場邊避開直線'],[T.wheelHit,'戰輪衝過去了：回場中方形站位'],[25,'中間站位不要散開，光子砲後傳毒'],
     [GO,r==='D2'?'往下走，等 ST 來傳毒':r==='ST'?'把巡航拉到 C 點':r==='MT'?'到 A 點側，別進分攤圈':'直接跑第一次水雷分攤位置'],
     [T.crush,r==='ST'?'迴旋碎踢：繞到側面':'避開巡航正面'],[37.4,'第一次水雷就定位'],[39,'分攤完馬上離開，水龍捲 3 秒後擊退'],[42,'飛彈與計數：到定位'],[57,r===S.iceTank?'放冰圈後離開':'傳毒、踩雷'],[59,'第二次水雷就定位（水在 B 點）'],[68.7,'分攤完馬上離開，水龍捲 3 秒後擊退'],
@@ -491,7 +503,7 @@ function events(){
   // 電漿盾
   at('shield',T.shield,()=>{S.shieldPos=P(cc.x-2.2,cc.z-3.8);S.botAtk={D2:S.t+1,D4:S.t+2};
     at2(prop('shieldM',()=>{const m=new THREE.Mesh(new THREE.BoxGeometry(3.4,2.6,0.3),new THREE.MeshBasicMaterial({color:0x60ffc0,transparent:true,opacity:.6}));m.position.y=1.5;m.rotation.y=-0.5;scene.add(m);return m}),S.shieldPos)});
-  if(S.fired.shield&&S.shield>0)for(const r of['D2','D4'])if(!S.dead[r]&&(r!==myRole||AUTO)&&S.t>=S.botAtk[r]&&dist(A[r],S.shieldPos)<=reach(r)){S.botAtk[r]=S.t+CFG.ATK_CD;hitShield()}
+  if(S.fired.shield&&S.shield>0)for(const r of['D2','D4'])if(!S.dead[r]&&(r!==myRole||auto())&&S.t>=S.botAtk[r]&&dist(A[r],S.shieldPos)<=reach(r)){S.botAtk[r]=S.t+CFG.ATK_CD;hitShield()}
   at('shieldDue',T.shieldDue,()=>{if(S.shield>0)wipe(`電漿盾沒打掉（剩 ${S.shield} 下） → 全滅`)});
   // 大火炎放射
   at('flare',T.flare,()=>{S.flareDir=angOf(A.MT.x-bj.x,A.MT.z-bj.z); // 沒有預兆：讀條讀完當下朝 MT 噴
@@ -531,7 +543,7 @@ const fetching=(a,b)=>!TH.includes(a)&&!TH.includes(b)&&((S.t>T.pass3&&S.t<99)||
 // 傳毒時間前後 5 秒內，該互傳的兩人不互相閃躲
 const due=(a,b)=>[-5,0,5].some(d=>seek(a,S.t+d)===b||seek(b,S.t+d)===a);
 // 隊友自己移動時，不會貼到不該傳毒的人（本來就要去拿毒的除外）
-function keepClear(r,px,pz){const a=actors[r];if(r===myRole)return;
+function keepClear(r,px,pz){const a=actors[r];if(r===myRole&&!auto())return;
   for(const o of ROLES){if(o===r||S.dead[o]||!(wouldTouch(r,o)||fetching(r,o))||due(r,o))continue;
     const b=actors[o],d=dist(a,b),d0=Math.hypot(px-b.x,pz-b.z);if(d>=CFG.KEEP||(d>=d0&&d>CFG.TOUCH+0.1))continue;
     const t=angOf(a.x-b.x,a.z-b.z)+0.12,k=Math.min(CFG.KEEP,Math.max(d0,CFG.TOUCH+0.1));a.x=b.x+Math.sin(t)*k;a.z=b.z-Math.cos(t)*k}}
@@ -554,8 +566,8 @@ function step(dt){
   runQueue();
   const px0=actors[myRole].x,pz0=actors[myRole].z;
   for(const r of ROLES){const a=actors[r];
-    if(S.dead[r]&&!AUTO){a.walk=0;if(r===myRole)continue}
-    if(r===myRole&&!AUTO){
+    if(S.dead[r]&&!auto()){a.walk=0;if(r===myRole)continue}
+    if(r===myRole&&!auto()){
       let f=(keys.KeyW?1:0)-(keys.KeyS?1:0),s=(keys.KeyD?1:0)-(keys.KeyA?1:0);if(!f&&!s&&pad){f=-pad.ly;s=pad.lx}
       const fx=-Math.sin(cam.yaw),fz=-Math.cos(cam.yaw),rx=-fz,rz=fx;
       const vx=fx*f+rx*s,vz=fz*f+rz*s,l=Math.hypot(vx,vz),sp=CFG.SPEED*(S.sprintT>0?CFG.SPRINT:1);
@@ -578,15 +590,15 @@ function reset(){
 function start(){
   for(const k in keys)keys[k]=false;
   $('side').classList.add('min');$('smin').textContent='+';
-  cleanup();myRole=$('role').value;reset();
-  S={t:0,fails:[],log:[],dead:{},fired:{},sprintT:0,sprintCD:0,armsT:0,armsCD:0,atkCD:0,lockT:0,cast:null,atkDone:0,atkN:0,atkInt:0,...setup()};
+  cleanup();const dm=$('mode').value==='demo';if(dm!==demo.on)demo.set(dm);myRole=demo.role||$('role').value;reset();
+  S={t:0,demo:dm,fails:[],log:[],dead:{},fired:{},sprintT:0,sprintCD:0,armsT:0,armsCD:0,atkCD:0,lockT:0,cast:null,atkDone:0,atkN:0,atkInt:0,...setup()};
   S.routes=Object.fromEntries(ROLES.map(r=>[r,route(r)]));
   if(AUTO){window.S=S;window.A=actors}
   running=true;$('result').style.display='none';$('guide').style.display='none'}
 function finish(){running=false;
-  const ok=!S.fails.length;$('rTitle').textContent=ok?'成功！':'失敗';$('rTitle').style.color=ok?'var(--ok)':'var(--bad)';
+  const ok=!S.fails.length;$('rTitle').textContent=S.demo&&ok?'示範結束':ok?'成功！':'失敗';$('rTitle').style.color=ok?'var(--ok)':'var(--bad)';
   const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;');
-  $('rList').innerHTML=(ok?['走位全部正確。']:S.fails.slice(0,12)).concat(`本次：開場毒在${S.dpsFirst?' DPS':'坦補'}、水奶 ${S.wh}、雷D ${S.td}、寒冰 ${S.iceTank}、計數點名 ${S.marked.join('／')}`,CAST_ROLES.includes(myRole)?`攻擊：按下 ${S.atkN} 次（詠唱完成 ${S.atkDone}、中斷 ${S.atkInt}）`:`攻擊：按下 ${S.atkN} 次`).map(s=>`<li>${esc(s)}</li>`).join('');
+  $('rList').innerHTML=(ok?(S.demo?[]:['走位全部正確。']):S.fails.slice(0,12)).concat(`本次：開場毒在${S.dpsFirst?' DPS':'坦補'}、水奶 ${S.wh}、雷D ${S.td}、寒冰 ${S.iceTank}、計數點名 ${S.marked.join('／')}`,S.demo?[]:CAST_ROLES.includes(myRole)?`攻擊：按下 ${S.atkN} 次（詠唱完成 ${S.atkDone}、中斷 ${S.atkInt}）`:`攻擊：按下 ${S.atkN} 次`).map(s=>`<li>${esc(s)}</li>`).join('');
   $('result').style.display='block'}
 
 // ===== 輸入 =====
@@ -655,9 +667,9 @@ addEventListener('keydown',e=>{
   if(e.repeat)return;
   if(isAtk)press('atk');if(isSprint)press('sprint');if(isArms)press('arms');
 });
-function jump(){if(S&&S.dead[myRole])return;const a=actors[myRole];if(!a.jump)a.jump=1e-3}
+function jump(){if(demo.on||(S&&S.dead[myRole]))return;const a=actors[myRole];if(!a.jump)a.jump=1e-3}
 function press(k){ // 預輸入：冷卻剩 0.5 秒內按下，轉好自動施放（所有職業都適用）
-  if(!S||!running||S.dead[myRole])return;
+  if(demo.on||!S||!running||S.dead[myRole])return;
   if(k==='atk'){if(S.atkCD<=0&&!S.cast)useAtk();else if(S.atkCD>0&&S.atkCD<=CFG.QUEUE)S.qAtk=true}
   if(k==='sprint'){if(S.sprintCD<=0&&S.lockT<=0)useSprint();else if(S.sprintCD>0&&S.sprintCD<=CFG.QUEUE)S.qSprint=true}
   if(k==='arms'){if(S.armsCD<=0&&S.lockT<=0)useArms();else if(S.armsCD>0&&S.armsCD<=CFG.QUEUE)S.qArms=true}}
@@ -680,6 +692,8 @@ for(const id of['party','enemy'])SIM.panel($(id),$(id).querySelector('.drag'),{k
 $('speed').onchange=e=>{timeScale=+e.target.value;e.target.blur()};
 $('go').onclick=e=>{e.currentTarget.blur();start()};$('again').onclick=e=>{e.currentTarget.blur();start()};
 SIM.leaveButton($('smin'));
+const demo=SIM.demo($('plist'));
+$('mode').onchange=e=>{e.target.blur();if(!running){demo.set(e.target.value==='demo');myRole=$('role').value}};
 $('smin').onclick=e=>{const m=$('side').classList.toggle('min');e.currentTarget.textContent=m?'+':'–';e.currentTarget.blur()};
 $('guideBtn').onclick=e=>{e.currentTarget.blur();$('guide').style.display='block'};
 $('gClose').onclick=()=>$('guide').style.display='none';
@@ -698,20 +712,23 @@ function renderUI(){
   if(!S)return;
   SIM.enemies($('elist'),ENEMIES.map(([id,name])=>{const c=CASTS.filter(([t,d,,w])=>w===id&&S.t>=t&&S.t<t+d).pop();return {name,cast:c&&c[2],p:c?(S.t-c[0])/c[1]:0}}),running);
   $('clock').textContent=S.t.toFixed(1)+' 秒'+(shieldUp()?`　電漿盾剩 ${S.shield}`:'');
-  $('todo').textContent=running&&$('hint').checked?todo(myRole,S.t):'';
-  $('plist').innerHTML=ROLES.map(r=>`<div class="r${r===myRole?' me':''}${S.dead[r]?' dead':''}"><span>${r}</span><span>${marks(r).map(icon).join('')}</span></div>`).join('');SIM.stack($('plist'));
+  const watch=!demo.on||!!demo.role;
+  $('todo').textContent=!running?'':!watch?'示範中：點左側小隊名單跟隨職位（WASD 移動鏡頭）':$('hint').checked?todo(myRole,S.t):'';
+  $('plist').innerHTML=ROLES.map(r=>`<div data-role="${r}" class="r${watch&&r===myRole?' me':''}${S.dead[r]?' dead':''}"><span>${r}</span><span>${marks(r).map(icon).join('')}</span></div>`).join('');SIM.stack($('plist'));
   const sk=(id,cd,max,txt)=>{const e=$(id);e.querySelector('.cd').style.height=(cd>0?cd/max*100:0)+'%';e.querySelector('.cdt').textContent=cd>0?txt:''};
   sk('sk1',S.sprintCD,CFG.SPRINT_CD,Math.ceil(S.sprintCD));sk('sk2',S.armsCD,CFG.ARMS_CD,Math.ceil(S.armsCD));sk('sk3',S.atkCD,S.atkMax||gcd,S.atkCD.toFixed(1));
   // 讀條：只有詠唱中才顯示（和 P8S 一樣）；預輸入所有職業都有效
   $('mycast').style.display=running&&S.cast?'block':'none';if(S.cast)$('mycastbar').style.width=Math.min(100,S.cast.t/S.cast.len*100)+'%';
   const b=[];if(S.sprintT>0)b.push(`<span class="bf">疾跑 ${S.sprintT.toFixed(0)}</span>`);if(S.armsT>0)b.push(`<span class="bf">防擊退 ${S.armsT.toFixed(0)}</span>`);
-  $('buffs').innerHTML=b.join('');debuffUI.set(marks(myRole).map(icon).join(''),running);
+  $('buffs').innerHTML=b.join('');debuffUI.set(watch?marks(myRole).map(icon).join(''):'',running);
 }
 let last=performance.now(),uiT=0;
 function tick(now){
   const rdt=Math.min(0.05,(now-last)/1000);last=now;
   padStep(rdt);
   if(S&&running)step(rdt*timeScale);
+  if(demo.role)myRole=demo.role;
+  $('bar').style.display=demo.on?'none':'';
   for(const b of[bj,cc]){b.g.position.set(b.x,0,b.z)}
   for(const i of[0,1])if(props['wheel'+i])props['wheel'+i].children[0].rotation.y+=rdt*14;
   if(S&&running){const mt=actors.MT,st=actors.ST;bj.face=angOf(mt.x-bj.x,mt.z-bj.z);cc.face=angOf(st.x-cc.x,st.z-cc.z);if(S.apoDir!==undefined&&S.t>T.apo-0.6)bj.face=S.apoDir}
@@ -721,8 +738,8 @@ function tick(now){
     updateGavel(a,S&&!S.dead[r]&&S.nisi[r],rdt);
     a.orbs.visible=!!(S&&S.fired.enum&&!S.fired.enumHit&&!S.dead[r]&&S.marked.includes(r));a.orbs.rotation.y+=rdt*3;
     const sw=Math.sin(a.walk)*0.6;a.legL.rotation.x=sw;a.legR.rotation.x=-sw;a.armL.rotation.x=-sw*0.8;a.armR.rotation.x=sw*0.8}
-  const me=actors[myRole];at2(myRing,me);
-  if(S&&running&&$('hint').checked&&!S.dead[myRole]){hintMk.visible=true;at2(hintMk,plan(myRole,S.t).pos)}else hintMk.visible=false;
+  const me=demo.on?demo.focus(actors,keys,pad,cam,rdt):actors[myRole],watch=!demo.on||!!demo.role;myRing.visible=watch;at2(myRing,actors[myRole]);
+  if(S&&running&&watch&&$('hint').checked&&!S.dead[myRole]){hintMk.visible=true;at2(hintMk,plan(myRole,S.t).pos)}else hintMk.visible=false;
   for(let i=flashes.length-1;i>=0;i--){const f=flashes[i];f.life-=rdt;f.g.children[0].material.opacity=f.op*Math.max(0,f.life/f.max);if(f.life<=0){scene.remove(f.g);flashes.splice(i,1)}}
   if(toastT>0&&(toastT-=rdt)<=0)$('toast').style.display='none';
   const hz=cam.dist*Math.cos(cam.pitch);

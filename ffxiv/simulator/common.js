@@ -20,6 +20,7 @@ const SIM = (() => {
 #enemy .eb i{display:block;height:100%;background:linear-gradient(90deg,#ffb066,#ff6a2a)}
 .sim-grip{z-index:1}
 #side{width:256px}
+#plist.sim-demo .r{cursor:pointer}#plist.sim-demo .r:hover{background:#ffffff14}
 #shead>span{white-space:nowrap;font-size:15px}
 #enemy .e.sel{background:#ffd35a22;box-shadow:inset 3px 0 #ffd35a;padding-left:6px}
 #castbar{width:300px;transform-origin:0 0;z-index:4}#castbar h1{font-size:13px;margin:0 0 4px}
@@ -86,6 +87,30 @@ const SIM = (() => {
     showCast(rows[target], !!live);
     const html = rows.map((r, i) => `<div class="e${i === target ? ' sel' : ''}"><div class="n"><span>${r.name}</span><b>${r.cast || ''}</b></div><div class="eb"><i style="width:${r.cast ? Math.max(0, Math.min(1, r.p)) * 100 : 0}%"></i></div></div>`).join('');
     if (box.simHtml !== html) box.innerHTML = box.simHtml = html;
+  }
+
+  // 示範模式：八人全由電腦操作。鏡頭自由移動（WASD／左類比），點小隊名單跟隨某個職位，再點一次取消
+  function demo(list) {
+    const d = { on: false, role: null, x: 0, z: 0 };
+    const clamp = v => Math.max(-30, Math.min(30, v));
+    list.addEventListener('pointerdown', e => {
+      const row = e.target.closest('[data-role]');
+      if (d.on && row && !e.button) d.role = d.role === row.dataset.role ? null : row.dataset.role;
+    });
+    d.set = on => { d.on = on; d.role = null; d.x = d.z = 0; list.classList.toggle('sim-demo', on) };
+    // 回傳鏡頭要看的點；跟隨中一按移動就改回自由鏡頭
+    d.focus = (actors, keys, pad, cam, dt) => {
+      let f = (keys.KeyW ? 1 : 0) - (keys.KeyS ? 1 : 0), s = (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0);
+      if (!f && !s && pad) { f = -pad.ly; s = pad.lx }
+      if (f || s) d.role = null;
+      if (d.role) { d.x = actors[d.role].x; d.z = actors[d.role].z }
+      else if (f || s) {
+        const v = 12 * Math.max(1, cam.dist / 20) * dt / Math.max(1, Math.hypot(f, s)), sin = Math.sin(cam.yaw), cos = Math.cos(cam.yaw);
+        d.x = clamp(d.x + (cos * s - sin * f) * v); d.z = clamp(d.z - (cos * f + sin * s) * v);
+      }
+      return d;
+    };
+    return d;
   }
 
   // 回到關卡選擇：離開前一定先確認。按鈕放在設定面板標題列，面板收合時也看得到
@@ -186,5 +211,5 @@ const SIM = (() => {
   // 預設：X 攻擊、Y 疾跑、B 防擊退（A 是跳躍、Start 是開始）
   const PAD_DEFAULT = { sprint: { b: 3, m: [] }, arms: { b: 1, m: [] }, atk: { b: 2, m: [] } };
 
-  return { panel, marker, view, castBar, nextTarget, target: () => target, enemies, remember, stack, debuffs, pollPad, padLabel, samePad, PAD_DEFAULT, leave, leaveButton };
+  return { panel, marker, view, castBar, nextTarget, target: () => target, enemies, remember, stack, debuffs, pollPad, padLabel, samePad, PAD_DEFAULT, demo, leave, leaveButton };
 })();

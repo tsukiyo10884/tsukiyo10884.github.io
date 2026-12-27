@@ -70,6 +70,7 @@ h1{font-size:16px;margin:0 0 6px}
         <option value="hc2">第二次概念支配</option>
       </optgroup>
     </select></label>
+  <label>模式 <select id="mode"><option value="play">練習</option><option value="demo">示範（全部電腦跑）</option></select></label>
   <label>我的職責 <select id="role"></select></label>
   <label>速度
     <select id="speed"><option value="1">正常</option><option value="0.75">0.75 倍</option><option value="0.5">0.5 倍</option></select></label>
@@ -79,7 +80,7 @@ h1{font-size:16px;margin:0 0 6px}
   <small>依職業和裝備填入。讀條職業的詠唱時間會照比例縮短（GCD 2.5 秒時詠唱 1.5 秒）。</small>
   <div class="keys"><span>疾跑</span><button id="kbsprint" type="button">1</button><span>防擊退</span><button id="kbarms" type="button">2</button><span>攻擊</span><button id="kbatk" type="button">3</button></div>
   <small id="kbhelp"></small>
-  <small>WASD 移動（角色面向移動方向）・空白鍵跳躍・滑鼠拖曳轉視角・滾輪縮放・Ctrl+↑/↓ 視線上下旋轉・Tab 選目標（Shift+Tab 反向）・R 重新開始・Esc 返回選關<br>搖桿：左類比移動・右類比視角・A 跳躍・十字鍵←→ 選目標・Start 開始</small>
+  <small>WASD 移動（角色面向移動方向）・空白鍵跳躍・滑鼠拖曳轉視角・滾輪縮放・Ctrl+↑/↓ 視線上下旋轉・Tab 選目標（Shift+Tab 反向）・R 重新開始・Esc 返回選關<br>示範模式：八人全由電腦操作，WASD 移動鏡頭，點小隊名單跟隨職位（再點一次取消）<br>搖桿：左類比移動・右類比視角・A 跳躍・十字鍵←→ 選目標・Start 開始</small>
   <button id="guideBtn" type="button">打法說明</button>
 </div>
 
@@ -149,6 +150,7 @@ const D2R=Math.PI/180,H=CFG.HALF;
 const rc=r=>RCOL[r[0]==='H'?'H':r[0]==='D'?'D':'T'];
 const $=id=>document.getElementById(id);
 const AUTO=location.hash==='#auto';
+const auto=()=>AUTO||!!(S&&S.demo); // 全部由電腦操作（示範模式或 #auto 測試）
 const rnd=()=>Math.random()<.5;const pm=()=>rnd()?1:-1;
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 const lerp=(a,b,k)=>a+(b-a)*Math.max(0,Math.min(1,k));
@@ -296,12 +298,12 @@ for(const r of ROLES)actors[r]={role:r,...makeHuman(rc(r),r),x:0,z:0,face:0,walk
 const hintMk=groundMesh(new THREE.RingGeometry(0.5,0.8,32),0xffd35a,0.9);hintMk.visible=false;
 const myRing=groundMesh(new THREE.RingGeometry(0.9,1.05,32),0xffd35a,0.9);
 
-function fail(r,msg){if(S.dead[r])return;S.dead[r]=true;if(r===myRole){S.fails.push(msg);toast(msg)}actors[r].mat.color.set(0x555555)}
+function fail(r,msg){if(S.dead[r])return;S.dead[r]=true;if(S.demo||r===myRole){const m=S.demo?`${r} ${msg}`:msg;S.fails.push(m);toast(m)}actors[r].mat.color.set(0x555555)}
 function wipe(msg){if(msg.includes('全滅'))S.wiped=true;S.fails.push(msg);toast(msg)}
 let toastT=0;function toast(m){const e=$('toast');e.textContent=m;e.style.display='block';toastT=2.5}
 function at(k,t,f){if(!S.fired[k]&&S.t>=t){S.fired[k]=1;f()}}
 // 擊退：preventable 時，玩家有防擊退或電腦隊友（預設會開）就無效
-function knockback(r,fx,fz,dist,preventable){if(S.dead[r])return;if(preventable&&(r!==myRole||AUTO||S.armsT>0))return;
+function knockback(r,fx,fz,dist,preventable){if(S.dead[r])return;if(preventable&&(r!==myRole||auto()||S.armsT>0))return;
   const a=actors[r];let dx=a.x-fx,dz=a.z-fz,l=Math.hypot(dx,dz);if(l<0.01){dx=0;dz=1;l=1}a.kb={vx:dx/l*dist/0.4,vz:dz/l*dist/0.4,t:0.4}}
 function kbDir(r,dx,dz,dist){if(S.dead[r])return;const l=Math.hypot(dx,dz)||1;actors[r].kb={vx:dx/l*dist/0.4,vz:dz/l*dist/0.4,t:0.4}}
 
@@ -469,7 +471,7 @@ const BE={
     else if(t<T.q)pos=S.q0==='impact'?{x:sp*0.3,z:S.d0*14}:{x:sp*2,z:-S.d0*16};
     else if(t<T.go)pos={x:sp*0.8,z:(i%2?1:-1)*0.8};
     else if(t<T.fire+0.05){
-      const kbx=t>=T.tb1+0.05-((r!==myRole||AUTO)?this.botDelay:0)?CFG.TB_KB:0; // 衝鋒①擊退後在原地繼續分攤火光
+      const kbx=t>=T.tb1+0.05-((r!==myRole||auto())?this.botDelay:0)?CFG.TB_KB:0; // 衝鋒①擊退後在原地繼續分攤火光
       if(S.concept==='tetra'){const k=this.pairIdx[r];pos={x:S.s1*(7.6+(TH.includes(r)?0:0.6)+kbx),z:S.b1*[15,8,0,-8][k]}} // 白線~場邊中間 / 1-2連線 / B-D連線 / 3-4連線
       else{const A=['MT','H1','D1','D2'].includes(r),j=['MT','H1','D1','D2','ST','H2','D3','D4'].indexOf(r)%4;pos={x:S.s1*(7.6+(j%2)*0.6+kbx),z:(A?S.b1*15:0)+(j-1.5)*0.7}}} // MT組：白線~場邊中間；ST組：B-D連線
     else if(t<T.j1+0.05)pos=S.o[0]==='impact'?{x:S.s1*15,z:sp*0.2}:{x:S.s1*(14+(i%2)*0.5),z:S.s2*(7.6+(i%3)*0.4)};
@@ -1228,16 +1230,17 @@ $('gClose').onclick=e=>{e.currentTarget.blur();showGuide(false)};
 
 // ===== 流程 =====
 function finish(){S.done=true;running=false;
-  const ok=!S.fails.length;$('rTitle').textContent=ok?'成功！':'失敗';$('rTitle').style.color=ok?'var(--ok)':'var(--bad)';
+  const ok=!S.fails.length;$('rTitle').textContent=S.demo&&ok?'示範結束':ok?'成功！':'失敗';$('rTitle').style.color=ok?'var(--ok)':'var(--bad)';
   const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;');
-  $('rList').innerHTML=(ok?['漂亮，全部處理完成。']:S.fails).concat(M.summary(),[CAST_ROLES.includes(myRole)?`攻擊：按下 ${S.atkN} 次（詠唱完成 ${S.atkDone}、中斷 ${S.atkInt}）`:`攻擊：按下 ${S.atkN} 次`]).map(s=>`<li>${esc(s)}</li>`).join('');
+  const sum=S.demo&&!demo.role?M.summary().filter(s=>!s.startsWith('你')):M.summary();
+  $('rList').innerHTML=(ok?(S.demo?[]:['漂亮，全部處理完成。']):S.fails).concat(sum,S.demo?[]:[CAST_ROLES.includes(myRole)?`攻擊：按下 ${S.atkN} 次（詠唱完成 ${S.atkDone}、中斷 ${S.atkInt}）`:`攻擊：按下 ${S.atkN} 次`]).map(s=>`<li>${esc(s)}</li>`).join('');
   $('result').style.display='block'}
 function start(){
   for(const k in keys)keys[k]=false; // 清掉卡住的按鍵（下拉選單開著時放開的按鍵收不到 keyup）
   $('side').classList.add('min');$('smin').textContent='+';
   if(M)M.cleanup();
-  M=MECHS[$('mech').value];myRole=$('role').value;
-  S={t:0,fails:[],dead:{},petrified:{},fired:{},sprintT:0,sprintCD:0,armsT:0,armsCD:0,atkCD:0,lockT:0,atkN:0,atkDone:0,atkInt:0,cast:null,done:false,...M.setup()};
+  M=MECHS[$('mech').value];const dm=$('mode').value==='demo';if(dm!==demo.on)demo.set(dm);myRole=demo.role||$('role').value;
+  S={t:0,demo:dm,fails:[],dead:{},petrified:{},fired:{},sprintT:0,sprintCD:0,armsT:0,armsCD:0,atkCD:0,lockT:0,atkN:0,atkDone:0,atkInt:0,cast:null,done:false,...M.setup()};
   if(AUTO){window.S=S;window.A=actors}
   ROLES.forEach(r=>{actors[r].mat.color.set(rc(r));actors[r].kb=null});
   setArena(!!M.arena2);M.init();humanForm.visible=!M.arena2;snakeForm.visible=beastForm.visible=false;if(!M.arena2)bossS.face=0;if(!M.arena2)bossS.x=bossS.z=0;running=true;$('result').style.display='none';showGuide(false);
@@ -1291,9 +1294,9 @@ addEventListener('keydown',e=>{
   if(e.code==='Space'&&!e.repeat&&!isSprint&&!isArms&&!isAtk)jump(); // 空白鍵跳躍（不影響地面判定，但和移動一樣會中斷詠唱）
   if(e.repeat)return;
   if(isAtk)press('atk');if(isSprint)press('sprint');if(isArms)press('arms')});
-function jump(){if(S&&(S.dead[myRole]||S.petrified[myRole]))return;const a=actors[myRole];if(!a.jump)a.jump=1e-3}
+function jump(){if(demo.on||(S&&(S.dead[myRole]||S.petrified[myRole])))return;const a=actors[myRole];if(!a.jump)a.jump=1e-3}
 function press(k){
-  if(!S||!running||S.dead[myRole]||S.petrified[myRole])return;
+  if(demo.on||!S||!running||S.dead[myRole]||S.petrified[myRole])return;
   if(k==='atk'){if(atkBlocked()){toast(M.atkMsg||'四連衝發動期間無法攻擊');return}
     if(S.atkCD<=0&&!S.cast)useAtk();else if(S.atkCD>0&&S.atkCD<=CFG.QUEUE)S.qAtk=true} // 預輸入：冷卻剩 0.5 秒內按下，轉好自動施放
   if(k==='sprint'){if(S.sprintCD<=0&&S.lockT<=0)useSprint();else if(S.sprintCD>0&&S.sprintCD<=CFG.QUEUE)S.qSprint=true}
@@ -1339,6 +1342,8 @@ $('gcd').onchange=e=>{setGcd(e.target.value);try{localStorage.setItem('p8s-gcd',
 $('go').onclick=e=>{e.currentTarget.blur();$('side').classList.add('min');$('smin').textContent='+';start()};$('again').onclick=e=>{e.currentTarget.blur();start()};
 $('role').onchange=e=>{e.target.blur();if(!running)myRole=e.target.value;try{localStorage.setItem('p8s-role',e.target.value)}catch(err){}}; // 準備畫面換職責立刻切換視角
 SIM.leaveButton($('smin'));
+const demo=SIM.demo($('plist'));
+$('mode').onchange=e=>{e.target.blur();if(!running){demo.set(e.target.value==='demo');myRole=$('role').value}};
 $('smin').onclick=e=>{const m=$('side').classList.toggle('min');e.currentTarget.textContent=m?'+':'–';e.currentTarget.blur()};
 SIM.panel($('party'),$('phead'),{key:'sim-party'});SIM.panel($('enemy'),$('ehead'),{key:'sim-enemy'});
 SIM.remember($('hint'),'sim-hint');SIM.remember($('speed'),'sim-speed');timeScale=+$('speed').value; // 所有模擬器共用
@@ -1348,30 +1353,27 @@ $('mech').onchange=e=>{e.target.blur();const m=MECHS[$('mech').value];if($('guid
 const debuffUI=SIM.debuffs();SIM.castBar();
 function renderUI(){
   if(!S||!M)return;
-  const [nm,pr]=M.cast(S.t);SIM.enemies($('elist'),[{name:'赫淮斯托斯',cast:nm,p:pr}],running);$('todo').textContent=running&&$('hint').checked&&!S.dead[myRole]?M.tip(myRole,S.t):'';$('clock').textContent=S.t.toFixed(1)+' 秒';
-  $('plist').innerHTML=ROLES.map(r=>`<div class="r${r===myRole?' me':''}${S.dead[r]?' dead':''}"><span>${r}${S.petrified[r]?'（石化）':''}</span>${M.tags(r)}</div>`).join('');SIM.stack($('plist'));
+  const [nm,pr]=M.cast(S.t);SIM.enemies($('elist'),[{name:'赫淮斯托斯',cast:nm,p:pr}],running);const watch=!demo.on||!!demo.role;$('todo').textContent=!running?'':!watch?'示範中：點左側小隊名單跟隨職位（WASD 移動鏡頭）':$('hint').checked&&!S.dead[myRole]?M.tip(myRole,S.t):'';$('clock').textContent=S.t.toFixed(1)+' 秒';
+  $('plist').innerHTML=ROLES.map(r=>`<div data-role="${r}" class="r${watch&&r===myRole?' me':''}${S.dead[r]?' dead':''}"><span>${r}${S.petrified[r]?'（石化）':''}</span>${M.tags(r)}</div>`).join('');SIM.stack($('plist'));
   const sk=(id,cd,max)=>{const e=$(id);e.querySelector('.cd').style.height=(cd>0?cd/max*100:0)+'%';e.querySelector('.cdt').textContent=cd>0?Math.ceil(cd):''};
   sk('sk1',S.sprintCD,CFG.SPRINT_CD);sk('sk2',S.armsCD,CFG.ARMS_CD);sk('sk3',S.atkCD,S.atkMax||gcd);$('sk3').querySelector('.cdt').textContent=S.atkCD>0?S.atkCD.toFixed(1):'';
   $('mycast').style.display=S.cast?'block':'none';if(S.cast){$('mycastbar').style.width=Math.min(100,S.cast.t/S.cast.len*100)+'%'}
   const b=[];if(S.sprintT>0)b.push(`疾跑 ${S.sprintT.toFixed(0)}`);if(S.armsT>0)b.push(`防擊退 ${S.armsT.toFixed(0)}`);
-  const bf=x=>`<span class="bf">${x}</span>`;$('buffs').innerHTML=b.map(bf).join('');debuffUI.set(M.myBuffs().map(bf).join(''),running);
+  const bf=x=>`<span class="bf">${x}</span>`;$('buffs').innerHTML=b.map(bf).join('');debuffUI.set(watch?M.myBuffs().map(bf).join(''):'',running);
 }
 
 // ===== 主迴圈 =====
 let last=performance.now(),uiT=0;
 function atkBlocked(){const f=M&&M.T&&(M.T.ff||M.T.noAtk);return !!(f&&S&&S.t>=f[0]&&S.t<f[1])} // 第二次獸：熾熱踐踏（四連衝）期間無法輸出
 function moveActor(a,vx,vz,dt,moving){a.x+=vx*dt;a.z+=vz*dt;if(moving){a.face=angOf(vx,vz);a.walk+=dt*10}else a.walk*=0.8}
-function tick(now){
-  const rdt=Math.min(0.05,(now-last)/1000);last=now;const dt=rdt*timeScale;
-  padStep(rdt);
-  if(S&&running){
+function step(dt){
     S.t+=dt;
     S.sprintT=Math.max(0,S.sprintT-dt);S.sprintCD=Math.max(0,S.sprintCD-dt);S.armsT=Math.max(0,S.armsT-dt);S.armsCD=Math.max(0,S.armsCD-dt);S.atkCD=Math.max(0,S.atkCD-dt);S.lockT=Math.max(0,S.lockT-dt);runQueue();
     const px=actors[myRole].x,pz=actors[myRole].z;
     for(const r of ROLES){const a=actors[r];
       if(a.kb){a.x+=a.kb.vx*dt;a.z+=a.kb.vz*dt;if((a.kb.t-=dt)<=1e-6)a.kb=null;continue}
       if(S.dead[r]||S.petrified[r]){a.walk=0;continue}
-      if(r===myRole&&!AUTO){
+      if(r===myRole&&!auto()){
         let f=(keys.KeyW?1:0)-(keys.KeyS?1:0),s=(keys.KeyD?1:0)-(keys.KeyA?1:0);if(!f&&!s&&pad){f=-pad.ly;s=pad.lx}
         const fx=-Math.sin(cam.yaw),fz=-Math.cos(cam.yaw),rx=-fz,rz=fx;
         const vx=fx*f+rx*s,vz=fz*f+rz*s,l=Math.hypot(vx,vz),sp=CFG.SPEED*(S.sprintT>0?CFG.SPRINT:1);
@@ -1390,15 +1392,21 @@ function tick(now){
     {const hm=M.form!=='giant'&&S.t<MORPH;humanForm.visible=hm;snakeForm.visible=!hm&&M.form==='snake';beastForm.visible=!hm&&M.form==='beast'}
     if(!S.wiped&&ROLES.every(r=>S.dead[r]))wipe('全員倒地 → 全滅');
     if(S.wiped||S.t>=M.T.end)finish(); // 全滅就直接結算
-  }
+}
+function tick(now){
+  const rdt=Math.min(0.05,(now-last)/1000);last=now;const dt=rdt*timeScale;
+  padStep(rdt);
+  if(S&&running)step(dt);
+  if(demo.role)myRole=demo.role;
+  $('bar').style.display=demo.on?'none':'';
   boss.position.set(bossS.x,0,bossS.z);boss.rotation.y=Math.PI-bossS.face;
   {const w=M&&M.T&&M.T.noAtk;bossRing.visible=!(w&&S&&S.t>=w[0]&&S.t<w[1])} // 王不可選中時不顯示身位圈
   for(const r of ROLES){const a=actors[r];if(a.jump&&(a.jump+=rdt)>=0.7)a.jump=0;
     a.g.position.set(a.x,a.jump?Math.sin(Math.PI*a.jump/0.7)*1.1:0,a.z);a.g.rotation.y=Math.PI-a.face;
     const sw=Math.sin(a.walk)*0.6;a.legL.rotation.x=sw;a.legR.rotation.x=-sw;a.armL.rotation.x=-sw*0.8;a.armR.rotation.x=sw*0.8;
     if(S&&S.petrified[r])a.mat.color.set(0x9a9a9a)}
-  const me=actors[myRole];myRing.position.x=me.x;myRing.position.z=me.z;
-  if(S&&running&&M){const p=M.plan(myRole,S.t);hintMk.visible=$('hint').checked&&!S.dead[myRole];hintMk.position.x=p.pos.x;hintMk.position.z=p.pos.z}else hintMk.visible=false;
+  const me=demo.on?demo.focus(actors,keys,pad,cam,rdt):actors[myRole],watch=!demo.on||!!demo.role;myRing.visible=watch;myRing.position.x=actors[myRole].x;myRing.position.z=actors[myRole].z;
+  if(S&&running&&M&&watch){const p=M.plan(myRole,S.t);hintMk.visible=$('hint').checked&&!S.dead[myRole];hintMk.position.x=p.pos.x;hintMk.position.z=p.pos.z}else hintMk.visible=false;
   for(let i=flashes.length-1;i>=0;i--){const f=flashes[i];f.life-=rdt;f.g.children[0].material.opacity=f.op*f.life/f.max;if(f.life<=0){scene.remove(f.g);flashes.splice(i,1)}}
   if(toastT>0&&(toastT-=rdt)<=0)$('toast').style.display='none';
   const hz=cam.dist*Math.cos(cam.pitch);
@@ -1412,6 +1420,8 @@ function tick(now){
 ROLES.forEach(r=>{const a=actors[r],p=polar(PRIO.indexOf(r)*45,4);a.x=p.x;a.z=p.z;a.face=angOf(-p.x,-p.z)});
 snakeForm.visible=false;
 requestAnimationFrame(tick);
+// 測試用（網址加 #auto）：八人全由電腦操作，快速跑完一輪
+if(AUTO)window.sim=(mech,n=1)=>{const out=[];$('mech').value=mech;for(let i=0;i<n;i++){start();while(running)step(1/30);out.push(S.fails.slice(0,3))}renderUI();return out};
 }
 </script>
 </body>
