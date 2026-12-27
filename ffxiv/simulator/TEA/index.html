@@ -60,7 +60,7 @@ h1{font-size:16px;margin:0 0 6px}
 <div id="enemy" class="p sim-list"><h1 class="drag" title="拖曳可移動">敵對列表 <small style="opacity:.5;font-weight:400">（可拖曳）</small></h1><div id="elist"></div></div>
 <div id="side" class="p">
   <h1 id="shead"><span>絕亞・練習設定</span><button id="smin" type="button" title="最小化／展開">–</button></h1>
-  <label>階段 <select id="phase"><option value="p2">P2（正義號＋巡航驅逐者）</option><option value="p15">P1.5（麻將）</option></select></label>
+  <label>階段 <select id="phase"><option value="p15">P1.5（麻將）</option><option value="p2" selected>P2（正義號＋巡航驅逐者・sep改）</option></select></label>
   <div id="p15opts" style="display:none;gap:8px">
     <label>跑法 <select id="strat"><option value="1211">1211（八人同路線）</option><option value="44">44（兩組分頭）</option></select></label>
     <label>我的號碼 <select id="num"><option value="0">隨機</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option></select></label>
@@ -99,7 +99,7 @@ h1{font-size:16px;margin:0 0 6px}
   <h3>傳毒（SEP改・D找TH）</h3>
   <ul><li>碰到沒有毒的人就會傳過去，每份毒只能傳一次；原本的人要等時間到才消失</li><li>開場的毒可能全在坦補，也可能全在 DPS，走位相同</li><li>第一次傳毒前全員維持場中方形站位，光子砲後傳毒，傳完直接跑水雷分攤</li><li>第一次：D1／D3／D4 去找 MT／H1／H2；ST 躲完迴旋碎踢後繞去找 D2</li><li>之後都是 DPS 走去找 TH，TH 不動</li><li>終審開庭後，照頭上的「審」字母：第三次：毒在坦補時，DPS 去拿和自己審判相同的毒；毒在 DPS 時，DPS 把毒拿去給審判字母相同的坦補</li><li>第四次不分 D 和 TH：冰塊北側照審判字母排隊，由南到北 α（藍）β（橙）δ（綠）γ（紫），同字母的兩人貼在一起</li></ul>
   <h3>開場</h3>
-  <ul><li>兩隻王：正義號跟著 MT、巡航跟著 ST；開場在場地正中央，王只會追著坦克走；第一次傳毒後兩坦才分別往 A、C 拉開</li><li>戰輪：全員在場中排成小方形引導（北排 D3、MT、D1；中排 H1、H2；南排 D2、ST、D4）；戰輪是兩個紅色圓鋸，出現後往場邊散開避開</li><li>制導：戰輪衝出的瞬間就決定大圓位置（沒有預兆），看到戰輪衝過去就回到同樣的方形站位</li><li>迴旋碎踢：巡航驅逐者正面扇形</li></ul>
+  <ul><li>兩隻王：正義號跟著 MT、巡航跟著 ST；開場在場地正中央，王只會追著坦克走；第一次傳毒後兩坦才分別往 A、C 拉開</li><li>MT 拉王：第一次水雷時把正義號拉到 A、D 點之間（西北），之後拉回 A；第二次水雷前拉到 A、B 點之間（東北）。MT 不用吃水雷</li><li>戰輪：全員在場中排成小方形引導（北排 D3、MT、D1；中排 H1、H2；南排 D2、ST、D4）；戰輪是兩個紅色圓鋸，出現後往場邊散開避開</li><li>制導：戰輪衝出的瞬間就決定大圓位置（沒有預兆），看到戰輪衝過去就回到同樣的方形站位</li><li>迴旋碎踢：巡航驅逐者正面扇形</li></ul>
   <h3>水雷</h3>
   <ul><li>水至少三人分攤，雷剛好兩人分攤；剛吃過的屬性不能再吃</li><li>第一次：水奶＋D1／D3／D4 在 D 點，雷D＋閒奶在場中右下</li><li>第二次：水固定在 B 點（DPS），雷是兩位奶在場中</li><li>第三次：雷弱奶＋DPS 在 B 左方；雷奶＋水弱D 在冰塊旁</li><li>每次水分攤後原地留下水龍捲，3 秒後強力擊退（排水），分攤完馬上離開</li><li>第一個水龍捲被寒冰凍成冰柱，第二個被大火炎放射燒掉，第三個由終審閉庭清掉</li></ul>
   <h3>飛彈與計數</h3>
@@ -338,7 +338,7 @@ function route(r){
   // 戰輪、制導、光子砲
   L.push([T.wheel+0.3,S.spots[r]],[T.wheelHit+0.5,HOME[r]]);
   // 中間站位不散開，光子砲後第一次傳毒，傳完（GO）直接跑分攤位置
-  if(r==='MT')add(GO,0,-12.5);
+  if(r==='MT'){add(GO,-8,-13.5);add(40,0,-13)} // 把正義號拉到 A、D 之間，第一次水雷後拉回 A
   if(r==='ST'){add(GO,0,16);add(T.crush+0.6,-6,12)}
   if(r==='D2')add(GO,-6,9);
   // 第一次水雷
@@ -370,7 +370,7 @@ function route(r){
   else if(r==='D2')add(66,-3,8);
   if(wh)add(60,0,-2);
   if(fh)add(60,0.5,2.2);
-  if(r==='MT'){add(61,0,-13);add(75,8.5,-4.5);add(83,0,-13)} // 75 秒起引導大火炎放射往 B 點的水龍捲
+  if(r==='MT'){add(61,8,-13);add(83,0,-13)} // 第二次水雷前拉到 A、B 之間；75～83 秒的引導位置看王在哪（見 plan）
   // 電漿盾、大火炎放射
   if(r==='ST')add(69.5,0,16);
   if(wh)add(72,-2,-1);
@@ -400,6 +400,7 @@ function route(r){
 function plan(r,t){
   if(S.p15)return P15.plan(r,t);
   if(r==='ST'&&t>=S.mineGo){const m=[...S.mines].reverse().find(m=>!m.done);if(m)return {pos:P(m.x,m.z),target:null,mine:true}} // 引導的人站偏了也要踩得到
+  if(r==='MT'&&t>=75&&t<83){const dx=SPOUT2.x-bj.x,dz=SPOUT2.z-bj.z,k=4.5/(Math.hypot(dx,dz)||1);return {pos:P(bj.x+dx*k,bj.z+dz*k),target:null}} // 站在王和 B 點水龍捲之間
   const o=seek(r,t);if(o){const a=actors[o];return {pos:P(a.x,a.z),target:o}}
   // 坦補還沒和 D 傳完第一次毒就留在原位等
   const m=TH.includes(r)&&r!=='ST'&&DPS.find(d=>PAIR1[d]===r);if(m&&t>25&&t<33&&(canSpread(r,m)||canSpread(m,r)))return {pos:HOME[r],target:null};
@@ -410,6 +411,10 @@ function todo(r,t){
   if(S.p15)return P15.todo(r,t);
   const o=seek(r,t);if(o)return `去找 ${o} 傳毒`;
   const vac=vaccine(r,t);if(vac)return vac;
+  if(r==='MT'){ // 拉王的兩段（王跟著 MT 走）
+    if(t>=GO&&t<40)return '把正義號拉到 A、D 點之間（西北），不進分攤圈';
+    if(t>=40&&t<47)return '把正義號拉回 A 點（上方）';
+    if(t>=61&&t<72)return '把正義號拉到 A、B 點之間（東北），不進分攤圈'}
   const list=[[0,'場中排方形，引導戰輪'],[T.wheel,'戰輪：到場邊避開直線'],[T.wheelHit,'戰輪衝過去了：回場中方形站位'],[25,'中間站位不要散開，光子砲後傳毒'],
     [GO,r==='D2'?'往下走，等 ST 來傳毒':r==='ST'?'把巡航拉到 C 點':r==='MT'?'到 A 點側，別進分攤圈':'直接跑第一次水雷分攤位置'],
     [T.crush,r==='ST'?'迴旋碎踢：繞到側面':'避開巡航正面'],[37.4,'第一次水雷就定位'],[39,'分攤完馬上離開，水龍捲 3 秒後擊退'],[42,'飛彈與計數：到定位'],[57,r===S.iceTank?'放冰圈後離開':'傳毒、踩雷'],[59,'第二次水雷就定位（水在 B 點）'],[68.7,'分攤完馬上離開，水龍捲 3 秒後擊退'],
@@ -642,8 +647,8 @@ function segDist(a,b,p){const dx=b.x-a.x,dz=b.z-a.z,l2=dx*dx+dz*dz;const k=l2?Ma
 function hitShield(){if(S.shield<=0)return;S.shield--;flash(new THREE.CircleGeometry(1.5,24),0x60ffc0,S.shieldPos.x,S.shieldPos.z,0,0.4);if(S.shield<=0)drop('shieldM')}
 
 // 王的移動
-// 第一次傳毒（GO）之前正義號跟著 MT、巡航跟著 ST；之後照路線往 A、C 拉開
-const BJ_PATH=[[0,P(0,0)],[GO,P(0,-9)],[124,P(-11,-1)]];
+// 正義號跟著 MT 被拉著走；巡航在第一次傳毒（GO）之前跟著 ST，之後照路線
+const bjFollows=t=>t<47||(t>=61&&t<75)||(t>=83&&t<90); // 這幾段正義號跟著 MT，其他時間停在原地，雙重火箭拳前移到 D 點側
 const CC_PATH=[[0,P(0,0)],[GO,P(0,12)],[104,P(-13,8)],[124,P(-11,1.2)]];
 // 王只會追坦克，追到身前 SQ 格就停。開場兩隻王在正中央；出去引導再回來後停在坦克外側，不會自己回到中央
 function lead(b,r){const a=actors[r],d=dist(a,b),k=SQ/d;return d>SQ?P(a.x+(b.x-a.x)*k,a.z+(b.z-a.z)*k):b}
@@ -691,7 +696,7 @@ function step(dt){
   for(const r of ROLES){const a=actors[r],d=Math.hypot(a.x,a.z);if(d>CFG.R-0.3){a.x*=(CFG.R-0.3)/d;a.z*=(CFG.R-0.3)/d;fail(r,'掉出場外')}}
   castStep(dt,px0,pz0);
   if(S.p15){P15.update();return}
-  moveBoss(bj,S.t<GO?lead(bj,'MT'):pathAt(BJ_PATH,S.t),S.jumped?0:dt);moveBoss(cc,S.t<GO?lead(cc,'ST'):pathAt(CC_PATH,S.t),dt);
+  moveBoss(bj,S.t>=124?P(-11,-1):bjFollows(S.t)?lead(bj,'MT'):bj,S.jumped?0:dt);moveBoss(cc,S.t<GO?lead(cc,'ST'):pathAt(CC_PATH,S.t),dt);
   nisiStep();events();
   if(!alive().length&&!S.wiped)wipe('全員倒地 → 全滅');
   if(S.wiped||S.t>=T.end)finish(); // 全滅就直接結算
