@@ -1400,7 +1400,7 @@ function step(dt){
 function tick(now){
   const rdt=Math.min(0.05,(now-last)/1000);last=now;const dt=rdt*timeScale;
   padStep(rdt);
-  if(S&&running)step(dt);
+  if(S&&running&&!SIM.asking())step(dt);
   if(demo.role)myRole=demo.role;
   $('bar').style.display=demo.on?'none':'';
   boss.position.set(bossS.x,0,bossS.z);boss.rotation.y=Math.PI-bossS.face;

@@ -32,7 +32,12 @@ const SIM = (() => {
 #castbar.sim-live h1,#castbar.sim-live .sim-grip{visibility:hidden}
 #castbar.sim-idle{visibility:hidden}
 .sim-deb{display:inline-flex;flex-direction:column;align-items:center;line-height:1.1;font-size:12px;vertical-align:top}
-.sim-deb small{font-size:12px;min-height:1.1em;text-shadow:0 1px 2px #000}`;
+.sim-deb small{font-size:12px;min-height:1.1em;text-shadow:0 1px 2px #000}
+#sim-ask{position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;background:#0009}
+#sim-ask>div{min-width:260px;max-width:90vw;padding:18px 20px 14px;border-radius:10px;border:1px solid #c9a86a;background:#1b1714;color:#f3ead9;text-align:center;box-shadow:0 10px 40px #000a}
+#sim-ask p{margin:0 0 16px;font-size:15px}
+#sim-ask button{min-width:96px;min-height:34px;margin:0 6px;border-radius:6px;border:1px solid #c9a86a80;background:#ffffff12;color:inherit;font:inherit;cursor:pointer}
+#sim-ask button:focus{outline:2px solid #ffd35a;background:#ffd35a33}`;
   document.head.appendChild(style);
 
   // 按住 handle 拖曳；scale 為 true 時右下角可拉大小（50%～200%）。位置和大小會記住
@@ -115,7 +120,29 @@ const SIM = (() => {
   }
 
   // 回到關卡選擇：離開前一定先確認。按鈕放在設定面板標題列，面板收合時也看得到
-  function leave() { if (confirm('要離開這一關，回到關卡選擇嗎？')) location.href = '../index.html' }
+  // 不用瀏覽器的 confirm()。開著時戰鬥暫停（各模擬器的主迴圈看 SIM.asking()），鍵盤和搖桿只操作彈窗
+  let ask = null;
+  const asking = () => !!ask;
+  const closeAsk = () => { if (ask) { ask.remove(); ask = null } };
+  const askFocus = () => { const b = [...ask.querySelectorAll('button')]; b[b.indexOf(document.activeElement) === 0 ? 1 : 0].focus() };
+  const askPress = () => (ask.contains(document.activeElement) ? document.activeElement : ask.querySelector('button')).click();
+  function leave() {
+    if (ask) return;
+    ask = document.createElement('div'); ask.id = 'sim-ask';
+    ask.innerHTML = '<div role="dialog" aria-modal="true" aria-label="返回選關"><p>要離開這一關，回到關卡選擇嗎？</p><button type="button">取消</button><button type="button">回到選關</button></div>';
+    const [no, yes] = ask.querySelectorAll('button');
+    no.onclick = closeAsk; yes.onclick = () => { location.href = '../index.html' };
+    ask.addEventListener('pointerdown', e => { if (e.target === ask) closeAsk() });
+    document.body.appendChild(ask); no.focus();
+  }
+  addEventListener('keydown', e => {
+    if (!ask) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    if (e.repeat) return;
+    if (e.code === 'Escape') closeAsk();
+    else if (e.code === 'Enter' || e.code === 'NumpadEnter') askPress();
+    else if (e.code === 'Tab' || e.code === 'ArrowLeft' || e.code === 'ArrowRight') askFocus();
+  }, true);
   function leaveButton(before) {
     const b = document.createElement('button'); b.type = 'button'; b.id = 'back'; b.textContent = '返回選關'; b.title = '回到關卡選擇（Esc）';
     b.style.cssText = 'margin-left:auto;margin-right:6px;min-height:28px;padding:0 7px;line-height:1;font-size:12px;white-space:nowrap';
@@ -204,6 +231,10 @@ const SIM = (() => {
       } else if (down && !prev[i]) { held.forEach(m => used[m] = true); presses.push({ b: i, m: held }) }
     });
     prev = now;
+    if (ask) { // 彈窗開著：A 確定、B 取消、十字鍵左右換按鈕
+      for (const p of presses) if (ask) { if (p.b === 0) askPress(); else if (p.b === 1) closeAsk(); else if (p.b === 14 || p.b === 15) askFocus() }
+      return { presses: [], lx: 0, ly: 0, rx: 0, ry: 0 };
+    }
     const axis = v => Math.abs(v || 0) > 0.2 ? v : 0;
     return { presses, lx: axis(gp.axes[0]), ly: axis(gp.axes[1]), rx: axis(gp.axes[2]), ry: axis(gp.axes[3]) };
   }
@@ -212,5 +243,5 @@ const SIM = (() => {
   // 預設：X 攻擊、Y 疾跑、B 防擊退（A 是跳躍、Start 是開始）
   const PAD_DEFAULT = { sprint: { b: 3, m: [] }, arms: { b: 1, m: [] }, atk: { b: 2, m: [] } };
 
-  return { panel, marker, view, castBar, nextTarget, target: () => target, enemies, remember, stack, debuffs, pollPad, padLabel, samePad, PAD_DEFAULT, demo, leave, leaveButton };
+  return { panel, marker, view, castBar, nextTarget, target: () => target, enemies, remember, stack, debuffs, pollPad, padLabel, samePad, PAD_DEFAULT, demo, leave, leaveButton, asking };
 })();

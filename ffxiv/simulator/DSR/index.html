@@ -708,7 +708,7 @@ let last=performance.now(),uiT=0;
 function tick(now){
   const rdt=Math.min(0.05,(now-last)/1000);last=now;
   padStep(rdt);
-  if(S&&running)step(rdt*timeScale);
+  if(S&&running&&!SIM.asking())step(rdt*timeScale);
   if(demo.role)myRole=demo.role;
   $('bar').style.display=demo.on?'none':'';
   $('sk4').classList.toggle('off',!INTR_ROLES.includes(myRole));
