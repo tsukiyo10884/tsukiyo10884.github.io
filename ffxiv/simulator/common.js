@@ -22,6 +22,7 @@ const SIM = (() => {
 #side{width:256px}
 #plist.sim-demo .r{cursor:pointer}#plist.sim-demo .r:hover{background:#ffffff14}
 #shead>span{white-space:nowrap;font-size:15px}
+#enemy .e.off{opacity:.45}
 #enemy .e.sel{background:#ffd35a22;box-shadow:inset 3px 0 #ffd35a;padding-left:6px}
 #castbar{width:300px;transform-origin:0 0;z-index:4}#castbar h1{font-size:13px;margin:0 0 4px}
 #castbar .n{display:flex;justify-content:space-between;gap:8px;font-size:14px;font-weight:700;text-shadow:0 1px 3px #000,0 0 3px #000}
@@ -83,9 +84,9 @@ const SIM = (() => {
     if (html !== cast.last) cast.box.innerHTML = cast.last = html;
   }
   function enemies(box, rows, live) {
-    count = rows.length || 1; if (target >= count) target = 0;
-    showCast(rows[target], !!live);
-    const html = rows.map((r, i) => `<div class="e${i === target ? ' sel' : ''}"><div class="n"><span>${r.name}</span><b>${r.cast || ''}</b></div><div class="eb"><i style="width:${r.cast ? Math.max(0, Math.min(1, r.p)) * 100 : 0}%"></i></div></div>`).join('');
+    count = rows.filter(r => !r.off).length || 1; if (target >= count) target = 0; // off＝不可選中，要排在最後
+    showCast(rows[target] && rows[target].off ? null : rows[target], !!live);
+    const html = rows.map((r, i) => `<div class="e${r.off ? ' off' : i === target ? ' sel' : ''}"><div class="n"><span>${r.name}</span><b>${r.cast || ''}</b></div><div class="eb"><i style="width:${r.cast ? Math.max(0, Math.min(1, r.p)) * 100 : 0}%"></i></div></div>`).join('');
     if (box.simHtml !== html) box.innerHTML = box.simHtml = html;
   }
 
