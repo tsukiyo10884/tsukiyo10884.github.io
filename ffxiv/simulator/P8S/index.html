@@ -58,8 +58,7 @@ h1{font-size:16px;margin:0 0 6px}
     <select id="mech">
       <optgroup label="門神（前半）">
         <option value="snake1" selected>第一次蛇（石眼／蛇毒）</option>
-        <option value="snake2t">第二次蛇（傳統）</option>
-        <option value="snake2f">第二次蛇（八方固定）</option>
+        <option value="snake2">第二次蛇</option>
         <option value="beast2">第二次獸（熾熱踐踏）</option>
       </optgroup>
       <optgroup label="本體（後半）">
@@ -70,6 +69,7 @@ h1{font-size:16px;margin:0 0 6px}
         <option value="hc2">第二次概念支配</option>
       </optgroup>
     </select></label>
+  <label id="stratBox" style="display:none">跑法 <select id="strat"><option value="snake2t">傳統</option><option value="snake2f">八方固定</option></select></label>
   <label>模式 <select id="mode"><option value="play">練習</option><option value="demo">示範（全部電腦跑）</option></select></label>
   <label>我的職責 <select id="role"></select></label>
   <label>速度
@@ -1221,8 +1221,10 @@ NA2.tip=function(r,t){const T=this.T,pur=S.deb.includes(r);
   return `半場刀：到${HALF(-S.side)}，再吃永恆之火`};
 
 // ===== 攻略說明 =====
-function renderGuide(){const sel=$('mech'),m=MECHS[sel.value],o=sel.options&&sel.options[sel.selectedIndex];
-  $('gTitle').textContent=(o?o.textContent:'')+'・打法說明 (菓子)';
+// 有多種跑法的機制，跑法另外選（MECHS 用跑法的值當鍵）
+const mechKey=()=>$('mech').value==='snake2'?$('strat').value:$('mech').value;
+function renderGuide(){const sel=$('mech'),m=MECHS[mechKey()],o=sel.options&&sel.options[sel.selectedIndex],st=$('strat'),sn=sel.value==='snake2'?`（${st.options[st.selectedIndex].textContent}）`:'';
+  $('gTitle').textContent=(o?o.textContent:'')+sn+'・打法說明 (菓子)';
   $('gBody').innerHTML=m.guide.map(([h,items])=>`<h3>${h}</h3><ul>${items.map(x=>`<li>${x}</li>`).join('')}</ul>`).join('')}
 function showGuide(on){$('guide').style.display=on?'block':'none';if(on){renderGuide();$('guide').scrollTop=0}}
 $('guideBtn').onclick=e=>{e.currentTarget.blur();showGuide($('guide').style.display!=='block')};
@@ -1239,7 +1241,7 @@ function start(){
   for(const k in keys)keys[k]=false; // 清掉卡住的按鍵（下拉選單開著時放開的按鍵收不到 keyup）
   $('side').classList.add('min');$('smin').textContent='+';
   if(M)M.cleanup();
-  M=MECHS[$('mech').value];const dm=$('mode').value==='demo';if(dm!==demo.on)demo.set(dm);myRole=demo.role||$('role').value;
+  M=MECHS[mechKey()];const dm=$('mode').value==='demo';if(dm!==demo.on)demo.set(dm);myRole=demo.role||$('role').value;
   S={t:0,demo:dm,fails:[],dead:{},petrified:{},fired:{},sprintT:0,sprintCD:0,armsT:0,armsCD:0,atkCD:0,lockT:0,atkN:0,atkDone:0,atkInt:0,cast:null,done:false,...M.setup()};
   if(AUTO){window.S=S;window.A=actors}
   ROLES.forEach(r=>{actors[r].mat.color.set(rc(r));actors[r].kb=null});
@@ -1348,7 +1350,9 @@ $('smin').onclick=e=>{const m=$('side').classList.toggle('min');e.currentTarget.
 SIM.panel($('party'),$('phead'),{key:'sim-party'});SIM.panel($('enemy'),$('ehead'),{key:'sim-enemy'});
 SIM.remember($('hint'),'sim-hint');SIM.remember($('speed'),'sim-speed');timeScale=+$('speed').value; // 所有模擬器共用
 $('speed').onchange=e=>timeScale=+e.target.value;
-$('mech').onchange=e=>{e.target.blur();const m=MECHS[$('mech').value];if($('guide').style.display==='block')renderGuide();
+const showStrat=()=>$('stratBox').style.display=$('mech').value==='snake2'?'':'none';
+SIM.remember($('strat'),'p8s-snake2');showStrat();
+$('mech').onchange=$('strat').onchange=e=>{e.target.blur();showStrat();const m=MECHS[mechKey()];if($('guide').style.display==='block')renderGuide();
   if(!running){if(M)M.cleanup();M=null;S=null;const p2=!!m.arena2;setArena(p2);bossS.x=0;bossS.z=p2?-H:0;bossS.face=p2?Math.PI:0;humanForm.visible=!p2;snakeForm.visible=beastForm.visible=false}};
 const debuffUI=SIM.debuffs();SIM.castBar();
 function renderUI(){
@@ -1421,7 +1425,7 @@ ROLES.forEach(r=>{const a=actors[r],p=polar(PRIO.indexOf(r)*45,4);a.x=p.x;a.z=p.
 snakeForm.visible=false;
 requestAnimationFrame(tick);
 // 測試用（網址加 #auto）：八人全由電腦操作，快速跑完一輪
-if(AUTO)window.sim=(mech,n=1)=>{const out=[];$('mech').value=mech;for(let i=0;i<n;i++){start();while(running)step(1/30);out.push(S.fails.slice(0,3))}renderUI();return out};
+if(AUTO)window.sim=(mech,n=1)=>{const out=[];if(/^snake2[tf]$/.test(mech)){$('mech').value='snake2';$('strat').value=mech}else $('mech').value=mech;for(let i=0;i<n;i++){start();while(running)step(1/30);out.push(S.fails.slice(0,3))}renderUI();return out};
 }
 </script>
 </body>

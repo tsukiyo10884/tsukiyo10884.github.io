@@ -60,7 +60,8 @@ h1{font-size:16px;margin:0 0 6px}
 <div id="enemy" class="p sim-list"><h1 class="drag" title="拖曳可移動">敵對列表 <small style="opacity:.5;font-weight:400">（可拖曳）</small></h1><div id="elist"></div></div>
 <div id="side" class="p">
   <h1 id="shead"><span>絕亞・練習設定</span><button id="smin" type="button" title="最小化／展開">–</button></h1>
-  <label>階段 <select id="phase"><option value="p15">P1.5（麻將）</option><option value="p2" selected>P2（正義號＋巡航驅逐者・sep改）</option></select></label>
+  <label>階段 <select id="phase"><option value="p15">P1.5（麻將）</option><option value="p2" selected>P2（正義號＋巡航驅逐者）</option></select></label>
+  <label id="p2opts">跑法 <select id="strat2"><option value="sep">SEP改（D找TH）</option></select></label>
   <div id="p15opts" style="display:none;gap:8px">
     <label>跑法 <select id="strat"><option value="1211">1211（八人同路線）</option><option value="44">44（兩組分頭）</option></select></label>
     <label>我的號碼 <select id="num"><option value="0">隨機</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option></select></label>
@@ -815,10 +816,10 @@ $('speed').onchange=e=>{timeScale=+e.target.value;e.target.blur()};
 $('go').onclick=e=>{e.currentTarget.blur();start()};$('again').onclick=e=>{e.currentTarget.blur();start()};
 SIM.leaveButton($('smin'));
 for(const [id,key] of[['phase','teap-phase'],['strat','tea-strat'],['num','tea-num']])SIM.remember($(id),key);
-function showPhase(){const p15=$('phase').value==='p15';$('p15opts').style.display=p15?'grid':'none';$('gP15').style.display=p15?'':'none';$('gP2').style.display=p15?'none':''}
+function showPhase(){const p15=$('phase').value==='p15';$('p15opts').style.display=p15?'grid':'none';$('p2opts').style.display=p15?'none':'';$('gP15').style.display=p15?'':'none';$('gP2').style.display=p15?'none':''}
 showPhase();
 $('phase').onchange=e=>{e.target.blur();running=false;S=null;cleanup();reset();showPhase();$('result').style.display='none';$('todo').textContent='按「開始」';$('clock').textContent='';$('plist').innerHTML='';hintMk.visible=faceMk.visible=false;for(const r of ROLES){actors[r].numSp.visible=false;actors[r].gavel.g.visible=false;actors[r].orbs.visible=false}};
-for(const id of['strat','num'])$(id).addEventListener('change',e=>e.target.blur());
+for(const id of['strat','strat2','num'])$(id).addEventListener('change',e=>e.target.blur());
 const demo=SIM.demo($('plist'));
 $('mode').onchange=e=>{e.target.blur();if(!running){demo.set(e.target.value==='demo');myRole=$('role').value}};
 $('smin').onclick=e=>{const m=$('side').classList.toggle('min');e.currentTarget.textContent=m?'+':'–';e.currentTarget.blur()};
