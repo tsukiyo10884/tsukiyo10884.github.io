@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>絕龍詩模擬器</title>
-<meta name="description" content="FF14 絕龍詩戰爭 P1、P2 走位機制練習（Tuufless 攻略）">
+<meta name="description" content="FF14 絕龍詩戰爭 P1～P3 走位機制練習（Tuufless 攻略）">
 <style>
 :root{color-scheme:dark;--bg:#0d0b0a;--ink:#f3ece4;--panel:rgba(18,14,12,.82);--line:rgba(255,190,120,.25);--acc:#ff7a2f;--ok:#7be38b;--bad:#ff5a5a}
 *{box-sizing:border-box;min-width:0}
@@ -60,7 +60,7 @@ h1{font-size:16px;margin:0 0 6px}
 <div id="enemy" class="p sim-list"><h1 class="drag" title="拖曳可移動">敵對列表 <small style="opacity:.5;font-weight:400">（可拖曳）</small></h1><div id="elist"></div></div>
 <div id="side" class="p">
   <h1 id="shead"><span>絕龍詩・練習設定</span><button id="smin" type="button" title="最小化／展開">–</button></h1>
-  <label>階段 <select id="phase"><option value="p1">P1（蒼穹騎士團）</option><option value="p2">P2（騎神托爾丹）</option></select></label>
+  <label>階段 <select id="phase"><option value="p1">P1（蒼穹騎士團）</option><option value="p2">P2（騎神托爾丹）</option><option value="p3">P3（尼德霍格）</option></select></label>
   <label>跑法 <select id="strat"><option value="ele">Tuufless・Elemental 版</option><option value="mana">Tuufless・Mana 版</option></select></label>
   <label>模式 <select id="mode"><option value="play">練習</option><option value="demo">示範（全部電腦跑）</option></select></label>
   <label>我的職責 <select id="role"></select></label>
@@ -99,6 +99,7 @@ h1{font-size:16px;margin:0 0 6px}
   <p><small>攻略：ffxiv.tuufless.com「The Holy See」（招式名稱照中文翻譯版）。時間軸參考 cactbot，範圍大小參考 BossMod，其中扇形角度、衝鋒爆炸間隔、次元裂縫大小是估計值。</small></p>
   </div>
   <div id="gP2"></div>
+  <div id="gP3"></div>
 </div>
 <div id="toast" class="p"></div>
 <div id="result" class="p"><h2 id="rTitle"></h2><ul id="rList"></ul><button id="again" type="button">再來一次（R）</button></div>
@@ -266,13 +267,17 @@ function makeHuman(col,label){
 }
 // 頭上標記：多維空間斬的紅色倒三角、火焰鏈的 ○△✕□
 const icoTex=draw=>canvasTex(128,128,g=>{g.lineJoin='round';g.lineCap='round';draw(g)});
-const stroke=(g,col,path)=>{path();g.lineWidth=26;g.strokeStyle='#000b';g.stroke();path();g.lineWidth=14;g.strokeStyle=col;g.stroke()};
+// 頭上的圖片標記（遊戲圖示），貼到正方形畫布上才不會被拉扁
+const imgMark=(uri,big)=>{const c=document.createElement('canvas');c.width=c.height=64;const t=new THREE.CanvasTexture(c),i=new Image();t.big=big;i.onload=()=>{c.getContext('2d').drawImage(i,(64-i.width*2)/2,(64-i.height*2)/2,i.width*2,i.height*2);t.needsUpdate=true};i.src=uri;return t};
+// 鎖鏈標記：〇、△、✕、□
+const PS_URI={
+  o:'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAIlklEQVR4AeyVeXBV1R3Hv+fc7W3JC2RfgBAgpEMMkbgRFMk4WhesdQEXWrepOlod61ax4zRYO6MjpbYzdYEyaovLFKbIONZpVQQELKkGhIYlEEIIkD3k5eXd++52zum56aAJm6kznf7T37zf3HPeO7/f7/P7nnfOpfgf2/8BvpUCQoAIIYhYIqhYvVoRq4V0+QzmwfcAwRjtPwIYLrphg4pVOyOp13fk2MW7JqUS5RXm4PYZqeT07zgl28vMNz7Px0tNUbH8C214PcRZYcYEIGSSoFOs2hWxD8aLbcc9n3JxA8L8Hi2DPKxlaY/qUfIIDHof5XSBqTlzhlStDCsaM7FhoxKAnEmQMQFg9Ro62FeRmXbdGVL0G0iu+ohRHnmKTKIPsQLnTjcn9QO/0L4dZfQBbXpssV6kL1ZU91ZbxSyzLZqDNbu1oInTQXwjgJD7Clnc0NKV1FBv0cvCD5lqz/ymDasnbfn90tiGF36uffzsYmXjsnq1YcXSyN4NfyqytN55RnnsAcRVqYiYnU77uVjeqJ5OibMCDAcUNoYszSsjEeX7dKK6qOXLTyZv/s2v6J61a9GzcycSRw8j1duNnkOtaN++HU1/Xouty55Da8PfculEei3NMm4XHpuV0mgWngE5WQV68hdB0aBrsbpJh9xzV8dEomCuWhC57nDT3/Ma33odqZ4uUJlKCB+aqkIQFT4ncDwGxhgGuzuw651VOLj+LxFapF6OGPueAl4G2UyQf2TNUwCwZg1NTPoy0x10ppi2f7Hn4XqSpd4yYHZM/nLtO7DNFIiMktuBwpnVmLnoDsx5+DFc8uBPUHH1tdBzc8AhwF0XLR+8j+Nte6JGQaxOMMyygDiegUT/GkGm+noyPLKnhzQPpcjWFoSmRJ8yJkR+TPP0mvYd/6CDnR0ymoCGQpixcBFq739STLlgfnJiyexjU6fP67roxh/Zlz9Rj9KLLgZVFLjmEA599B6Y5kxQY/p5gvB8qYKCETYKIJDHdGgMlM2kudqt/VbLpUe6Py+2vF6lp6lRFpedSe3Lr7wa5XOvZDiKnV7z0HK33XrOPZh63tlvvZ3BCo5W33I3xk+bNlxmsLUVqeMdOslSphOQQoQ1HSNsFEAgvypYXDWUSh/pCdvffA0Nb6xA4kib3Nd/73tWcTGmzbsCrNPbzwbZSgX0dW6oa4RC1xDGXvM6zXdDiA9OuHAuCKFwTAupjmNAFAWSPXdQIfqI+qAjJxgoo4zzTBLWJqRTA+GUlDyakwPue/AsE0IAxedUI2Jk22LA3yIo2aKryUOxkDkkqM/BiC+XJNiAa8YnlkINR8A5h51IQMof4YTEFMdXR9YcDeDEKVVYjIRojp0coK5pwgjHIGwH1LWhyxZySqcCaTIgXNEE6nfDzWDpwWg2Demzab52G800vguhZEeysqFHo8PQgjNQRSWEQiVMG1Vz1AR+L2WCGkQhIVt2nHY8mUAgnJOLkgtrUTLnEmSVlkIw3i6YOBzVuAVAg3Amqtn6AlEo7nWy+s5n+WlDiRjQJACBgGKEwRkRgsMXisdlzFcf+tUoGJQAwXUVDIEgVJ7t1BDGl01F7YNPovaex/i4vMm9wuUNMm87vLQ7FGJhKe1UoqD6WONnoa0vLCFfvLIU6USfvCMUqAqBkZEBhZO04MTi3GAYYXTEGOhKcHnXu4KLtB6NQdV0mH39sJNJsMO2YHvSu7295qus21nLKDmCoRKhO0Y2pbRSqLzk+IFm2P39SEtnjg2eNkFVFXo8U4okknIHk5lE8UbWHA1g5HHOSVJYfld0XLYfzsyC1Z9A957doHEK4fN+eDhACe8mGiV2ZKiAE69GyVTm2M5ARv++feByo2GEYMTjKJw9G0WzaxHNzRc87bcTQvpAO88C0FnDKGUDPMVaouHxqfyKCjB5ozWtW4chq4vopbEqouNaxsRVxMeVjPGbSFi5gxRp57Y2bEKiuweBxQrkcY/nYeqlN/PKm++3wvH8Y7BZAyGsG4fhB2tO+GgF6qVSXjghfLFbmORg2ZzLEIpl4Hh7G7a88jt09f1zPJ2mX6dNCj+uFxtPa6WhR9XJ2mXtuz4Nt3z4AeSZA1FUFMw8DyRJLLfZ+pTtd1/291vPMcv/xA4ZknDemf+EhBARz6EmI8o+rz+9KX9KZbLimvmgiobufXuxftlSbF71st6yf3NRx/Ed5UdaPyva9tYrauMfVsJLDkKBQF5lFQqrz2e839kKny0nNn+NmWJdWPP2xA/0D0E2iRE2WoHghz0z5I1idhAT69Hlbaq65ka76voboUdi8v8wgOYPP8Lml36Ljcuex7ZXX0TLxo/hyyOryM4Lq6tRfftdUNNGs3+cvUc0dZvORUvk7nM7sehCWXweC5oMypzwUwHqITKZPkR0bafs4k3STddXzb8pVff4T1E+rw7jJxTBiEZAqQpFjyI6Lo7caRWouu0OzLrnQR5CbrN32H6HK2JTSKG9uLfGD4qecJxk9KQ5goW4r8YPh9VeEOMz1uesYO32H4uKZ+6+5O6Hzaue/qW44ql61D3xM8x97EnULV6Cix95mk2tvaaX9qnr/TZzufCV96M81obWd9PD+U4uMmJ+CkDwGwERWDjDC8eVHmbwrUiRlX6L9TxvcV8KJbLW5hjTNheMO6chL6uyIY7ST5Rj2ltu89CvWbdYRpi+LhqiB3Bkuon6evlqwFnttABBxDDEghlexqELBiJKaq/HxV9hYaVUZCk7Yj7rtqV+EbjTZT3rDTovwsXbUSG2hbh3FD+sssgSIi9I2UiQ7Cx+RoAgJpAvSIQ765yMe2v6jfEHWsPjQjsMy9sSIWRj4DE1tS0q6O5wZ81Rud9Jct95XhAXxI/FzwpwIgGRrwUijyhZuJCRhZUuebQ2LQtZw35XnS2fXgAarDkRM9bnmADGmuzbrPuvA3wT1L8AAAD///DAG/wAAAAGSURBVAMA5tYEfYaq9I0AAAAASUVORK5CYII=',
+  t:'data:image/png;base64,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',
+  x:'data:image/png;base64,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',
+  s:'data:image/png;base64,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'};
 const MARK={
   hs:icoTex(g=>{g.beginPath();g.moveTo(24,24);g.lineTo(104,24);g.lineTo(64,108);g.closePath();g.fillStyle='#e8262f';g.lineWidth=12;g.strokeStyle='#fff';g.stroke();g.fill()}),
-  o:icoTex(g=>stroke(g,'#ff4a4a',()=>{g.beginPath();g.arc(64,64,44,0,7)})),
-  t:icoTex(g=>stroke(g,'#4aff6a',()=>{g.beginPath();g.moveTo(64,18);g.lineTo(110,100);g.lineTo(18,100);g.closePath()})),
-  x:icoTex(g=>stroke(g,'#4ab8ff',()=>{g.beginPath();g.moveTo(24,24);g.lineTo(104,104);g.moveTo(104,24);g.lineTo(24,104)})),
-  s:icoTex(g=>stroke(g,'#c06aff',()=>{g.beginPath();g.rect(22,22,84,84)}))};
+  o:imgMark(PS_URI.o,2.2),t:imgMark(PS_URI.t,2.2),x:imgMark(PS_URI.x,2.2),s:imgMark(PS_URI.s,2.2)};
 const SYM={o:'○',t:'△',x:'✕',s:'□'};
 
 // ===== 地面範圍 =====
@@ -304,7 +309,7 @@ for(const r of ROLES)actors[r]={role:r,...makeHuman(rc(r),r),x:0,z:0,face:0,walk
 const hintMk=groundMesh(new THREE.RingGeometry(0.5,0.8,32),0xffd35a,0.9);hintMk.visible=false;
 const myRing=groundMesh(new THREE.RingGeometry(0.9,1.05,32),0xffd35a,0.9);
 let toastT=0;function toast(m){const e=$('toast');e.textContent=m;e.style.display='block';toastT=3}
-const stamp=m=>`${(S.t-(S.p2?0:PULL)).toFixed(0)} 秒：${m}`;
+const stamp=m=>`${(S.t-(S.mod?S.mod.base:PULL)).toFixed(0)} 秒：${m}`;
 function fail(r,msg){if(S.dead[r])return;S.dead[r]=true;actors[r].mat.color.set(0x555555);const me=r===myRole&&!S.demo,m=stamp(me?msg:`${r} ${msg}`);S.log.push(m);if(me||S.demo){S.fails.push(m);toast(msg)}}
 function wipe(msg){if(S.wiped)return;S.wiped=true;const m=stamp(msg);S.fails.push(m);S.log.push(m);toast(msg)}
 function at(k,t,f){if(!S.fired[k]&&S.t>=t){S.fired[k]=1;if(t>=S.t0)f()}}
@@ -338,7 +343,7 @@ function purePlan(r,t){
   if(t>=c+0.15&&t<c+CFG.SKY_LAG+CFG.SKY_DUR+0.1)return DROP[g%2];
   return STACK}
 function plan(r,t){
-  if(S.p2)return P2.plan(r,t);
+  if(S.mod)return S.mod.plan(r,t);
   const AT=r===S.at,GT=r===S.gt;
   if(t>=T.pure)return purePlan(r,t);
   if(t<1)return AT?P(-6,0):GT?P(6,0):P(0,9);
@@ -367,7 +372,7 @@ function plan(r,t){
   if(r==='MT'&&t<113.5)return P(boss.a.x,boss.a.z+2); // 第三次打斷要靠近阿戴爾斐爾
   return AT?P(boss.g.x+2,boss.g.z-3):P(boss.g.x,boss.g.z+3.5)}
 function todo(r,t){
-  if(S.p2)return P2.todo(r,t);
+  if(S.mod)return S.mod.todo(r,t);
   const AT=r===S.at,GT=r===S.gt,n=S.s>0?'北':'南',m=S.s>0?'南':'北';
   if(t>=T.end&&t<T.pure+CFG.DRAG_DUR)return '沙里貝爾要用鐵鍊把全員拉過去了';
   if(t>=T.pure){const g=PAIRS.findIndex(p=>p.includes(r)),i=PAIRS[g].indexOf(r),c=T.wing+5*g;
@@ -528,7 +533,7 @@ const keys={};
 function moveActor(a,vx,vz,dt,moving){a.x+=vx*dt;a.z+=vz*dt;if(moving){a.face=angOf(vx,vz);a.walk+=dt*10}else a.walk*=0.8}
 function botMove(r,dt){const a=actors[r],p=plan(r,S.t),d=dist(a,p);
   if(d<=0.15){moveActor(a,0,0,dt,false);return}
-  const sp=Math.min(CFG.SPEED*(d>8||S.p2?CFG.SPRINT:1),d/dt);moveActor(a,(p.x-a.x)/d*sp,(p.z-a.z)/d*sp,dt,true)}
+  const sp=Math.min(CFG.SPEED*(d>8||S.mod?CFG.SPRINT:1),d/dt);moveActor(a,(p.x-a.x)/d*sp,(p.z-a.z)/d*sp,dt,true)}
 function step(dt){
   S.t+=dt;
   for(const k of['sprintT','sprintCD','armsT','armsCD','atkCD','lockT','intrCD'])S[k]=Math.max(0,S[k]-dt);
@@ -541,10 +546,10 @@ function step(dt){
       const fx=-Math.sin(cam.yaw),fz=-Math.cos(cam.yaw),rx=-fz,rz=fx;
       const vx=fx*f+rx*s,vz=fz*f+rz*s,l=Math.hypot(vx,vz),sp=CFG.SPEED*(S.sprintT>0?CFG.SPRINT:1);
       if(l>0)moveActor(a,vx/l*sp,vz/l*sp,dt,true);else moveActor(a,0,0,dt,false);
-    }else if(!S.dead[r]){botMove(r,dt);if(S.p2)P2.botFace(r)}}
-  if(S.p2){
-    for(const r of ROLES){const a=actors[r],d=Math.hypot(a.x,a.z);if(d>P2.R-0.3){a.x*=(P2.R-0.3)/d;a.z*=(P2.R-0.3)/d;fail(r,'掉出場外')}}
-    castStep(dt,px0,pz0);P2.moveBoss();P2.events();
+    }else if(!S.dead[r]){botMove(r,dt);if(S.mod)S.mod.botFace(r)}}
+  if(S.mod){
+    for(const r of ROLES)S.mod.bound(r);
+    castStep(dt,px0,pz0);S.mod.moveBoss();S.mod.events();
     if(!alive().length&&!S.wiped)wipe('全員倒地 → 全滅');
     if(S.wiped||S.t>=S.tEnd)finish();return}
   dragStep();
@@ -636,9 +641,11 @@ const faceMk=groundMesh(new THREE.ConeGeometry(0.35,1.1,3),0xffd35a,0.95);faceMk
 
 // 頭上標記
 const ico=(draw)=>icoTex(draw);
-const num=n=>ico(g=>{g.fillStyle=n===1?'#3aa0ff':'#ff5050';g.beginPath();g.arc(64,64,52,0,7);g.fill();g.lineWidth=8;g.strokeStyle='#fff';g.stroke();g.fillStyle='#fff';g.font='900 76px system-ui';g.textAlign='center';g.textBaseline='middle';g.fillText(n,64,68)});
+// 神聖斬裂：遊戲圖示（一把劍／兩把交叉的劍）
+const SEVER_URI=['data:image/png;base64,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',
+ 'data:image/png;base64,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'];
 const HEAD={leap:ico(g=>{g.fillStyle='#2f8fff';g.strokeStyle='#fff';g.lineWidth=9;g.beginPath();g.moveTo(64,112);g.lineTo(20,56);g.lineTo(46,56);g.lineTo(46,16);g.lineTo(82,16);g.lineTo(82,56);g.lineTo(108,56);g.closePath();g.fill();g.stroke()}),
-  one:num(1),two:num(2),
+  one:imgMark(SEVER_URI[0],2.8),two:imgMark(SEVER_URI[1],2.8),
   prey:ico(g=>{g.fillStyle='#ff5a2a';g.strokeStyle='#fff';g.lineWidth=9;g.beginPath();g.moveTo(64,116);g.lineTo(14,30);g.lineTo(114,30);g.closePath();g.fill();g.stroke();g.fillStyle='#3a1050';g.beginPath();g.arc(64,54,17,0,7);g.fill()})};
 
 // ---- 本次的隨機分配 ----
@@ -804,8 +811,8 @@ function todo(r,t){
   if(t<T.towers)return TK?'站著吃聖盾猛擊和劍舞':'踩自己那一側的塔';
   if(t<T.quaga)return '回場中';
   if(t<T.sanct){const front=S.mana?'ST':t<T.heel?'MT':'ST';return r===front?'到王面前接刀':TK&&!S.mana&&t>=T.heel-3?'天踵後換 ST 接':'待在王背後'}
-  if(t<T.sword)return '聖杖：等 DRK 和劍的數字';
-  if(t<T.gaze)return `${S.s1===r?'你有「1」劍：':S.s2===r?'你有「2」劍：':''}到${side}場邊（第${S.g1.includes(r)?'一':'二'}組），背對龍眼和王`;
+  if(t<T.sword)return '聖杖：等 DRK 和劍的標記';
+  if(t<T.gaze)return `${S.s1===r?'你是一把劍：':S.s2===r?'你是兩把劍：':''}到${side}場邊（第${S.g1.includes(r)?'一':'二'}組），背對龍眼和王`;
   if(t<T.flare+flareWait()*T.flareGap)return `等前面的球爆了再往${S.cw>0?'順':'逆'}時針走（這次是第${flareWait()===2?'三':'五'}顆）`;
   if(t<T.sever[3]+5)return `往${S.cw>0?'順':'逆'}時針走到下一個位置`;
   if(t<T.prey)return '回場中';
@@ -876,7 +883,7 @@ function events(){
   if(S.t>=T.appear&&S.t<T.sever[3]+0.3)knight('drk',0x301840,polar(S.drk,12));
   if(S.t>=T.appear&&S.t<T.gaze+0.4)eye(polar(S.eDir,28));else drop('eye');
   T.sever.forEach((t,i)=>at('sever'+i,t,()=>{const who=i%2?S.s2:S.s1;if(S.dead[who])return;const p=A[who];flash(new THREE.CircleGeometry(C.SEVER_R,48),0xa040ff,p.x,p.z,0,0.6,0.45);
-    const n=within(p,C.SEVER_R);if(n.length<4)wipe(`${who} 的「${i%2+1}」劍只有 ${n.length} 人分攤（要四人） → 全滅`)}));
+    const n=within(p,C.SEVER_R);if(n.length<4)wipe(`${who} 的${i%2?"兩":"一"}把劍只有 ${n.length} 人分攤（要四人） → 全滅`)}));
   at('gaze',T.gaze,()=>{for(const r of alive()){const a=A[r];if(gazeFrom().some(s=>angDiff(a.face,angOf(s.x-a.x,s.z-a.z))<C.GAZE_HALF*D2R))fail(r,'看到龍眼或王了（要背對兩邊）')}});
   T.dash.forEach((t,i)=>at('dash'+i,t,()=>{for(const side of[1,-1]){drop(side>0?'pe':'pw');const pts=path(side),p=pts[i],q=pts[i+1];
     flash(rectGeo(C.DASH_HW,dist(p,q)),0xfff0a0,p.x,p.z,angOf(q.x-p.x,q.z-p.z),0.5,0.5);for(const r of alive())if(segDist(p,q,A[r])<C.DASH_HW)fail(r,'被聖騎士衝鋒撞到')
@@ -942,10 +949,283 @@ function botFace(r){const a=actors[r];if(S.t>=T.flare-6&&S.t<T.gaze+0.3&&dist(a,
 function place(){ROLES.forEach((r,i)=>{const a=actors[r];a.mat.color.set(rc(r));a.x=r==='MT'?0:-4.5+i*1.3;a.z=r==='MT'?-4.5:6;a.face=0;a.walk=0});boss.x=0;boss.z=0;boss.face=0}
 function info(){return `本次：${S.mana?'Mana':'Elemental'} 版、衝鋒安全軸 MT 組在${DIR[S.mtDir/45]}、新的北方在原本的${DIR[S.north/45]}、聖杖 ${S.cw>0?'順':'逆'}時針、DRK 在${DIR[S.drk/45]}、隕石點${S.preyPool.includes('MT')?'坦補':' DPS'}`}
 const DIR=['北','東北','東','東南','南','西南','西','西北'];
-return {R,T,boss,floor,faceMk,setup,place,plan,todo,events,moveBoss,enemies,visible,targetable,headMark,botFace,info}})();
+const bound=r=>{const a=actors[r],d=Math.hypot(a.x,a.z);if(d>R-0.3){a.x*=(R-0.3)/d;a.z*=(R-0.3)/d;fail(r,'掉出場外')}};
+return {bound,base:0,t0:0,showFace:true,marks:()=>'',R,T,boss,floor,faceMk,setup,place,plan,todo,events,moveBoss,enemies,visible,targetable,headMark,botFace,info}})();
+
+// ===== P3 尼德霍格 =====
+// 秒數照 cactbot 時間軸（原時間 − 1000），和實戰影片對過；範圍大小參考 BossMod，標「估」的是估計值
+const P3=(()=>{
+const H=21; // 方形場地的半寬
+const C={JUMP_R:5,OFFSET:14,STACK_R:6,WHEEL_R:8,TOWER_R:5,GS_HW:4,GS_LEN:62,LANCE_R:13,LANCE_HALF:45,TETHER_R:5,AUTO_HW:2/*估*/};
+const T={start:12,numbers:18.5/*估*/,arrows:20.5,jump1:30.4,eye1:30.5,in1:33.9,tower1:36.9,in2:37,gs1:39.5,gs1End:44,jump2:40.3,tower2:46.9,
+  gs2:49.5,gs2End:54,jump3:51.3,eye3:52,in3:55.4,tower3:57.9,in4:58.5,gs3:60.4,gs3End:64.9,auto1:[65.3,66.6],
+  lance1:67,lance1End:69.9,four:73,fourEnd:77,gs4:79.5,tether:84,auto2:[87,91,95,99,103],lance2:104.9,lance2End:107.8,end:109};
+const CASTS=[[15.5,5,'墮天龍炎衝'],[67,2.9,'騰龍槍'],[104.9,2.9,'騰龍槍']];
+const WHEEL_CAST=[22.6,44.1],GG=['牙尾連旋','尾牙連旋']; // 牙尾：先鋼鐵（要出去）再月環（要進來）
+const NUM={0:'1',1:'2',2:'3'};
+// 麻將落點：1、3 麻在西、南、東，2 麻在西北、東北
+const SPOTS={1:[[-7,0],[0,7],[7,0]],2:[[-7,-10],[7,-10]],3:[[-7,0],[0,7],[7,0]]};
+const SPOT_NAME={1:['西','南','東'],2:['西北','東北'],3:['西','南','東']};
+const QUAD={MT:0,D3:0,ST:1,D4:1,H2:2,D2:2,H1:3,D1:3},FLEX=['MT','ST','D1','D2']; // 四塔：0 西北、1 東北、2 東南、3 西南
+const QPOS=[[-9,-9],[9,-9],[9,9],[-9,9]],QNAME=['西北','東北','東南','西南'];
+const vec=a=>P(a[0],a[1]);
+const r0=p=>Math.hypot(p.x,p.z);
+const deg=p=>angOf(p.x,p.z)/D2R;
+const radial=(p,r)=>polar(deg(p),r);
+const isTank=r=>r==='MT'||r==='ST';
+
+// ---- 場景物件 ----
+function floorTex(){return canvasTex(2048,2048,g=>{const W=2048;
+  g.fillStyle='#34363a';g.fillRect(0,0,W,W);
+  const n=14,s=W/n;
+  for(let i=0;i<n;i++)for(let j=0;j<n;j++){const x=i*s+(j%2?s/2:0),y=j*s,v=48+Math.random()*26|0;g.fillStyle=`rgb(${v},${v+1},${v+5})`;g.fillRect(x-s/2+4,y+4,s-8,s-8);
+    g.strokeStyle='rgba(255,255,255,.06)';g.lineWidth=3;g.strokeRect(x-s/2+14,y+14,s-28,s-28)}
+  for(let i=0;i<22000;i++){g.fillStyle=Math.random()<.5?'rgba(215,215,225,.08)':'rgba(0,0,0,.18)';g.fillRect(Math.random()*W,Math.random()*W,3+Math.random()*9,2+Math.random()*6)}
+  g.strokeStyle='#17181b';g.lineCap='round';
+  for(let i=0;i<34;i++){let x=Math.random()*W,y=Math.random()*W,a=Math.random()*7;g.lineWidth=3+Math.random()*7;g.beginPath();g.moveTo(x,y);
+    for(let k=0;k<7;k++){a+=Math.random()*1.4-.7;x+=Math.cos(a)*45;y+=Math.sin(a)*45;g.lineTo(x,y)}g.stroke()}
+  g.strokeStyle='#1b1c20';g.lineWidth=40;g.strokeRect(20,20,W-40,W-40);g.strokeStyle='#8f9296';g.lineWidth=10;g.strokeRect(44,44,W-88,W-88)})}
+const floor=new THREE.Group();
+{const top=new THREE.Mesh(new THREE.PlaneGeometry(H*2+0.6,H*2+0.6),new THREE.MeshBasicMaterial({map:floorTex()}));top.rotation.x=-Math.PI/2;floor.add(top);
+ const base=new THREE.Mesh(new THREE.BoxGeometry(H*2+0.6,3,H*2+0.6),new THREE.MeshLambertMaterial({color:0x222226}));base.position.y=-1.52;floor.add(base);
+ const rail=new THREE.MeshBasicMaterial({color:0xcfeaff,transparent:true,opacity:.75});
+ for(const [x,z,w,d] of[[0,-H,H*2,.22],[0,H,H*2,.22],[-H,0,.22,H*2],[H,0,.22,H*2]]){const m=new THREE.Mesh(new THREE.BoxGeometry(w,.22,d),rail);m.position.set(x,.9,z);floor.add(m)}}
+for(const [t,x,z] of[['A',0,-8],['B',7,0],['C',0,7],['D',-7,0],['1',9,-9],['2',9,9],['3',-9,9],['4',-9,-9]])floor.add(SIM.marker(t,x,z));
+floor.visible=false;scene.add(floor);
+const nid=makeBoss(0x8a2038);nid.scale.setScalar(1.5);nid.visible=false;
+const boss={g:nid,x:0,z:0,face:0,name:'尼德霍格'};
+function clone(key,p,look){const g=prop(key,()=>{const o=makeBoss(0x4a1830);o.scale.setScalar(0.8);scene.add(o);return o});at2(g,p);g.rotation.y=Math.PI-angOf(look.x-p.x,look.z-p.z)}
+function tower(key,p,n){const g=prop(key,()=>{const o=new THREE.Group();
+  const ring=new THREE.Mesh(new THREE.RingGeometry(C.TOWER_R-0.35,C.TOWER_R,48),new THREE.MeshBasicMaterial({color:0xff6a7a,transparent:true,opacity:.95,side:THREE.DoubleSide,depthWrite:false}));ring.rotation.x=-Math.PI/2;ring.position.y=0.09;
+  const col=new THREE.Mesh(new THREE.CylinderGeometry(C.TOWER_R*0.94,C.TOWER_R*0.94,3.5,40,1,true),new THREE.MeshBasicMaterial({color:0xff8090,transparent:true,opacity:.14,side:THREE.DoubleSide,depthWrite:false}));col.position.y=1.75;
+  o.add(ring,col);
+  for(let i=0;i<n;i++){const s=new THREE.Mesh(new THREE.OctahedronGeometry(0.55),new THREE.MeshBasicMaterial({color:0xffd0d8}));s.scale.y=1.8;const a=i*2*Math.PI/n;s.position.set(n>1?Math.sin(a)*1.3:0,3,n>1?Math.cos(a)*1.3:0);o.add(s)}
+  scene.add(o);return o});at2(g,p)}
+
+// ---- debuff 圖示 ----
+const NICON=['icons/line1.png','icons/line2.png','icons/line3.png'],AICON={1:'icons/jump_spine.png',0:'icons/jump_high.png','-1':'icons/jump_elusive.png'};
+const ANAME={1:'碎脊衝預兆（塔在面前）',0:'高跳預兆（塔在腳下）','-1':'躍空預兆（塔在背後）'};
+function marks(r){if(!S||S.t<T.numbers)return '';const n=S.num[r],end=[T.jump1,T.jump2,T.jump3][n-1];if(S.t>=end)return '';
+  const ic=(src,name)=>`<span class="ic" title="${name}"><img src="${src}" alt="${name}"></span>`,left=Math.max(0,end-S.t).toFixed(0);
+  return ic(NICON[n-1],`麻將 ${n} 號`)+left+(S.t>=T.arrows?ic(AICON[S.dir[r]],ANAME[S.dir[r]])+left:'')}
+
+// ---- 本次的隨機分配 ----
+function fourCounts(){for(;;){const c=[0,1,2,3].map(()=>1+(Math.random()*4|0));if(c.reduce((a,b)=>a+b)!==8)continue;
+  const go={MT:0,D3:0,ST:1,D4:1,H2:2,D2:2,H1:3,D1:3};
+  for(const r of FLEX){const q=QUAD[r];if(c[q]>=2)continue;go[r]=[1,3,2].map(k=>(q+k)%4).find(k=>c[k]>2)??q}
+  const got=[0,1,2,3].map(q=>ROLES.filter(r=>go[r]===q).length);
+  if(got.every((v,q)=>v===c[q]))return {counts:c,go}}}
+function setup(){
+  const strat=$('strat').value,mana=strat==='mana';
+  const order=shuffle(ROLES),num={},dir={};
+  order.forEach((r,i)=>num[r]=i<3?1:i<5?2:3);
+  const arrowed=shuffle([1,2,3]).slice(0,Math.random()<.5?1:2);
+  for(const n of[1,2,3]){const g=ROLES.filter(r=>num[r]===n),d=!arrowed.includes(n)?g.map(()=>0):n===2?shuffle([1,-1]):shuffle([1,0,-1]);g.forEach((r,i)=>dir[r]=d[i])}
+  const four=fourCounts(),tethered=shuffle(ROLES.filter(r=>!isTank(r))).slice(0,2),cloneSrc=Math.random()*4|0;
+  return {p3:true,strat,mana,num,dir,arrowed,counts:four.counts,go:four.go,
+    pat:[pick(['gnash','lash']),pick(['gnash','lash'])],
+    cloneSrc,tethered,holder:{boss:tethered[0],clone:tethered[1]},claimT:{},towers:{1:[],2:[],3:[]},gs:[],eye:{},lance:[]}}
+
+// ---- 誰在哪一點 ----
+const group=n=>ROLES.filter(r=>S.num[r]===n);
+// 有箭頭照箭頭分；沒有箭頭的組照順序先分，玩家可以先到先得
+function spotIdx(r){const n=S.num[r],g=group(n),mana=S.mana;
+  if(S.arrowed.includes(n)){const d=S.dir[r];if(n===2)return (d>0)!==mana?0:1;return d===0?1:(d>0)!==mana?0:2}
+  const i=g.indexOf(r),mine=g.indexOf(myRole);
+  if(auto()||mine<0)return i;
+  let k=S.claimT[n];
+  if(k==null){const a=actors[myRole],s=SPOTS[n];k=0;for(let j=1;j<s.length;j++)if(dist(a,vec(s[j]))<dist(a,vec(s[k])))k=j;
+    if(S.t>=[T.jump1,T.jump2,T.jump3][n-1]-1.5)S.claimT[n]=k}
+  return i===mine?k:i===k?mine:i}
+const spot=r=>vec(SPOTS[S.num[r]][spotIdx(r)]);
+// 第 n 輪放下的塔裡，離某個位置最近的那座
+function towerAt(n,p){const l=S.towers[n];if(!l.length)return p;return l.reduce((a,b)=>dist(b,p)<dist(a,p)?b:a)}
+// 這一輪連旋要站多遠：k=0 第一招、1 第二招
+const wheelOut=(w,k)=>(S.pat[w]==='gnash')===(k===0);
+const wheelR=(w,k)=>wheelOut(w,k)?9.2:6.8;
+const faceDeg=()=>S.mana?270:90;
+
+// ---- 站位 ----
+function plan(r,t){
+  const n=S.num[r],i=spotIdx(r),sp=spot(r);
+  const w=t<T.gs1?0:1,k=w?(t<T.in3+0.1?0:1):(t<T.in1+0.1?0:1),stack=polar(0,t>T.gs1&&t<T.gs2?8.5:wheelR(w,k));
+  if(t<T.arrows+0.4){
+    if(S.mana){if(n===1)return sp;if(n===2)return P(i?3.5:-3.5,-11);return P([-5,0,5][i],-8)}
+    if(n===2)return sp;return P(sp.x+(i===1?(n===1?-.8:.8):0),sp.z+(i!==1?(n===1?-.8:.8):0))}
+  if(r==='MT'&&t>=T.gs3+0.1&&t<T.lance1-0.3&&(n===3||(n===1&&i!==1)))return polar(315,10);
+  if(t<T.lance1-0.3){
+    if(n===1){
+      if(t<T.jump1+0.2)return sp;
+      if(i===1){ // 沒箭頭／南邊的 1 麻：第三輪踩南塔
+        if(t<T.eye3+0.2)return stack;
+        const tw=towerAt(3,vec(SPOTS[3][1]));
+        if(t<T.tower3+0.1)return radial(tw,wheelR(1,0));
+        if(t<T.in4+0.1)return radial(tw,wheelR(1,1));
+        if(t<T.gs3+0.15)return radial(tw,10.5);
+        return P(0,4)}
+      const tw=towerAt(2,vec(SPOTS[2][i?1:0]));
+      if(t<T.jump2+0.3)return stack;
+      if(t<T.tower2+0.1)return tw;
+      if(t<T.gs2+0.15)return radial(tw,r0(tw)+3);
+      return stack}
+    if(n===2){
+      if(t<T.in2+0.1)return stack;
+      if(t<T.jump2+0.2)return sp;
+      if(t<T.eye3+0.2)return stack;
+      const tw=towerAt(3,vec(SPOTS[3][i?2:0]));
+      if(t<T.tower3+0.1)return radial(tw,wheelR(1,0));
+      if(t<T.in4+0.1)return radial(tw,wheelR(1,1));
+      if(t<T.gs3+0.15)return radial(tw,10.5);
+      return P(i?5:-5,1.5)}
+    // 3 麻
+    if(t<T.jump1+0.2)return stack;
+    const tw=towerAt(1,vec(SPOTS[1][i]));
+    if(t<T.in1+0.1)return radial(tw,wheelR(0,0));
+    if(t<T.in2+0.1)return radial(tw,wheelR(0,1));
+    if(t<T.gs1+0.15)return radial(tw,r0(tw)+3);
+    if(t<T.gs1End+0.1)return radial(tw,4);
+    if(t<T.jump3+0.2)return sp;
+    return stack}
+  // 第三組武神槍之後的普通攻擊：MT 在人群裡就把王轉到旁邊
+  const q=QUAD[r],corner=vec(QPOS[q]);
+  if(t<T.four+0.1){
+    if(t<T.auto1[1]+0.1){const prev=plan(r,T.lance1-0.4);return r==='MT'&&prev.z<-5?polar(315,10):prev}
+    return radial(corner,14.5)}
+  if(t<T.fourEnd+0.1){const j=ROLES.filter(x=>S.go[x]===S.go[r]).indexOf(r),c=vec(QPOS[S.go[r]]);return P(c.x+[-1.2,1.2,0,0][j],c.z+[0,0,-1.2,1.2][j])}
+  if(t<T.gs4+0.15)return ['H1','H2','D3','D4'].includes(r)?radial(corner,15.5):radial(corner,3.5);
+  if(t<T.tether+0.2){
+    if(isTank(r)){const key=r==='MT'?'boss':'clone',h=S.holder[key];
+      if(h!==r){const src=tetherSrc(key),a=actors[h];return P((src.x+a.x)/2,(src.z+a.z)/2)}
+      if(S.mana&&r==='ST')return P(0,-13);
+      return P(0,-2)}
+    return vec({D3:[-9,0],D4:[9,0],H1:[-1.5,9.5],H2:[1.5,9.5],D1:[-4,8.5],D2:[4,8.5]}[r])}
+  if(r==='MT')return P(0,-7);
+  const slot=ROLES.indexOf(r)-4;
+  if(t<T.lance2+0.3)return P(slot*1.1,4.5);
+  return P(slot<0?-7:7,-0.5+Math.abs(slot)*0.3)}
+const tetherSrc=key=>key==='boss'?P(0,0):vec(QPOS[S.cloneSrc]);
+
+function todo(r,t){
+  const n=S.num[r],i=spotIdx(r),d=S.dir[r],face=S.mana?'西':'東',my=SPOT_NAME[n][i];
+  const wheel=(w,k)=>wheelOut(w,k)?'鋼鐵：退到圈外':'月環：靠近王';
+  const nx=(w)=>`${GG[S.pat[w]==='gnash'?0:1]}：${S.pat[w]==='gnash'?'先出後進':'先進後出'}`;
+  const look=S.arrowed.includes(n)?`，面向${face}`:'';
+  if(t<T.numbers)return '墮天龍炎衝：等麻將號碼';
+  if(t<T.arrows)return `你是 ${n} 麻，先到預站位等箭頭`;
+  if(t<T.jump1){if(n===1)return `1 麻：到${my}放塔${look}`;return `${n} 麻：到北邊分攤`}
+  if(t<T.tower1){const k=t<T.in1?0:1;return n===3?`踩${my}塔・${wheel(0,k)}`:`北邊・${nx(0)}・現在${wheel(0,k)}`}
+  if(t<T.gs1End){if(n===3)return t<T.gs1?'到塔外側引導武神槍':'武神槍讀條了：往王的方向躲';
+    if(n===2)return t<T.jump2?`2 麻：到${my}放塔${look}`:'回北邊人群';
+    return i===1?'留在北邊人群':t<T.jump2?'留在北邊，等 2 麻放塔':`踩${i?'東北':'西北'}塔`}
+  if(t<T.jump3){if(n===3)return `3 麻：到${my}放塔${look}`;
+    if(n===1&&i!==1)return t<T.tower2?`踩${i?'東北':'西北'}塔`:t<T.gs2?'到塔外側引導武神槍':'引導完回北邊分攤';
+    return '北邊分攤'}
+  if(t<T.in4+0.1){const k=t<T.in3?0:1,mine=n===2||(n===1&&i===1);
+    if(t<T.eye3)return '北邊分攤';
+    return mine?`踩${n===1?'南':i?'東':'西'}塔・${wheel(1,k)}`:`北邊・${wheel(1,k)}`}
+  if(t<T.gs3End){if(n===2||(n===1&&i===1))return t<T.gs3?'到塔外側引導武神槍':'往王的方向躲武神槍';return '留在北邊'}
+  if(t<T.auto1[1])return r==='MT'&&(n===3||(n===1&&i!==1))?'普通攻擊：走到西北，把王轉離人群':r==='MT'?'接王的普通攻擊':'別站在王和 MT 的直線上';
+  if(t<T.four)return `騰龍槍：拉遠，到${QNAME[QUAD[r]]}外側準備四塔`;
+  if(t<T.fourEnd){const g=S.go[r];return g===QUAD[r]?`留在${QNAME[g]}塔`:`你的塔只要 1 人 → 改踩${QNAME[g]}塔`}
+  if(t<T.gs4)return ['H1','H2','D3','D4'].includes(r)?'留在自己的塔外側引導武神槍':'往場中靠，不要引到武神槍';
+  if(t<T.tether){if(isTank(r))return r==='MT'?'接王本體的線，拉到王腳下（無敵）':S.mana?'接分身的線，拉到北邊沒人的地方':'接分身的線，和 MT 疊在王腳下（無敵）';
+    return S.tethered.includes(r)?'你被連線：走開把線拉長，讓坦接走':'躲武神槍，離坦遠一點'}
+  if(t<T.lance2)return r==='MT'?'面向北拉王接普通攻擊':'待在王背後';
+  return r==='MT'?'最後的騰龍槍打南邊':'最後的騰龍槍打南邊：往左右兩側躲'}
+
+// ---- 機制判定 ----
+const inRect=(o,dirA,hw,len,p)=>{const fx=Math.sin(dirA),fz=-Math.cos(dirA),dx=p.x-o.x,dz=p.z-o.z,f=dx*fx+dz*fz;return f>=0&&f<=len&&Math.abs(dx*fz-dz*fx)<hw};
+const closest=p=>alive().reduce((b,r)=>!b||dist(actors[r],p)<dist(actors[b],p)?r:b,null);
+function jump(n){const g=group(n),face=faceDeg();
+  for(const q of g){if(S.dead[q])continue;const a=actors[q];
+    flash(new THREE.CircleGeometry(C.JUMP_R,40),0x5080ff,a.x,a.z,0,0.6,0.45);
+    for(const r of alive())if(r!==q&&dist(actors[r],a)<C.JUMP_R)fail(r,`吃到 ${q} 的落地範圍`);
+    const d=S.dir[q],t=P(a.x+Math.sin(a.face)*C.OFFSET*d,a.z-Math.cos(a.face)*C.OFFSET*d);S.towers[n].push(t);
+    // 塔要落在麻將的固定點上
+    if(!SPOTS[n].some(s=>dist(t,vec(s))<4.5))fail(q,d?`塔放歪了（站定點、面向${face===90?'東':'西'}）`:'塔放歪了（要站在定點上）')}}
+function eye(n){const list=alive().filter(r=>S.num[r]!==n);if(!list.length)return;
+  const c=list.map(r=>actors[r]).reduce((a,b)=>b.z<a.z?b:a);
+  flash(new THREE.CircleGeometry(C.STACK_R,48),0xff7030,c.x,c.z);
+  const who=list.filter(r=>dist(actors[r],c)<=C.STACK_R);if(who.length<5)wipe(`暴君之瞳只有 ${who.length} 人分攤（要五人） → 全滅`)}
+function wheel(w,k){const out=wheelOut(w,k);
+  flash(out?new THREE.CircleGeometry(C.WHEEL_R,64):new THREE.RingGeometry(C.WHEEL_R,40,64),out?0xff5030:0xb050ff,0,0,0,0.7,0.4);
+  for(const r of alive()){const d=r0(actors[r]);if(out?d<C.WHEEL_R:d>C.WHEEL_R)fail(r,out?'吃到鋼鐵（要退到圈外）':'吃到月環（要靠近王）')}}
+function soak(n){let miss=0;for(const p of S.towers[n]){const who=alive().filter(r=>dist(actors[r],p)<C.TOWER_R);if(who.length)flash(new THREE.CircleGeometry(C.TOWER_R,40),0xff8090,p.x,p.z,0,0.6,0.35);else miss++}
+  if(miss)wipe(`第 ${n} 輪有 ${miss} 座塔沒人踩 → 全滅`)}
+function gsStart(k,points){S.gs[k]=points.map(p=>{const q=closest(p);return {x:p.x,z:p.z,d:q?angOf(actors[q].x-p.x,actors[q].z-p.z):0}})}
+function gsFire(k){for(const g of S.gs[k]||[]){flash(rectGeo(C.GS_HW,C.GS_LEN),0x9060ff,g.x,g.z,g.d,0.6,0.5);
+  for(const r of alive())if(inRect(g,g.d,C.GS_HW,C.GS_LEN,actors[r]))fail(r,'被武神槍射到')}}
+function autoAttack(){if(S.dead.MT)return;const m=actors.MT,d=angOf(m.x,m.z);flash(rectGeo(C.AUTO_HW,30),0xffb040,0,0,d,0.4,0.4);
+  for(const r of alive())if(r!=='MT'&&inRect(P(0,0),d,C.AUTO_HW,60,actors[r]))fail(r,'被打 MT 的普通攻擊掃到')}
+function lance(dirA){flash(coneGeo(C.LANCE_R,C.LANCE_HALF),0xff4050,0,0,dirA,0.6,0.5);
+  for(const r of alive())if(inCone(P(0,0),dirA,C.LANCE_HALF,C.LANCE_R,actors[r]))fail(r,'被騰龍槍刺到')}
+function events(){
+  const A=actors;
+  at('jump1',T.jump1,()=>jump(1));at('eye1',T.eye1,()=>eye(1));
+  at('jump2',T.jump2,()=>jump(2));
+  at('jump3',T.jump3,()=>jump(3));at('eye3',T.eye3,()=>eye(3));
+  [[T.in1,0,0],[T.in2,0,1],[T.in3,1,0],[T.in4,1,1]].forEach(([tt,w,k],i)=>at('wheel'+i,tt,()=>wheel(w,k)));
+  for(const [n,from,to] of[[1,T.jump1,T.tower1],[2,T.jump2,T.tower2],[3,T.jump3,T.tower3]]){
+    S.towers[n].forEach((p,i)=>{if(S.t>=from&&S.t<to)tower(`t${n}_${i}`,p,1);else drop(`t${n}_${i}`)});
+    at('soak'+n,to,()=>soak(n))}
+  // 塔爆掉後原地出現分身，朝最近的人射武神槍（沒有地面預兆）
+  for(const [k,n,from,to] of[[1,1,T.gs1,T.gs1End],[2,2,T.gs2,T.gs2End],[3,3,T.gs3,T.gs3End]]){
+    at('gs'+k,from,()=>gsStart(k,S.towers[n]));
+    S.towers[n].forEach((p,i)=>{const g=S.gs[k]&&S.gs[k][i];if(S.t>=(k===1?T.tower1:k===2?T.tower2:T.tower3)&&S.t<to+0.3)clone(`c${k}_${i}`,p,g?P(p.x+Math.sin(g.d),p.z-Math.cos(g.d)):P(0,0));else drop(`c${k}_${i}`)});
+    at('gsEnd'+k,to,()=>gsFire(k))}
+  T.auto1.forEach((t,i)=>at('autoA'+i,t,autoAttack));
+  at('lance1',T.lance1,()=>{const q=pick(alive());S.lance[0]=q?angOf(A[q].x,A[q].z):0});
+  at('lance1End',T.lance1End,()=>lance(S.lance[0]));
+  // 四塔
+  QPOS.forEach((p,q)=>{if(S.t>=T.four&&S.t<T.fourEnd)tower('f'+q,vec(p),S.counts[q]);else drop('f'+q)});
+  at('four',T.fourEnd,()=>{const bad=[];QPOS.forEach((p,q)=>{const who=alive().filter(r=>dist(A[r],vec(p))<C.TOWER_R);flash(new THREE.CircleGeometry(C.TOWER_R,40),0xff8090,p[0],p[1],0,0.6,0.35);
+      if(who.length<S.counts[q])bad.push(`${QNAME[q]} ${who.length}/${S.counts[q]}`)});if(bad.length)wipe(`四塔人數不夠（${bad.join('、')}） → 全滅`)});
+  // 追魂砲與武神槍
+  const others=QPOS.map((p,q)=>q).filter(q=>q!==S.cloneSrc);
+  QPOS.forEach((p,q)=>{const k=others.indexOf(q),g=k>=0&&S.gs[4]&&S.gs[4][k];
+    if(S.t>=T.fourEnd&&S.t<T.tether+0.3)clone('f4_'+q,vec(p),g?P(p[0]+Math.sin(g.d),p[1]-Math.cos(g.d)):q===S.cloneSrc?A[S.holder.clone]:P(0,0));else drop('f4_'+q)});
+  at('gs4',T.gs4,()=>gsStart(4,others.map(q=>vec(QPOS[q]))));
+  if(S.t>=T.gs4&&S.t<T.tether){for(const key of['boss','clone']){const src=tetherSrc(key);
+      for(const tank of['MT','ST']){if(S.holder[key]===tank||S.dead[tank]||Object.values(S.holder).includes(tank)||((tank!==myRole||auto())&&tank!==(key==='boss'?'MT':'ST')))continue;
+        const a=A[tank],h=A[S.holder[key]],len=dist(src,h),pr=((a.x-src.x)*(h.x-src.x)+(a.z-src.z)*(h.z-src.z))/(len||1);
+        if(pr>0.8&&pr<len-0.3&&segDist(src,h,a)<0.8)S.holder[key]=tank}
+      setLine(prop('tether'+key,()=>makeLine(0xff5060)),src,A[S.holder[key]])}}
+  at('tether',T.tether,()=>{gsFire(4);
+    for(const key of['boss','clone']){drop('tether'+key);const h=S.holder[key],p=A[h];flash(new THREE.CircleGeometry(C.TETHER_R,48),0xff5060,p.x,p.z,0,0.7,0.45);
+      if(!isTank(h))fail(h,'追魂砲沒被坦克接走');
+      // Elemental 版兩坦疊在一起開無敵；Mana 版各自分開
+      for(const r of alive())if(r!==h&&!(isTank(r)&&isTank(h)&&!S.mana)&&dist(A[r],p)<C.TETHER_R)fail(r,`吃到 ${h} 的追魂砲範圍`)}});
+  T.auto2.forEach((t,i)=>at('autoB'+i,t,autoAttack));
+  at('lance2End',T.lance2End,()=>lance(Math.PI))}
+
+// ---- 王、顯示 ----
+function moveBoss(){
+  const t=S.t;let face=0;
+  if(t>=T.lance1&&t<T.lance1End+0.3)face=S.lance[0]||0;
+  else if(t>=T.lance2)face=Math.PI;
+  else if((t>=T.auto1[0]-1&&t<T.lance1)||(t>=T.auto2[0]-2&&t<T.lance2))face=angOf(actors.MT.x,actors.MT.z);
+  boss.face=face}
+const targetable=()=>true;
+const visible=()=>true;
+function enemies(){
+  let cast=null,p=0;
+  const list=CASTS.concat(WHEEL_CAST.map((s,w)=>[s,7.6,GG[S.pat[w]==='gnash'?0:1]]));
+  for(const [s,d,n] of list)if(S.t>=s&&S.t<s+d){cast=n;p=(S.t-s)/d}
+  const rows=[{name:boss.name,cast,p}];
+  for(const [k,from,to] of[[1,T.gs1,T.gs1End],[2,T.gs2,T.gs2End],[3,T.gs3,T.gs3End],[4,T.gs4,T.tether]])
+    if(S.t>=from&&S.t<to)for(let i=0;i<(S.gs[k]||[]).length;i++)rows.push({name:'尼德霍格',off:true,cast:'武神槍',p:(S.t-from)/(to-from)});
+  return rows}
+const headMark=()=>null;
+// 電腦的面向：放塔時有箭頭的組面向固定方向
+function botFace(r){const a=actors[r],n=S.num[r],t=S.t,j=[T.jump1,T.jump2,T.jump3][n-1];
+  if(t>=j-2&&t<j+0.1&&S.arrowed.includes(n)&&dist(a,plan(r,t))<0.3)a.face=faceDeg()*D2R}
+function place(){ROLES.forEach((r,i)=>{const a=actors[r];a.mat.color.set(rc(r));a.x=-5.25+i*1.5;a.z=10;a.face=0;a.walk=0});boss.face=0}
+function bound(r){const a=actors[r],m=H-0.3;if(Math.abs(a.x)>m||Math.abs(a.z)>m){a.x=Math.max(-m,Math.min(m,a.x));a.z=Math.max(-m,Math.min(m,a.z));fail(r,'掉出場外')}}
+function info(){return `本次：${S.mana?'Mana':'Elemental'} 版、你是 ${S.num[myRole]} 麻、有箭頭的組：${S.arrowed.slice().sort().join('、')} 麻、${S.pat.map((p,w)=>GG[p==='gnash'?0:1]).join('→')}、四塔人數 ${QNAME.map((n,q)=>n+S.counts[q]).join(' ')}`}
+return {T,boss,floor,setup,place,plan,todo,events,moveBoss,enemies,visible,targetable,headMark,botFace,bound,info,marks,base:T.start,t0:T.start,showFace:true}})();
 
 // ===== 流程 =====
-const isP2=()=>$('phase').value==='p2';
+const MODULES={p2:P2,p3:P3},picked=()=>MODULES[$('phase').value]||null;
 function cleanup(){for(const k in props)drop(k);flashes.splice(0).forEach(f=>scene.remove(f.g));prison.visible=false}
 function place(){ // 開打前的位置
   boss.a.x=-9;boss.a.z=0;boss.g.x=9;boss.g.z=0;
@@ -954,16 +1234,16 @@ function start(){
   for(const k in keys)keys[k]=false;
   $('side').classList.add('min');$('smin').textContent='+';
   cleanup();const dm=$('mode').value==='demo';if(dm!==demo.on)demo.set(dm);myRole=demo.role||$('role').value;
-  const p2=isP2(),t0=p2?0:PULL,tEnd=p2?P2.T.end:T.pureEnd;
-  S={...(p2?{...P2.setup(),t0,t:t0}:setup(t0)),tEnd,demo:dm,claim:[],fails:[],log:[],dead:{},fired:{},sprintT:0,sprintCD:0,armsT:0,armsCD:0,atkCD:0,intrCD:0,lockT:0,cast:null,atkDone:0,atkN:0,atkInt:0};
-  if(p2)P2.place();else place();
+  const mod=picked(),t0=mod?mod.t0:PULL,tEnd=mod?mod.T.end:T.pureEnd;
+  S={...(mod?{...mod.setup(),mod,t0,t:t0}:setup(t0)),tEnd,demo:dm,claim:[],fails:[],log:[],dead:{},fired:{},sprintT:0,sprintCD:0,armsT:0,armsCD:0,atkCD:0,intrCD:0,lockT:0,cast:null,atkDone:0,atkN:0,atkInt:0};
+  if(mod)mod.place();else place();
   if(AUTO){window.S=S;window.A=actors}
   running=true;$('result').style.display='none';$('guide').style.display='none'}
 function finish(){running=false;
   const ok=!S.fails.length;$('rTitle').textContent=S.demo&&ok?'示範結束':ok?'成功！':'失敗';$('rTitle').style.color=ok?'var(--ok)':'var(--bad)';
   const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;');
   const dirName=p=>p.z<0?'北':p.z>0?'南':p.x>0?'東':'西';
-  const info=S.p2?P2.info():`本次：${S.strat==='mana'?'Mana':'Elemental'} 版、衝鋒從${dirName(S.start)}往${dirName(S.end)}、火焰鏈 ${SYM[S.ps[myRole][0]]}、${S.full?'鋼鐵':'月環'}`;
+  const info=S.mod?S.mod.info():`本次：${S.strat==='mana'?'Mana':'Elemental'} 版、衝鋒從${dirName(S.start)}往${dirName(S.end)}、火焰鏈 ${SYM[S.ps[myRole][0]]}、${S.full?'鋼鐵':'月環'}`;
   $('rList').innerHTML=(ok?(S.demo?[]:['走位全部正確。']):S.fails.slice(0,12)).concat(info,S.demo?[]:`攻擊：按下 ${S.atkN} 次`+(CAST_ROLES.includes(myRole)?`（詠唱完成 ${S.atkDone}、中斷 ${S.atkInt}）`:'')).map(s=>`<li>${esc(s)}</li>`).join('');
   $('result').style.display='block'}
 
@@ -997,10 +1277,10 @@ function useArms(){S.armsT=CFG.ARMS_DUR;S.armsCD=CFG.ARMS_CD}
 function useAtk(){
   S.atkN++;S.atkCD=S.atkMax=gcd;S.lockT=CFG.ATK_LOCK;
   const a=actors[myRole];let tgt;
-  if(S.p2)tgt=P2.targetable(S.t)?P2.boss:null;else{const v=visible(),list=['a','g','c'].filter(k=>v[k]&&(k!=='c'||S.t>=T.pure));tgt=boss[list[SIM.target()]||list[0]]}
+  if(S.mod)tgt=S.mod.targetable(S.t)?S.mod.boss:null;else{const v=visible(),list=['a','g','c'].filter(k=>v[k]&&(k!=='c'||S.t>=T.pure));tgt=boss[list[SIM.target()]||list[0]]}
   if(tgt)a.face=angOf(tgt.x-a.x,tgt.z-a.z);
   if(CAST_ROLES.includes(myRole))S.cast={t:0,len:gcd*CFG.CAST_T/CFG.ATK_CD};else S.atkDone++}
-function useIntr(){if(!S.p2&&interrupt(myRole))S.intrCD=CFG.INTR_CD}
+function useIntr(){if(!S.mod&&interrupt(myRole))S.intrCD=CFG.INTR_CD}
 function castStep(dt,px,pz){if(!S.cast)return;const a=actors[myRole],moved=Math.hypot(a.x-px,a.z-pz)>1e-4||a.jump>0,t0=S.cast.t;S.cast.t+=dt;
   if(S.dead[myRole]||(moved&&t0<S.cast.len-CFG.SLIDE)){S.cast=null;S.atkCD=0;S.lockT=0;S.atkInt++;toast('詠唱中斷（最後 0.5 秒前不能移動）')}
   else if(S.cast.t>=S.cast.len){S.cast=null;S.atkDone++}}
@@ -1054,13 +1334,22 @@ $('role').onchange=e=>{e.target.blur();if(!running)myRole=e.target.value;try{loc
 SIM.remember($('hint'),'sim-hint');SIM.remember($('speed'),'sim-speed');timeScale=+$('speed').value;
 SIM.remember($('strat'),'dsr-strat');
 function renderGuide(){
-  const p2=isP2();$('gP1').style.display=p2?'none':'';$('gP2').style.display=p2?'':'none';
-  if(p2){const m=$('strat').value==='mana',sec=(h,l)=>`<h3>${h}</h3><ul>${l.map(x=>`<li>${x}</li>`).join('')}</ul>`;
+  const ph=$('phase').value;for(const [id,v] of[['gP1','p1'],['gP2','p2'],['gP3','p3']])$(id).style.display=ph===v?'':'none';
+  if(ph==='p3'){const m=$('strat').value==='mana',sec=(h,l)=>`<h3>${h}</h3><ul>${l.map(x=>`<li>${x}</li>`).join('')}</ul>`,w=m?'西':'東';
+    $('gVer').textContent=`Tuufless・${m?'Mana 版：下箭頭去西、上箭頭去東，放塔面向西':'Elemental 版：上箭頭去西、下箭頭去東，放塔面向東'}`;
+    $('gP3').innerHTML=sec('麻將與箭頭',['1 麻三人、2 麻兩人、3 麻三人；一組或兩組會帶箭頭',m?'預站：1 麻在西、南、東；2、3 麻在北邊排成兩列':'預站：1、3 麻在西、南、東各一人一對；2 麻在西北、東北',`有箭頭的組照箭頭分（沒箭頭的人去南）；放塔時有箭頭的組一律面向${w}`,'碎脊衝（上箭頭）塔在面前、躍空（下箭頭）塔在背後、高跳塔在腳下'])
+     +sec('第一輪',['1 麻放塔，其他五人在北邊分攤暴君之瞳','3 麻踩三座塔，1 麻到北邊；所有人躲連旋（牙尾＝先出後進、尾牙＝先進後出）','3 麻站到塔外側引導武神槍，讀條一出往王的方向躲'])
+     +sec('第二、三輪',['2 麻在西北、東北放塔，西、東的 1 麻踩，踩完到塔外側引導武神槍再回人群','3 麻回西、南、東放塔，其他五人北邊分攤','南邊的 1 麻踩南塔、2 麻踩西東塔，同時躲連旋；踩完引導第三組武神槍','MT 如果在人群裡，走到西北把王轉開；騰龍槍前拉遠'])
+     +sec('四塔',['預站：MT・D3 西北、ST・D4 東北、H2・D2 東南、H1・D1 西南','補師和遠程不動；坦和近戰：自己的塔要兩人以上就留著，只要一人就移到需要三人以上的塔（順時針＞逆時針＞對面）'])
+     +sec('追魂砲',['塔的位置出現分身：王本體和一個分身各連一人，其他三個分身射最近的人（補和遠程在塔外側引導）',m?'MT 接本體的線拉到王腳下；ST 接分身的線拉到沒人的地方':'MT 接本體的線、ST 接分身的線，兩坦疊在王腳下開無敵','之後 MT 接五下普通攻擊，最後一發騰龍槍固定打南邊'])
+     +'<p><small>攻略：ffxiv.tuufless.com「Nidhogg」。時間軸照 cactbot 並和實戰影片對過，範圍大小參考 BossMod；麻將號碼出現的秒數、普通攻擊的寬度和秒數、標點位置是估計值。沒有箭頭的組由你先選位置，電腦補剩下的。</small></p>';
+    return}
+  if(ph==='p2'){const m=$('strat').value==='mana',sec=(h,l)=>`<h3>${h}</h3><ul>${l.map(x=>`<li>${x}</li>`).join('')}</ul>`;
     $('gVer').textContent=`Tuufless・${m?'Mana：坦不交叉連線，天踵後由 ST 接':'Elemental：坦交叉連線，天踵後換坦'}`;
     $('gP2').innerHTML=sec('開場',['MT 把王拉向北，其他人在王背後引導扇形，讀條完往旁邊躲；之後 MT 接三下順劈'])
      +sec('蒼天之陣：雷槍 I',['三名騎士衝鋒留下一條安全軸：MT 組（MT、H1、D1、D3）去西～東北那一端，ST 組去另一端','同時全員雷擊，要散開；接著沉重衝擊由內往外五圈，往場中走','靠中間的兩名騎士是新的西南、東南；場中分兩邊引導扇形後往旁邊躲'])
      +sec('蒼天之陣：雷槍 II',['藍箭頭三人去西、東（稍微往南）、南；另外三人去新北',`兩坦接走連線：${m?'各自往自己那側的場邊拉':'交叉走到另一側場邊'}`,'新北三人先散一下示意踩哪座塔，再回中間和兩坦分攤；黑圈不能踩','爆完踩塔：西、南、東給藍箭頭的人，西北、北、東北給另外三人'])
-     +sec('蒼天之陣：聖杖 I',['第一組（MT、H1、D1、D3）在 DRK 對面，第二組（ST、H2、D2、D4）在 DRK 那側；劍 1 歸第一組、劍 2 歸第二組，不對的和同職責的人交換','從斜角往騎士面向的方向偏 3～4 格站定，背對龍眼和王','看著前面的球，爆了再往前走（依 DRK 與旋轉方向，看完第三顆或第五顆）'])
+     +sec('蒼天之陣：聖杖 I',['第一組（MT、H1、D1、D3）在 DRK 對面，第二組（ST、H2、D2、D4）在 DRK 那側；一把劍歸第一組、兩把劍歸第二組，不對的和同職責的人交換','從斜角往騎士面向的方向偏 3～4 格站定，背對龍眼和王','看著前面的球，爆了再往前走（依 DRK 與旋轉方向，看完第三顆或第五顆）'])
      +sec('蒼天之陣：聖杖 II',['兩人一組：北 MT、D3／東 H2、D2／南 ST、D4／西 H1、D1；點名的兩人換到南北（西換北、東換南）','點名的職能（坦補或 DPS）一律踩外圈塔，優先序 正點＞逆時針＞順時針，南北兩人盡量差 180 度','另一職能：象限有兩座外圈塔就踩第二座，只有一座就進內圈（優先冰圈順時針那座）','隕石兩人順時針沿場邊放 7 顆，最後停在對面的正點塔','第二輪：另一職能踩冰圈順時針的斜角塔，外圈的人按防擊退，內圈的人被擊退進塔'])
      +sec('收尾',['到王背後吃萬物終結','奮力一揮三刀：先在背後，第一刀打完立刻走到第一刀那一側'])
      +'<p><small>攻略：ffxiv.tuufless.com「King Thordan」。時間軸照 cactbot，範圍大小參考 BossMod；黑圈的位置與隕石塔的分布是估計值。先到先得的位置（藍箭頭、踩塔）由你先選，電腦補剩下的。</small></p>';
@@ -1075,8 +1364,8 @@ renderGuide();
 $('strat').addEventListener('change',renderGuide);
 SIM.remember($('phase'),'dsr-phase');renderGuide();
 $('phase').addEventListener('change',()=>{running=false;S=null;cleanup();renderGuide();$('result').style.display='none';$('todo').textContent='按「開始」';$('clock').textContent='';$('plist').innerHTML='';$('elist').innerHTML='';hintMk.visible=false;
-  for(const r of ROLES){const a=actors[r];a.mat.color.set(rc(r));a.mark.visible=false}if(isP2())P2.place()});
-if(isP2())P2.place();
+  for(const r of ROLES){const a=actors[r];a.mat.color.set(rc(r));a.mark.visible=false}if(picked())picked().place()});
+if(picked())picked().place();
 for(const id of['party','enemy'])SIM.panel($(id),$(id).querySelector('.drag'),{key:'sim-'+id});
 $('speed').onchange=e=>{timeScale=+e.target.value;e.target.blur()};
 $('hint').onchange=e=>{e.target.blur();if(!e.target.checked)$('todo').textContent=''};
@@ -1091,16 +1380,16 @@ $('gClose').onclick=()=>$('guide').style.display='none';
 
 // ===== 畫面 =====
 // 光屬性耐性降低固定排在最左邊
-function marks(r){if(S.p2)return '';const ic=(src,name,exp)=>`<span class="ic" title="${name}"><img src="icons/${src}.png" alt="${name}"></span>${Math.max(0,exp-S.t).toFixed(0)}`,k=S.sky.find(k=>k.r===r&&S.t>=k.from);
+function marks(r){if(S.mod)return S.mod.marks(r);const ic=(src,name,exp)=>`<span class="ic" title="${name}"><img src="icons/${src}.png" alt="${name}"></span>${Math.max(0,exp-S.t).toFixed(0)}`,k=S.sky.find(k=>k.r===r&&S.t>=k.from);
   return (S.lres[r]>S.t?ic('light_down','光屬性耐性降低',S.lres[r]):'')+(k?ic('skyblind','蒼穹的刻印',k.exp):'')}
 const debuffUI=SIM.debuffs();SIM.castBar();
 function renderUI(){
   if(!S)return;
   const v=visible();
-  SIM.enemies($('elist'),S.p2?P2.enemies():['a','g','c'].filter(k=>v[k]).map(k=>{const c=CASTS.filter(([t,d,n,w])=>w===k&&S.t>=t&&S.t<t+d&&t>=S.t0).pop();
+  SIM.enemies($('elist'),S.mod?S.mod.enemies():['a','g','c'].filter(k=>v[k]).map(k=>{const c=CASTS.filter(([t,d,n,w])=>w===k&&S.t>=t&&S.t<t+d&&t>=S.t0).pop();
     let name=c&&c[2];const i=c?HH.indexOf(c[0]):-1;if(i>=0&&S.done[i])name=null;if(name==='空間')name=S.full?'全維空間':'無維空間';
     return {name:boss[k].name,off:k==='c'&&S.t<T.pure,cast:name,p:c?(S.t-c[0])/c[1]:0}}),running);
-  $('clock').textContent=(S.t-(S.p2?0:PULL)).toFixed(1)+' 秒';
+  $('clock').textContent=(S.t-(S.mod?S.mod.base:PULL)).toFixed(1)+' 秒';
   const watch=!demo.on||!!demo.role;
   $('todo').textContent=!running?'':!watch?'示範中：點左側小隊名單跟隨職位（WASD 移動鏡頭）':$('hint').checked?todo(myRole,S.t):'';
   $('plist').innerHTML=ROLES.map(r=>`<div data-role="${r}" class="r${watch&&r===myRole?' me':''}${S.dead[r]?' dead':''}"><span>${r}</span><span>${marks(r)}</span></div>`).join('');SIM.stack($('plist'));
@@ -1110,11 +1399,12 @@ function renderUI(){
   const b=[];if(S.sprintT>0)b.push(`<span class="bf">疾跑 ${S.sprintT.toFixed(0)}</span>`);if(S.armsT>0)b.push(`<span class="bf">防擊退 ${S.armsT.toFixed(0)}</span>`);
   $('buffs').innerHTML=b.join('');debuffUI.set(watch?marks(myRole):'',running)}
 function headMark(r){if(!S||S.dead[r])return null;const t=S.t;
-  if(S.p2)return P2.headMark(r);
+  if(S.mod)return S.mod.headMark(r);
   if(t>=T.mark1&&t<T.slash1&&S.marks[0].includes(r))return MARK.hs;
   if(t>=T.mark2&&t<T.slash2&&S.marks[1].includes(r))return MARK.hs;
   if(t>=T.psMark&&t<T.flame)return MARK[S.ps[r][0]];
   return null}
+function fadeFlashes(dt){for(let i=flashes.length-1;i>=0;i--){const f=flashes[i];f.life-=dt;f.g.children[0].material.opacity=f.op*Math.max(0,f.life/f.max);if(f.life<=0){scene.remove(f.g);flashes.splice(i,1)}}}
 let last=performance.now(),uiT=0;
 function tick(now){
   const rdt=Math.min(0.05,(now-last)/1000);last=now;
@@ -1122,21 +1412,22 @@ function tick(now){
   if(S&&running&&!SIM.asking())step(rdt*timeScale);
   if(demo.role)myRole=demo.role;
   $('bar').style.display=demo.on?'none':'';
-  const p2=S?!!S.p2:isP2();
-  $('sk4').classList.toggle('off',p2||!INTR_ROLES.includes(myRole));
-  p1Floor.visible=!p2;P2.floor.visible=p2;P2.boss.g.visible=p2&&(!S||P2.visible(S.t));P2.boss.g.position.set(P2.boss.x,0,P2.boss.z);P2.boss.g.rotation.y=Math.PI-P2.boss.face;
-  const v=p2?{a:false,g:false,c:false}:S?visible():{a:true,g:true,c:false};
+  const mod=S?S.mod:picked();
+  $('sk4').classList.toggle('off',!!mod||!INTR_ROLES.includes(myRole));
+  p1Floor.visible=!mod;
+  for(const m of[P2,P3]){const on=mod===m;m.floor.visible=on;m.boss.g.visible=on&&(!S||m.visible(S.t));m.boss.g.position.set(m.boss.x,0,m.boss.z);m.boss.g.rotation.y=Math.PI-m.boss.face}
+  const v=mod?{a:false,g:false,c:false}:S?visible():{a:true,g:true,c:false};
   for(const k of['a','g','c']){const b=boss[k];b.g.visible=v[k];b.g.position.set(b.x,0,b.z);
-    if(S&&!p2&&running&&k!=='c'){const tk=actors[k==='a'?S.at:S.gt];b.face=angOf(tk.x-b.x,tk.z-b.z)}b.g.rotation.y=Math.PI-b.face}
-  prison.visible=!!(S&&!p2&&S.t>=T.pure);
+    if(S&&!mod&&running&&k!=='c'){const tk=actors[k==='a'?S.at:S.gt];b.face=angOf(tk.x-b.x,tk.z-b.z)}b.g.rotation.y=Math.PI-b.face}
+  prison.visible=!!(S&&!mod&&S.t>=T.pure);
   for(const r of ROLES){const a=actors[r];if(a.jump&&(a.jump+=rdt)>=0.7)a.jump=0;
     a.g.position.set(a.x,a.jump?Math.sin(Math.PI*a.jump/0.7)*1.1:0,a.z);a.g.rotation.y=Math.PI-a.face;
-    const m=headMark(r);a.mark.visible=!!m;if(m&&a.mark.material.map!==m){a.mark.material.map=m;a.mark.material.needsUpdate=true}
+    const m=headMark(r);a.mark.visible=!!m;if(m){const k=m.big||1.3;a.mark.scale.setScalar(k);a.mark.position.y=3.5+(k-1.3)/2}if(m&&a.mark.material.map!==m){a.mark.material.map=m;a.mark.material.needsUpdate=true}
     const sw=Math.sin(a.walk)*0.6;a.legL.rotation.x=sw;a.legR.rotation.x=-sw;a.armL.rotation.x=-sw*0.8;a.armR.rotation.x=sw*0.8}
   const me=demo.on?demo.focus(actors,keys,pad,cam,rdt):actors[myRole],watch=!demo.on||!!demo.role;myRing.visible=watch;at2(myRing,actors[myRole]);
   if(S&&running&&watch&&$('hint').checked&&!S.dead[myRole]){hintMk.visible=true;at2(hintMk,plan(myRole,S.t))}else hintMk.visible=false;
-  for(let i=flashes.length-1;i>=0;i--){const f=flashes[i];f.life-=rdt;f.g.children[0].material.opacity=f.op*Math.max(0,f.life/f.max);if(f.life<=0){scene.remove(f.g);flashes.splice(i,1)}}
-  P2.faceMk.visible=!!(p2&&S&&watch);if(P2.faceMk.visible){const a=actors[myRole];at2(P2.faceMk,P(a.x+Math.sin(a.face)*1.6,a.z-Math.cos(a.face)*1.6));P2.faceMk.rotation.y=-a.face}
+  fadeFlashes(rdt);
+  P2.faceMk.visible=!!(mod&&mod.showFace&&S&&watch);if(P2.faceMk.visible){const a=actors[myRole];at2(P2.faceMk,P(a.x+Math.sin(a.face)*1.6,a.z-Math.cos(a.face)*1.6));P2.faceMk.rotation.y=-a.face}
   if(toastT>0&&(toastT-=rdt)<=0)$('toast').style.display='none';
   const hz=cam.dist*Math.cos(cam.pitch);
   camera.position.set(me.x+Math.sin(cam.yaw)*hz,cam.dist*Math.sin(cam.pitch)+1,me.z+Math.cos(cam.yaw)*hz);
@@ -1147,7 +1438,7 @@ function tick(now){
 {const a=boss.a,g=boss.g;a.x=-9;g.x=9;ROLES.forEach((r,i)=>{actors[r].x=-7+i*2;actors[r].z=9})}
 requestAnimationFrame(tick);
 // 測試用（網址加 #auto）
-if(AUTO)window.seekTo=x=>{start();while(running&&S.t<x)step(1/30);running=false;renderUI();return S.log};
+if(AUTO)window.seekTo=x=>{start();while(running&&S.t<x){step(1/30);fadeFlashes(1/30)}running=false;renderUI();return S.log};
 if(AUTO)window.sim=(n=1)=>{const out=[];for(let i=0;i<n;i++){$('strat').value=i%2?'ele':'mana';start();while(running)step(1/30);if(S.log.length)out.push({i,strat:S.strat,start:S.start,end:S.end,log:S.log.slice(0,4)})}renderUI();return {n,failed:out.length,first:out.slice(0,6)}};
 }
 </script>
