@@ -268,7 +268,7 @@ const faceTo=(id,p)=>{const b=BOSS[id];b.face=angOf(p.x-b.x,p.z-b.z)};
 // 頭上標記
 function HM(t,dur,r,kind){E(t,()=>{S.head[r]={kind,end:t+dur}})}
 // debuff
-const DEB={doom:['doom','死亡宣告','img'],thunder:['thunder','雷點名','img'],fire:['firedown','火屬性耐性降低','img'],ice:['冰','寒冰（要吃火解除）','#1c5a8a'],hyper:['magicvuln','魔力過敏症','img']};
+const DEB={doom:['doom','死亡宣告','img'],thunder:['thunder','雷翼','img'],fire:['firedown','火角','img'],ice:['iceclaw','冰爪（要吃火解除）','img'],hyper:['magicvuln','魔力過敏','img']};
 function debuff(r,k,dur){S.deb[r]=S.deb[r].filter(d=>d.k!==k);S.deb[r].push({k,end:S.t+dur})}
 const has=(r,k)=>S.deb[r].some(d=>d.k===k);
 const undeb=(r,k)=>S.deb[r]=S.deb[r].filter(d=>d.k!==k);
@@ -473,7 +473,7 @@ function liquidOn(t,who,a0,a1,ret){const arc=k=>polar(lerp(a0,a1,k),20.3);
   W(t-4.8,who,arc(0));W(t,who,()=>arc((S.t-t+0.25)/4.9));if(ret)W(t+5,who,ret);
   HM(t-4.8,9.5,who,'fire');TIP(t-4.8,who,'五灘液體地獄都打你：到外圈邊走邊放，別丟在分攤點');
   for(let i=0;i<5;i++)E(t+i*1.15,()=>{if(S.dead[who])return;const p=at(who);hitCircle(p,CFG.LIQUID_R-1,'被液體地獄砸到',{except:[who],col:0xff8a20});puddle(p,CFG.LIQUID_R-1,S.t+1.2,S.t+12,'踩在液體地獄裡')})}
-// 魔力煉成的黑球：稍等一下後飛向目標，碰到目標就爆。目標要在拘束器裡、且沒有魔力過敏症
+// 魔力煉成的黑球：稍等一下後飛向目標，碰到目標就爆。目標要在拘束器裡、且沒有魔力過敏
 function orb(t,from,who,{any}={}){E(t,()=>{const f=from(),o={x:f.x,z:f.z,born:S.t},mesh='orb'+(S.uid++);place(prop(mesh,makeOrb),o);
   const fn=dt=>{if(o.done||S.t-o.born<2.5)return;const q=actors[who],d=dist(o,q),s=Math.min(CFG.ORB_SPEED*dt,d);if(d>0){o.x+=(q.x-o.x)/d*s;o.z+=(q.z-o.z)/d*s}if(props[mesh])place(props[mesh],o);
     const hit=any?alive().filter(r=>dist(actors[r],o)<1.4).sort((a,b)=>dist(actors[a],o)-dist(actors[b],o))[0]:!S.dead[who]&&dist(q,o)<1.4?who:null;
@@ -481,7 +481,7 @@ function orb(t,from,who,{any}={}){E(t,()=>{const f=from(),o={x:f.x,z:f.z,born:S.
     if(!hit){wipe('黑球沒有人接，在場上爆開 → 全滅');return}
     const h=at(hit),inLink=(S.links||[]).some(l=>dist(l,h)<=CFG.LINK_R);flash(circleGeo(CFG.ORB_R),0xb060ff,h.x,h.z);
     if(!inLink){wipe(`${hit} 在拘束器外吃到黑球 → 全滅`);return}
-    if(has(hit,'hyper')){wipe(`${hit} 身上有魔力過敏症又吃到黑球 → 全滅`);return}
+    if(has(hit,'hyper')){wipe(`${hit} 身上有魔力過敏又吃到黑球 → 全滅`);return}
     debuff(hit,'hyper',25);for(const r of within(h,CFG.ORB_R))if(r!==hit)fail(r,'被黑球爆炸波及')};
   S.live.push(fn)})}
 const hold=(t,r,p,on)=>E(t,()=>{(S.hold||(S.hold={}))[r]={p,on}});
@@ -663,7 +663,7 @@ PHASES.p2={len:214,segs:[[0,'轉場'],[30,'第一句'],[62,'第二句'],[96,'第
   // ---- 第二句：二火 → 雷＋熱離子 → 月環或鋼鐵 ----
   const c2=Math.random()<0.5,pt2=path(c2),f2=pick(nonTanks()),th2=lr(rnd(order,2,[f2,'MT'])),f2spot=m?P(0,-10):P(10,1);
   W(60,'all',CTR);W(60,'MT',m?P(-3,0):P(0,-8.5));W(61.4,f2,f2spot);TIP(61.4,f2,'第二次火球：自己到外面單吃');TIP(61.4,order.filter(r=>r!==f2),'第二次火球不要吃（漏掉第一次的才去）');
-  fire(64,f2,(n)=>{for(const r of n)if(r!==f2&&!has(r,'ice'))fail(r,'第二次火球不該吃（身上有火屬性耐性降低）');else{undeb(r,'ice');E_fire(r)}S.fire2=f2});
+  fire(64,f2,(n)=>{for(const r of n)if(r!==f2&&!has(r,'ice'))fail(r,'第二次火球不該吃（身上有火角）');else{undeb(r,'ice');E_fire(r)}S.fire2=f2});
   quote(66.3,c2?'分攤 → 鋼鐵':'分攤 → 月環');
   W(66.5,'all',CTR);th2.forEach((r,i)=>{W(68.3,r,i?P(7,1):P(-7,1));TIP(68.3,r,'雷點你：分攤時往外站')});
   thunder(68,71.3,th2);beam(71.3,pick(nonTanks().filter(r=>!th2.includes(r))),4);
