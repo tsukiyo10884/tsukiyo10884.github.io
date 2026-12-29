@@ -305,10 +305,10 @@ const BOSS_DEF={tw:['雙塔尼亞',0x6aa0b8,1,3.2],nael:['奈爾‧神‧達納�
 const BOSS={};
 for(const[id,[name,col,sc,rr]]of Object.entries(BOSS_DEF))BOSS[id]={id,name,g:({nael:makeNael,bah:makeBahamut,gold:(c,s,r)=>makeBahamut(c,s,r,GOLD_PAL)}[id]||makeDragon)(col,sc,rr),x:0,z:0,face:0,on:false,target:true};
 // P4 場景：北邊場外的巴哈姆特，背後爆出很亮的光束
-const p4Scene=(()=>{const g=new THREE.Group(),z=-CFG.R-11;
-  const bah=makeBahamut(0,2,0);bah.visible=true;bah.position.set(0,-3,z);g.add(bah);
+const p4Scene=(()=>{const g=new THREE.Group(),z=-CFG.R-5;
+  const bah=makeBahamut(0,2,0);bah.visible=true;bah.position.set(0,1,z);g.add(bah);
   const glow=(col,op)=>new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:op,blending:THREE.AdditiveBlending,depthWrite:false,fog:false,side:THREE.DoubleSide});
-  const src=new THREE.Vector3(0,9,z-7),up=new THREE.Vector3(0,1,0);
+  const src=new THREE.Vector3(0,13,z-7),up=new THREE.Vector3(0,1,0);
   for(const[r,c,op]of[[3,0xfff4d0,0.9],[5.5,0xffc050,0.4],[9,0xff6a10,0.2]]){const m=new THREE.Mesh(new THREE.SphereGeometry(r,24,16),glow(c,op));m.position.copy(src);g.add(m)}
   // 往四面八方射的光束（寬的光暈包著細的白芯）
   [[-1,0.15,0.1],[-1,0.55,0],[-0.6,1,0],[-0.2,1,0.1],[0.3,1,0],[0.75,0.8,0],[1,0.4,0.1],[1,0.05,0],[-0.8,-0.15,0.9],[0.8,-0.15,0.9],[-0.35,-0.1,1],[0.45,-0.12,1]].forEach(([x,y,dz],i)=>{
@@ -1167,10 +1167,10 @@ PHASES.p3={len:341,segs:[[0,'開場'],[35,'進軍'],[74,'黑炎'],[126,'災厄']
   const nova=(t,who,ret)=>{E(t,()=>{if(S.dead[who])return;const p=at(who);flash(circleGeo(4.4),0x8040c0,p.x,p.z);puddle(p,4.4,S.t+1.3,108,'踩在超新星黑圈裡',0x6020a0)});if(ret)W(t+0.2,who,ret)};
   nova(92.6,free[0],R2(TW[assign[free[0]]]));nova(93.8,free[1],R2(TW[assign[free[1]]]));
   CAST(92,2.5,'nael','超新星');E(94.5,()=>stackOn(mk[0],3,'百萬核爆'));
-  nova(96.8,free[2],R2(P(0,-1)));nova(97.6,free[3],R2(P(0,-1)));
+  const out=r=>R2(toward(TW[assign[r]],P(0,0),5.2)); // 放完黑圈往內踏出一步就好
+  nova(96.8,free[2],out(free[2]));nova(97.6,free[3],out(free[3]));
   E(96.5,()=>S.info.push(`黑炎白環 ${mk.join('／')}`));
-  W(96.6,mk,R2(P(0,-1)));gather(98,R2(P(0,-1)),'回場中');
-  bahAt(96.5,P(0,0),F,true);hide(96.5,'nael');giga(102.8);
+    bahAt(96.5,P(0,0),F,true);hide(96.5,'nael');giga(102.8);
   tankUp(104);breath(111.8);breath(113.8);breath(115.8);
   // ---- 災厄的三重奏 ----
   const li=Math.random()*3|0,thN=degOf(LINKS[li]),rotE=thN-180,R3=p=>rot(p,rotE);
@@ -1308,7 +1308,7 @@ PHASES.p3={len:341,segs:[[0,'開場'],[35,'進軍'],[74,'黑炎'],[126,'災厄']
   o2.forEach((r,i)=>{W(263.7,r,spots2[i]);TIP(263.7,r,m?'依自己在 3 號的角落，到同方向的場邊接第二輪':'到北側接第二輪大地搖動')});
   o1.forEach((r,i)=>{W(263.7,r,m?P((i-1.5)*0.6,-8):sq[i]);TIP(263.7,r,m?'回 A 點躲避':'換到南側 3 號')});
   shaker(268.5,s2);
-  gather(268.8,P(0,0),'回中央');bahAt(269,P(0,0),0,true);giga(276.5);
+  bahAt(269,P(0,0),0,true);giga(276.5);
   tankUp(279);breath(287.5,'平擊',3);breath(290.5);
   // ---- 群龍的八重奏 ----
   const slots=shuffle(N8),bD=slots[0],nD=slots[1],tD=slots[2],dD=slots.slice(3);
