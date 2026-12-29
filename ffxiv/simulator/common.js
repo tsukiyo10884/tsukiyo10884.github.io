@@ -37,7 +37,7 @@ const SIM = (() => {
 #side .foot{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 #sim-set{position:fixed;inset:0;z-index:20;display:none;align-items:center;justify-content:center;background:#0009}
 #sim-set>div{position:relative;width:min(440px,94vw);max-height:92vh;overflow:auto;display:grid;gap:10px;background:rgba(18,14,12,.97)}
-#sim-set header{display:flex;justify-content:space-between;align-items:center;font-size:16px;font-weight:700}
+#sim-set header{display:flex;justify-content:space-between;align-items:center;font-size:16px;font-weight:700;position:sticky;top:-10px;z-index:2;background:#120e0c;margin:-10px -12px 0;padding:10px 12px 0}
 #sim-set h3{margin:4px 0 0;font-size:13px;color:#ffb066}
 #sim-set .two{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:end}
 #sim-set label{display:grid;gap:3px;font-size:13px}
@@ -210,9 +210,10 @@ body.sim-paused #debuffs.sim-live h1,body.sim-paused #debuffs.sim-live .sim-grip
     closeButton(document.getElementById('gClose'));
     const q = id => document.getElementById(id), rowOf = id => q(id).closest('label');
     set = document.createElement('div'); set.id = 'sim-set';
-    set.innerHTML = '<div class="p" role="dialog" aria-modal="true" aria-label="設定"><header>設定<button type="button">關閉（Esc）</button></header><div class="two"></div><h3>技能按鍵</h3></div>';
+    set.innerHTML = '<div class="p" role="dialog" aria-modal="true" aria-label="設定"><header>設定<button type="button"></button></header><div class="two"></div><h3>技能按鍵</h3></div>';
     document.body.appendChild(set); // 先掛上頁面，搬進來的欄位才找得到
     const box = set.firstChild, two = box.querySelector('.two');
+    closeButton(box.querySelector('header button'));
     const gcdNote = rowOf('gcd').nextElementSibling;
     for (const id of ['mode', 'speed', 'hint', 'gcd']) two.appendChild(rowOf(id));
     if (gcdNote.tagName === 'SMALL') two.after(gcdNote);
