@@ -70,8 +70,7 @@ h1{font-size:16px;margin:0 0 6px}
   <label>GCD（秒）<input type="number" id="gcd" min="1.5" max="3.5" step="0.01" value="2.5"></label>
   <div class="keys"><span>疾跑</span><button id="kbsprint" type="button">1</button><span>防擊退</span><button id="kbarms" type="button">2</button><span>攻擊</span><button id="kbatk" type="button">3</button><span>打斷</span><button id="kbintr" type="button">4</button></div>
   <small id="kbhelp"></small>
-  <small>WASD 移動・空白鍵跳躍・滑鼠拖曳轉視角・滾輪縮放・Tab 選目標（Shift+Tab 反向）・R 重新開始・Esc 返回選關<br>示範模式：八人全由電腦操作，WASD 移動鏡頭，點小隊名單跟隨職位（再點一次取消）<br>搖桿：左類比移動・右類比視角・A 跳躍・十字鍵←→ 選目標・Start 開始</small>
-  <small>只練走位：傷害和補師刷血不模擬，坦克無敵自動開。範圍大小和部分秒數是估計值。</small>
+  <small id="note">只練走位：傷害和補師刷血不模擬，坦克無敵自動開。範圍大小和部分秒數是估計值。</small>
   <button id="guideBtn" type="button">打法說明</button>
 </div>
 <div id="bar" class="p">
@@ -1263,7 +1262,7 @@ try{const v=JSON.parse(localStorage.getItem('p8s-binds'));for(const k of BK)if(v
 try{const v=JSON.parse(localStorage.getItem('sim-bind-intr'));if(v&&v.code)binds.intr={pad:binds.intr.pad,...v}}catch(e){}
 const same=(a,b)=>a.code===b.code&&!!a.ctrl===!!b.ctrl&&!!a.alt===!!b.alt&&!!a.shift===!!b.shift;
 const combo=e=>({code:e.code,ctrl:e.ctrlKey,alt:e.altKey,shift:e.shiftKey,label:(e.ctrlKey?'Ctrl+':'')+(e.altKey?'Alt+':'')+(e.shiftKey?'Shift+':'')+(e.code.startsWith('Digit')?e.code.slice(5):e.code.startsWith('Key')?e.code.slice(3):e.code)});
-const HELP='點按鈕後按鍵盤或搖桿即可改鍵（鍵盤可搭 Ctrl／Alt／Shift，搖桿可搭 LB／RB／LT／RT），Esc 取消。打斷只有坦和 D3 有';
+const HELP='點按鈕後按鍵盤或搖桿即可改鍵，可搭組合鍵；Esc 取消。打斷只有坦和 D3 有';
 function renderBinds(){for(const k of BK){$('kb'+k).textContent=waiting===k?'請按鍵…':`${binds[k].label}／${SIM.padLabel(binds[k].pad)}`;$('kb'+k).classList.toggle('wait',waiting===k);$('lb'+k).textContent=`${binds[k].label}・${SIM.padLabel(binds[k].pad)}`}}
 const saveBinds=()=>{try{const {intr,...rest}=binds;localStorage.setItem('p8s-binds',JSON.stringify(rest));localStorage.setItem('sim-bind-intr',JSON.stringify(intr))}catch(err){}};
 for(const k of BK)$('kb'+k).onclick=e=>{e.currentTarget.blur();waiting=waiting===k?null:k;renderBinds()};
@@ -1371,6 +1370,7 @@ $('speed').onchange=e=>{timeScale=+e.target.value;e.target.blur()};
 $('hint').onchange=e=>{e.target.blur();if(!e.target.checked)$('todo').textContent=''};
 $('go').onclick=e=>{e.currentTarget.blur();start()};$('again').onclick=e=>{e.currentTarget.blur();start()};
 SIM.leaveButton($('smin'));
+SIM.compactPanel();
 for(const id of['phase','strat'])$(id).addEventListener('change',e=>e.target.blur());
 const demo=SIM.demo($('plist'));
 $('mode').onchange=e=>{e.target.blur();if(!running){demo.set(e.target.value==='demo');myRole=$('role').value}};

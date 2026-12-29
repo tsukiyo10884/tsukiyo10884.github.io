@@ -33,6 +33,21 @@ const SIM = (() => {
 #castbar.sim-idle{visibility:hidden}
 .sim-deb{display:inline-flex;flex-direction:column;align-items:center;line-height:1.1;font-size:12px;vertical-align:top}
 .sim-deb small{font-size:12px;min-height:1.1em;text-shadow:0 1px 2px #000}
+#side.min{padding:6px}#side.min #shead>:not(#smin){display:none}
+#side .foot{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+#sim-set{position:fixed;inset:0;z-index:20;display:none;align-items:center;justify-content:center;background:#0009}
+#sim-set>div{position:relative;width:min(440px,94vw);max-height:92vh;overflow:auto;display:grid;gap:10px;background:rgba(18,14,12,.97)}
+#sim-set header{display:flex;justify-content:space-between;align-items:center;font-size:16px;font-weight:700}
+#sim-set h3{margin:4px 0 0;font-size:13px;color:#ffb066}
+#sim-set .two{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:end}
+#sim-set label{display:grid;gap:3px;font-size:13px}
+#sim-set label.chk{min-height:36px}
+#sim-set input[type=number]{font:inherit;color:inherit;background:#2a201b;border:1px solid #ffbe7840;border-radius:8px;padding:6px 10px;min-height:36px;width:100%;box-sizing:border-box}
+#sim-set .keys{grid-template-columns:auto minmax(0,1fr) auto minmax(0,1fr)}
+#sim-set small{opacity:.7;font-size:12px}
+#sim-set table{width:100%;border-collapse:collapse;font-size:12px}
+#sim-set td,#sim-set th{padding:3px 6px 3px 0;text-align:left;border-bottom:1px solid #ffffff14}
+#sim-set th{font-weight:400;opacity:.6}
 #sim-ask{position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;background:#0009}
 #sim-ask>div{min-width:260px;max-width:90vw;padding:18px 20px 14px;border-radius:10px;border:1px solid #c9a86a;background:#1b1714;color:#f3ead9;text-align:center;box-shadow:0 10px 40px #000a}
 #sim-ask p{margin:0 0 16px;font-size:15px}
@@ -119,10 +134,14 @@ const SIM = (() => {
     return d;
   }
 
-  // 回到關卡選擇：離開前一定先確認。按鈕放在設定面板標題列，面板收合時也看得到
+  // 回到關卡選擇：離開前一定先確認。按鈕放在設定面板標題列；面板收合時只剩 +，要離開可按 Esc
   // 不用瀏覽器的 confirm()。開著時戰鬥暫停（各模擬器的主迴圈看 SIM.asking()），鍵盤和搖桿只操作彈窗
   let ask = null;
-  const asking = () => !!ask;
+  let set = null; // 設定彈窗
+  const setOpen = () => !!set && set.style.display === 'flex';
+  const rebinding = () => !!set.querySelector('.wait'); // 正在改鍵：按鍵和搖桿要交給模擬器
+  const closeSet = () => { if (!set) return; const w = set.querySelector('.wait'); if (w) w.click(); set.style.display = 'none' };
+  const asking = () => !!ask || setOpen();
   const closeAsk = () => { if (ask) { ask.remove(); ask = null } };
   const askFocus = () => { const b = [...ask.querySelectorAll('button')]; b[b.indexOf(document.activeElement) === 0 ? 1 : 0].focus() };
   const askPress = () => (ask.contains(document.activeElement) ? document.activeElement : ask.querySelector('button')).click();
@@ -136,6 +155,12 @@ const SIM = (() => {
     document.body.appendChild(ask); no.focus();
   }
   addEventListener('keydown', e => {
+    if (!ask && setOpen()) {
+      if (rebinding()) return;
+      e.stopImmediatePropagation(); // 遊戲按鍵不動作；下拉選單和數字欄照常可以打字
+      if (e.code === 'Escape') { e.preventDefault(); closeSet() }
+      return;
+    }
     if (!ask) return;
     e.preventDefault(); e.stopImmediatePropagation();
     if (e.repeat) return;
@@ -148,6 +173,33 @@ const SIM = (() => {
     b.style.cssText = 'margin-left:auto;margin-right:6px;min-height:28px;padding:0 7px;line-height:1;font-size:12px;white-space:nowrap';
     b.onclick = () => { b.blur(); leave() };
     before.parentNode.insertBefore(b, before);
+  }
+
+  // 右側面板只留開打前常改的欄位（階段、跑法、職責）和開始；其餘收進「設定」彈窗。
+  // extra：這一關額外的操作列 [[操作, 鍵盤滑鼠, 搖桿]]
+  function compactPanel({ extra = [] } = {}) {
+    const q = id => document.getElementById(id), rowOf = id => q(id).closest('label');
+    set = document.createElement('div'); set.id = 'sim-set';
+    set.innerHTML = '<div class="p" role="dialog" aria-modal="true" aria-label="設定"><header>設定<button type="button">關閉（Esc）</button></header><div class="two"></div><h3>技能按鍵</h3></div>';
+    document.body.appendChild(set); // 先掛上頁面，搬進來的欄位才找得到
+    const box = set.firstChild, two = box.querySelector('.two');
+    const gcdNote = rowOf('gcd').nextElementSibling;
+    for (const id of ['mode', 'speed', 'hint', 'gcd']) two.appendChild(rowOf(id));
+    if (gcdNote.tagName === 'SMALL') two.after(gcdNote);
+    rowOf('hint').lastChild.textContent = ' 顯示提示';
+    box.append(document.querySelector('#side .keys'), q('kbhelp'));
+    const rows = [['移動', 'WASD', '左類比'], ['視角／縮放', '滑鼠拖曳／滾輪', '右類比'], ['跳躍', '空白鍵', 'A'],
+      ['選目標', 'Tab（Shift+Tab 反向）', '十字鍵 ←→'], ['開始／重來', 'R', 'Start'], ['返回選關', 'Esc', '—'], ...extra];
+    box.insertAdjacentHTML('beforeend', '<h3>操作</h3><table><tr><th></th><th>鍵盤滑鼠</th><th>搖桿</th></tr>' +
+      rows.map(r => '<tr>' + r.map(c => `<td>${c}</td>`).join('') + '</tr>').join('') +
+      '</table><small>示範模式：八人全由電腦操作，WASD 移動鏡頭，點小隊名單跟隨職位（再點一次取消）。</small>');
+    const note = q('note'); if (note) box.appendChild(note);
+    const foot = document.createElement('div'); foot.className = 'foot';
+    const open = document.createElement('button'); open.type = 'button'; open.id = 'setBtn'; open.textContent = '設定';
+    foot.append(q('guideBtn'), open); q('side').appendChild(foot);
+    open.onclick = () => { open.blur(); set.style.display = 'flex' };
+    box.querySelector('header button').onclick = e => { e.currentTarget.blur(); closeSet() };
+    set.addEventListener('pointerdown', e => { if (e.target === set) closeSet() });
   }
 
   // 記住設定欄位（勾選框或下拉選單），所有模擬器共用。先呼叫這個，再用欄位目前的值
@@ -235,6 +287,11 @@ const SIM = (() => {
       for (const p of presses) if (ask) { if (p.b === 0) askPress(); else if (p.b === 1) closeAsk(); else if (p.b === 14 || p.b === 15) askFocus() }
       return { presses: [], lx: 0, ly: 0, rx: 0, ry: 0 };
     }
+    if (setOpen()) {
+      if (rebinding()) return { presses, lx: 0, ly: 0, rx: 0, ry: 0 };
+      if (presses.some(p => p.b === 1)) closeSet();
+      return { presses: [], lx: 0, ly: 0, rx: 0, ry: 0 };
+    }
     const axis = v => Math.abs(v || 0) > 0.2 ? v : 0;
     return { presses, lx: axis(gp.axes[0]), ly: axis(gp.axes[1]), rx: axis(gp.axes[2]), ry: axis(gp.axes[3]) };
   }
@@ -243,5 +300,5 @@ const SIM = (() => {
   // 預設：X 攻擊、Y 疾跑、B 防擊退（A 是跳躍、Start 是開始）
   const PAD_DEFAULT = { sprint: { b: 3, m: [] }, arms: { b: 1, m: [] }, atk: { b: 2, m: [] } };
 
-  return { panel, marker, view, castBar, nextTarget, target: () => target, enemies, remember, stack, debuffs, pollPad, padLabel, samePad, PAD_DEFAULT, demo, leave, leaveButton, asking };
+  return { panel, marker, view, castBar, nextTarget, target: () => target, enemies, remember, stack, debuffs, pollPad, padLabel, samePad, PAD_DEFAULT, demo, leave, leaveButton, asking, compactPanel };
 })();
