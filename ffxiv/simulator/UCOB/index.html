@@ -704,25 +704,63 @@ PHASES.p2={len:214,segs:[[0,'轉場'],[30,'第一句'],[62,'第二句'],[96,'第
   W(132.6,'ST',P(0,-8.5));W(132.6,'MT',CTR);
   // ---- 第四句：五龍俯衝 ----
   const meteorFirst=Math.random()<0.5,B=137.6;
-  // 兩種打法相同：固定引導 2 點和約 7 點方向，第三個不引導、用坦克 LB3 扛，台詞也不躲
   const spots=[polar(62,20.5),polar(201,20.5),P(0,2)];
   DR.sort((a,b)=>a-b); // 俯衝順序：從北起順時針 2／1／2
+  // 引導點。minto 固定 2 點、約 7 點（第三個不引導，用坦克 LB3 扛）；Tuufless 照圖，會掃到場中時往旁邊挪
+  // 分數＝俯衝線離隊伍的餘裕；第三個引導者在前兩波結算時可能還在外面，引導點也不能落在前兩波的路徑上
+  // 第三個引導者在第一、二波結算時還站在引導點上，落在那兩條路徑裡的點直接不考慮
+  const clearOf=(q,i,spot)=>lineDist(polar(DR[i],24.5),spot,q)>=CFG.CAUT_HW+0.7;
+  const room=(q,ids)=>ids[0]===3&&!(clearOf(q,0,spots[0])&&clearOf(q,1,spots[0])&&clearOf(q,2,spots[1]))?-50
+    :Math.min(...ids.flatMap(i=>[CTR,P(0,2),P(0,-2)].map(c=>lineDist(polar(DR[i],24.5),q,c)-CFG.CAUT_HW)));
+  // Tuufless：引導點看小龍排列決定，放在該組龍的逆時針側（影片的「逆放」），俯衝線只掃場邊
   const groups=[[0,1],[2],[3,4]];
+  if(!m)groups.forEach((ids,k)=>{let best=null,bs=-Infinity;for(const r of[20.5,17,14,10])for(let o=-120;o<=150;o+=5){const q=polar(DR[ids[0]]-o,r),v=Math.min(room(q,ids),1.5)-Math.abs(o-35)/200-(o<0?0.5:0)-(20.5-r)/15;if(v>bs){bs=v;best=q}}spots[k]=best});
   const baiters=rnd(order,3,['ST']);
   // 坦克 LB3 由沒被點名的坦開（被點的人要出去放龍，不一定顧得到第二個標記何時消失）；玩家沒被點就是玩家
   const lbTank=isTank(myRole)&&!baiters.includes(myRole)?myRole:baiters.includes('MT')?'ST':'MT';
   quote(B,meteorFirst?'隕石流 → 月華衝':'月華衝 → 分攤');
   W(B-1,'all',CTR);W(B-1,'ST',P(0,-2));
+  const spreadR=[P(0,0),...[0,51,103,154,206,257,309].map(a=>polar(a,6.8))];
+  // Tuufless：第一波結算過的那一側可以散開，整團往遠離第二波路徑的方向挪；ST 和第三個引導者再避開其他路徑與黑圈
+  const src2=polar(DR[2],24.5),nx=spots[1].z-src2.z,nz=src2.x-spots[1].x,nl=Math.hypot(nx,nz),sg=(-src2.x*nx-src2.z*nz)<0?-1:1;
+  const side2=q=>sg*((q.x-src2.x)*nx+(q.z-src2.z)*nz)/nl;
+  const need=m?0:Math.max(0,...spreadR.map(q=>CFG.CAUT_HW+0.6-side2(q)));
+  const shift=q=>P(q.x+sg*nx/nl*need,q.z+sg*nz/nl*need);
+  const offLines=q=>side2(q)>=CFG.CAUT_HW+0.5&&[3,4].every(i=>lineDist(polar(DR[i],24.5),spots[2],q)>=CFG.CAUT_HW+0.5)&&[0,1].every(k=>dist(q,spots[k])>7&&dist(q,P(spots[k].x*0.7,spots[k].z*0.7))>5.5); // 後者是引導者回程時的第二個黑圈
+  const ring=(rs,f)=>{for(const r of rs)for(let a=0;a<360;a+=15){const q=polar(a,r);if(f(q))return q}};
+  // ST 的遠離點：第三波俯衝的餘裕抓大一點（鎖定位置差一點，路徑就會偏），找不到時取餘裕最大的
+  const stSpot=m?polar(330,13):(()=>{let best=polar(20,13),bs=-1e9;
+    for(const strict of[true,false]){for(const r of[13,11,9,15,7,17,19])for(let k=0;k<36;k++){const q=polar(90+(k%2?1:-1)*Math.ceil(k/2)*10,r); // 從東邊開始找
+      if((strict&&!offLines(q))||spreadR.some(o=>dist(q,shift(o))<=5.5))continue;const v=Math.min(...[3,4].map(i=>lineDist(polar(DR[i],24.5),spots[2],q)-CFG.CAUT_HW));
+      if(v>=1.5)return q;if(v>bs){bs=v;best=q}}if(bs>=0.5)break}return best})();
+  // 有些龍排列俯衝線會切過場中：Tuufless 的集合點改挑離場中最近、又在該波路徑和黑圈外的位置
+  const gatherFor=(ids,spot,also=()=>true)=>{if(m)return CTR;let best=CTR,bd=1e9;for(let x=-14;x<=14;x++)for(let z=-14;z<=14;z++){const q=P(x,z+1),d=dist(q,CTR);
+    if(d<bd&&ids.every(i=>lineDist(polar(DR[i],24.5),spot,q)>=CFG.CAUT_HW+0.7)&&also(q)){best=q;bd=d}}return best};
+  const noNova=q=>[0,1].every(k=>dist(q,spots[k])>7&&dist(q,P(spots[k].x*0.7,spots[k].z*0.7))>5.5);
+  const safe1=gatherFor([0,1],spots[0]),safe2=gatherFor([2],spots[1],noNova),safe3=gatherFor([3,4],spots[2],q=>noNova(q)&&dist(q,stSpot)>5.5);
+  if(!m){W(B+3.9,order.filter(r=>r!==baiters[0]),safe1);TIP(B+3.9,'all','看第一個引導點：站到第一波俯衝路徑外')}
+  // 隕石流先來時第三個引導者人在外面：離散開的隊伍太近就在鎖定後再挪開一點
+  const thirdSpot=(()=>{const ok=q=>[stSpot,...spreadR.map(shift)].every(o=>dist(q,o)>4.6)&&side2(q)>=CFG.CAUT_HW+0.5&&noNova(q);if(m||ok(spots[2]))return spots[2];
+    let best=spots[2],bd=1e9;for(let x=-20;x<=20;x++)for(let z=-20;z<=20;z++){const q=P(x,z),d=dist(q,spots[2]);if(d<bd&&Math.hypot(x,z)<=21&&ok(q)){best=q;bd=d}}return best})();
   const locks=[B+4,B+8,B+12],dives=[B+11.3,B+15.3,B+19.4];
-  baiters.forEach((r,k)=>{const mt=B+k*4;HM(mt,4,r,'dive');W(mt,r,spots[k]);TIP(mt,r,k===2?'第 3 個俯衝標記：不用引導，留在場中靠坦克 LB3':`第 ${k+1} 個俯衝標記：把龍引到引導點，標記消失就回場中`);
+  baiters.forEach((r,k)=>{const mt=B+k*4;HM(mt,4,r,'dive');W(mt,r,spots[k]);TIP(mt,r,m&&k===2?'第 3 個俯衝標記：不用引導，留在場中靠坦克 LB3':`第 ${k+1} 個俯衝標記：把龍引到引導點，標記消失就回場中`);
     E(locks[k],()=>{S.tmp['lk'+k]=at(r);if(k<2){const nova=()=>{const p=at(r);hitCircle(p,4,'被超新星波及',{except:[r],col:0x8040c0});puddle(p,4,S.t+1.3,S.t+16,'踩在超新星黑圈裡',0x6020a0)};nova();E(S.t+1.1,nova)}});
-    W(locks[k]+(k<2?0.35:0.2),r,CTR)});
-  groups.forEach((ids,k)=>E(dives[k],()=>{const s=S.tmp['lk'+k];if(!s)return;for(const i of ids){if(k<2)hitLine(polar(DR[i],24.5),s,CFG.CAUT_HW,'被小龍俯衝打到');wyrms[i].visible=false}}));
-  lbWindow(B+8,B+11,'第三波俯衝和台詞沒開坦克 LB3 → 全滅',()=>lbTank);TIP(B+8,lbTank,'第 2 個俯衝標記消失：開坦克 LB3');
+    if(m||!(k===2&&meteorFirst))W(locks[k]+(k<2?0.35:0.2),r,k<2?safe1:CTR);else W(locks[k]+0.2,r,thirdSpot)}); // Tuufless 隕石流先來時，第三個引導者留在原地當散開位
+  groups.forEach((ids,k)=>E(dives[k],()=>{const s=S.tmp['lk'+k];if(!s)return;for(const i of ids){if(!(m&&k===2))hitLine(polar(DR[i],24.5),s,CFG.CAUT_HW,'被小龍俯衝打到');wyrms[i].visible=false}}));
+  if(m){lbWindow(B+8,B+11,'第三波俯衝和台詞沒開坦克 LB3 → 全滅',()=>lbTank);TIP(B+8,lbTank,'第 2 個俯衝標記消失：開坦克 LB3')}
   E(B,()=>S.info.push(`俯衝引導 ${baiters.join('／')}`));
-  TIP(B+12,'all','坦克 LB3 期間：台詞和第三波俯衝不用躲，待在場中');each(B+8.2,r=>baiters.slice(0,2).includes(r)?null:CTR);
-  const dalamud=t=>{CAST(t-3,3,'nael','月華衝');E(t,()=>{const p=at('ST');flash(circleGeo(5),0xff4060,p.x,p.z)})};
-  if(meteorFirst){CAST(B+12,3,'nael','隕石流');dalamud(B+18)}else{dalamud(B+15);beam(B+18,pick(nonTanks()),5)}
+  const dalamud=t=>{CAST(t-3,3,'nael','月華衝');E(t,()=>{const p=at('ST');flash(circleGeo(5),0xff4060,p.x,p.z);for(const r of within(p,5))if(r!=='ST'&&!m)fail(r,'被月華衝波及')})};
+  if(m){
+    TIP(B+12,'all','坦克 LB3 期間：台詞和第三波俯衝不用躲，待在場中');each(B+8.2,r=>baiters.slice(0,2).includes(r)?null:CTR);
+    if(meteorFirst){CAST(B+12,3,'nael','隕石流');dalamud(B+18)}else{dalamud(B+15);beam(B+18,pick(nonTanks()),5)}
+  }else if(meteorFirst){
+    each(B+11.4,r=>r===baiters[2]?null:r==='ST'?stSpot:shift(spreadR[ROLES.filter(x=>x!=='ST').indexOf(r)]));TIP(B+11.4,'all',m?'隕石流':'第一波俯衝打完：往那一側散開（隕石流）');
+    CAST(B+12,3,'nael','隕石流');E(B+15,()=>rnd(order,4,['ST']).forEach(r=>{if(!m)hitCircle(at(r),3.6,'隕石流：沒有散開',{except:[r],col:0x9060ff})}));
+    W(B+15.4,order.filter(r=>r!=='ST'),safe3);TIP(B+15.4,'all','第二波打完：集合（避開第三波路徑），離 ST 遠一點');dalamud(B+18);
+  }else{
+    W(B+12,'ST',stSpot);W(B+12,order.filter(r=>r!=='ST'),safe2);TIP(B+12,'all','月華衝打 ST，其他人集合場中');dalamud(B+15);
+    W(B+15.4,'all',safe3);TIP(B+15.4,'all','第二波打完：集合分攤（避開第三波路徑）');beam(B+18,pick(nonTanks()),5);
+  }
   W(B+20,'all',CTR);W(B+21,'ST',NORTH); // ST 先回中央再往北，避開超新星黑圈
   CAST(B+22,3,'nael','巴哈姆特之爪');
   // ---- 第五、六句：前三句任選兩句 ----
@@ -1125,7 +1163,7 @@ function guideHtml(m){
   const p1=m?['拘束器倒三角：1 → 2 → 3','前兩顆火球：MT、ST、H1 不吃（點到 H1 時 D3 出去）','H2 引導液體地獄','雙黑球：順位 D1 → D3，分別進 1、2 號']
             :['拘束器倒三角：1 → 2 → 3','前兩顆火球：MT、ST、D3 不吃（點到 D3 時 D4 出去）','D3 引導液體地獄；D3 被黑球點名時 D4 代替','雙黑球：兩人分別進兩個拘束器（本模擬器按 D1→D4 順位）'];
   const p2=m?['轉場：D3 D1｜D2 H3 在中排，MT ST、H1 H2 在南，炸完逆時針移一格','第一次雷：順位 MT ST H1 H2 H3 D1 D2 D3，前者往左、後者往右','白圈：月環時 4→A→2，鋼鐵時 3→4→A','凶鳥衝：D3 ST H3 在北、D1 D2 在兩側、H1 MT H2 在南','俯衝引導點：第 1 個 2 點方向、第 2 個約 7 點（C）；第 3 個不引導','第 2 個俯衝標記消失後，沒被點名的坦開坦克 LB3，第三波俯衝和台詞全部不躲']
-            :['轉場照 Tuufless 圖的扇形間隙散開，炸完逆時針移一格','第一次雷：順位 MT ST H1 H2 D1 D2 D3 D4，前者往左、後者往右','白圈：4 → 西北；鋼鐵時 3 → 4 → 西北','凶鳥衝：兩坦在北、補在兩側、近戰在中下、遠程在下','俯衝引導點：第 1 個 2 點方向、第 2 個約 7 點（C）；第 3 個不引導','第 2 個俯衝標記消失後，沒被點名的坦開坦克 LB3，第三波俯衝和台詞全部不躲'];
+            :['轉場照 Tuufless 圖的扇形間隙散開，炸完逆時針移一格','第一次雷：順位 MT ST H1 H2 D1 D2 D3 D4，前者往左、後者往右','白圈：4 → 西北；鋼鐵時 3 → 4 → 西北','凶鳥衝：兩坦在北、補在兩側、近戰在中下、遠程在下','俯衝引導點看小龍排列：放在該組龍的逆時針側（例：11 點 → 3 點 → 6 點），讓俯衝線只掃場邊','第 3 個引導者要等第一波俯衝打完再出去；ST 吃月華衝時也要避開第三波俯衝，盡量往右（東）'];
   const p3=m?['進軍：西側 H1 MT ST H2、東側 D1 D2 D3 H3；三名 DPS 白環到東邊分攤，大地搖動 H1 北、H2 西、H3 南','黑炎：補師往左、坦與 DPS 往右；補塔在左（H1>H2>H3）、DPS 塔右上、坦塔右下','災厄：MT 左前拘束器、ST 右前，其他人在南拘束器','天地塔：奈爾腳下起順時針 H1 H3 D1 D2；逆時針 H2 MT ST D3','連擊：V 字（左 H1 MT ST H2、右 D1 D2 D3 H3）；補位：同側同數去補，3:0 時 3 人側剩下那位補北、0 人側頭尾兩人補','群龍：巴哈對面起跑沿外圈繞，塔出現開坦克 LB3']
             :['進軍：西側 MT H1 D1 D3、東側 ST H2 D2 D4；三名白環 DPS 南邊分攤','黑炎：坦補往左、DPS 往右；坦塔左上、補塔左下、DPS 右上右下','災厄：MT 到巴哈側拘束器、ST 到雙塔側','天地：MT ST 朝奈爾、H1 D1 左、H2 D2 右、D3 D4 對面；塔逆時針 MT H1 D1 D3、順時針（含奈爾腳下）ST H2 D2 D4','連擊：由西到東 D3 H1 D1 MT ST D2 H2 D4，黑球左到右進 西北／南／東北','群龍：巴哈對面起跑沿外圈繞，塔出現開坦克 LB3'];
   const p4=m?['MT 奈爾、ST 雙塔尼亞','H2 引導液體地獄（中文導讀的改動，原版是 D3）','黑球固定 D1 左上、D2 右上、D3 下','月環：MT ST D1 D2 靠近，H1 H2 H3 D3 留在外面']
@@ -1134,7 +1172,7 @@ function guideHtml(m){
   const src=m?'<p><small>來源：新みんとっと式 3 補野良巨集（Mizore Fukiku／Lily Doll 整理）；P3、P4 站位以繁中導讀（P3 前半、P3 後半、P4）為準。</small></p>'
              :'<p><small>來源：ffxiv.tuufless.com 的 Elemental 版 UCoB。</small></p>';
   return head+'<h3>P1 雙塔尼亞</h3>'+li(p1)+'<h3>P2 奈爾</h3>'+li(p2)+'<h3>P3 至尊巴哈姆特</h3>'+li(p3)+'<h3>P4 雙體</h3>'+li(p4)+'<h3>P5 黃金巴哈姆特</h3>'+li(p5)+src+
-    '<p><small>範圍大小、移動距離、部分招式時間（黑球速度、核爆地板走法、LB 時間窗等）是估計值。坦克 LB3 要按（第二階段俯衝、第七靈災、群龍）；不模擬傷害、補血、減傷、無敵與王的血量；各階段時間固定。</small></p>';
+    '<p><small>範圍大小、移動距離、部分招式時間（黑球速度、核爆地板走法、LB 時間窗等）是估計值。坦克 LB3 要按（第七靈災、群龍，minto 另有第二階段俯衝）；不模擬傷害、補血、減傷、無敵與王的血量；各階段時間固定。</small></p>';
 }
 
 // ===== 介面 =====
