@@ -47,7 +47,7 @@ h1{font-size:16px;margin:0 0 6px}
 #result h2{margin:0 0 8px;font-size:26px}
 #result ul{text-align:left;padding-left:18px}
 #guide{top:50%;left:50%;transform:translate(-50%,-50%);display:none;width:min(560px,92vw);max-height:82vh;overflow:auto;background:rgba(18,14,12,.97);z-index:5}
-#guide h3{margin:14px 0 4px;font-size:15px;color:#ffb066}
+#guide h3{margin:14px 0 4px;font-size:15px;color:#ffb066}#guide a{color:#7fc4ff}
 #guide ul{margin:0;padding-left:20px;line-height:1.8}
 #marker{bottom:92px;left:50%;transform:translateX(-50%);display:none;gap:8px;align-items:center;white-space:nowrap;z-index:4}
 #marker button.on{outline:2px solid #ffd35a}
@@ -82,7 +82,17 @@ h1{font-size:16px;margin:0 0 6px}
   <div id="buffs"></div>
 </div>
 <div id="marker" class="p"><span>自標：</span><button type="button" data-m="attack">攻擊（5）</button><button type="button" data-m="chain">鎖鏈（6）</button><button type="button" data-m="ignore">禁止（7）</button></div>
-<div id="guide" class="p"><button id="gClose" type="button">關閉（Esc）</button><div id="gBody"></div></div>
+<div id="guide" class="p"><button id="gClose" type="button">關閉（Esc）</button><div id="gBody"></div>
+  <div id="gLinks">
+  <h3>攻略連結</h3>
+  <ul>
+    <li><a href="https://www.youtube.com/watch?v=ucphXNy1NjY" target="_blank" rel="noopener">莫古力整套攻略</a></li>
+    <li><a href="https://www.bilibili.com/video/BV1Fk4y1n7MD" target="_blank" rel="noopener">B 站攻略影片 1</a></li>
+    <li><a href="https://www.bilibili.com/video/BV1vz4y1B7xP" target="_blank" rel="noopener">B 站攻略影片 2</a></li>
+    <li><a href="https://www.youtube.com/watch?v=4O0FA6UqZwI" target="_blank" rel="noopener">實戰影片：莫古力打法通關（D4 視角）</a></li>
+  </ul>
+  </div>
+</div>
 <div id="toast" class="p"></div>
 <div id="result" class="p"><h2 id="rTitle"></h2><ul id="rList"></ul><button id="again" type="button">再來一次（R）</button></div>
 
