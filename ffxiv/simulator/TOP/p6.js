@@ -4,14 +4,16 @@
 const {ROLES,PRI,P,polar,shuffle,pick,rnd,byPri,circle,cone,rect,dirTo,dist,actors:A,alive,fail,flash,inShape,safe}=TOP;
 // 估計值：範圍大小（CFG）和秒數（T）
 const CFG={ARROW_W:5,ARROW_STEP:5,BUSTER_R:7,DIVE_STACK_R:5,PUDDLE_R:3.5,SPREAD_R:5,LINE_W:6,METEOR_R:9};
-const T={MEMORY:8,ARROWS:[20,86],ARROW_GAP:2.2,DIVES:[36,104],LIMIT_CAST:40,PUDDLE_FROM:48,PUDDLE_GAP:1.9,SPREAD:66.5,LINES:[71.5,73.5],METEOR_CAST:108,METEOR:118};
-TOP.add({id:'p6',name:'P6 阿爾法歐米茄',floor:'star',end:122,
-segs:[[0,'宇宙記憶'],[12,'天箭'],[28,'龍炎'],[40,'限制解除'],[78,'天箭二'],[95,'龍炎二'],[108,'流星']],
+const T={MEMORY:8,ARROWS:[20,86],ARROW_GAP:2.2,DIVES:[36,104],LIMIT_CAST:40,PUDDLE_FROM:48,PUDDLE_GAP:1.9,SPREAD:66.5,LINES:[71.5,73.5],METEOR_CAST:108,METEOR:118,
+  MAGIC:[129,145],MAGIC_LEN:6,MAGIC_LB:3};
+TOP.add({id:'p6',name:'P6 阿爾法歐米茄',floor:'star',end:154,
+segs:[[0,'宇宙記憶'],[12,'天箭'],[28,'龍炎'],[40,'限制解除'],[78,'天箭二'],[95,'龍炎二'],[108,'流星'],[121,'魔數']],
 guide:`<h3>宇宙天箭</h3><ul><li>兩種：先十字後外圈、先外圈後十字；看預兆往下一波炸過的地方走</li><li>第一次：全隊在 3 點標附近一起跑，MT 在王面前</li><li>第二次：坦補正點、DPS 斜角</li></ul>
 <h3>宇宙龍炎</h3><ul><li>最近兩人吃死刑、最遠的人分攤：MT／ST 站前面，其他人集合在遠處</li><li>第二次：兩坦面向王，MT 往左、ST 往右拉開</li></ul>
 <h3>波動砲：限制解除</h3><ul><li>沿場邊跑圈放六次圈，再八方分散，最後到 C 兩次分攤（坦在前）</li></ul>
 <h3>宇宙流星</h3><ul><li>D3 北、D4 東北、ST 東、D2 東南、D1 西南、H1 西、MT 西北、H2 場中</li></ul>
-<p style="color:#ffb0a0">本段沒做：限制解除時的旋轉地火、流星後的狂暴。</p>`,
+<h3>魔數（兩次）</h3><ul><li>高傷害全場攻擊，並附加 6 秒的「魔數」；時間到沒解除就倒地</li><li>用補師三段極限技解除：第一次 H1、第二次 H2（模擬器由電腦處理，不用按）</li></ul>
+<p style="color:#ffb0a0">本段沒做：限制解除時的旋轉地火、最後的狂暴。</p>`,
 setup(s){
   s.boss('a','alpha','阿爾法歐米茄',{x:0,z:0,face:180});
   s.cast(2,6,'a','宇宙記憶');s.at(T.MEMORY,()=>flash(circle(P(0,0),20),0x8080ff,0.9,0.25));
@@ -60,5 +62,11 @@ setup(s){
   s.cast(T.METEOR_CAST,5,'a','宇宙流星');
   for(const r of ROLES){const p=r==='H2'?P(0,0):polar(MET[r],16.5);s.move(r,108,p);s.tip(r,108,'流星：到自己的位置分散');s.head(r,113,118,'meteor')}
   s.spread(T.METEOR,()=>ROLES,CFG.METEOR_R,'流星範圍重疊了',0xff7030);
+  // ── 魔數 ×2：全場傷害＋弱化狀態，補師極限技解除 ──
+  T.MAGIC.forEach((t,k)=>{const healer=k?'H2':'H1',lifted=t+T.MAGIC_LB;
+    s.cast(t-5,5,'a','魔數');s.at(t,()=>flash(circle(P(0,0),20),0x60ffd0,0.9,0.25));
+    for(const r of ROLES){s.deb(r,t,()=>TOP.S.t<lifted?t+T.MAGIC_LEN:0,'magic_number');
+      s.tip(r,t-5,r===healer?'魔數：準備用三段極限技解除':`魔數：等 ${healer} 的極限技解除`);s.tip(r,lifted,'魔數已解除')}
+  });
 }});
 }

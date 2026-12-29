@@ -5,13 +5,13 @@ const {ROLES,PRI,P,polar,shuffle,pick,rnd,byPri,circle,ring,cone,rect,angDiff,di
 const NUM=['I','II','III','IV'],LINE=['line1','line2','line3','line4'];
 // 估計值：範圍大小（CFG）和秒數（T）
 const CFG={TOWER_POS:13,TOWER_R:3,TETHER_AOE:8,FLAME_HALF:30,FLAME_STEP:30,GROUP_R:9,LINE_W:5,MISSILE_R:3.5,PUDDLE_R:4,BUSTER_HALF:18,CANNON_W:3};
-const T={LOOP_CAST:11,BLASTER_CAST:21,DEBUFF:15,RES:[29.1,38.1,47.1,56.1],PANTO_CAST:64.2,PANTO_DEBUFF:69.2,MISSILE:[81.3,87.3,93.3,99.3],
+const T={LOOP_CAST:11,BLASTER_CAST:21,DEBUFF:13.1,RES:[29.1,38.1,47.1,56.1],PANTO_CAST:64.2,PANTO_DEBUFF:69.2,MISSILE:[81.3,87.3,93.3,99.3],
   FLAME:75.3,FLAME_GAP:2.2,PUDDLE_FROM:76,PUDDLE_TO:96,PUDDLE_GAP:2,PUDDLE_FUSE:3,CANNON_CAST:103,CANNON:[108,116.8]};
 TOP.add({id:'p1',name:'P1 循環程式・全能之主',floor:'hex',end:119,
 segs:[[0,'循環程式'],[62,'全能之主'],[101,'波動砲']],
 guide:`<h3>全場優先級（高→低）</h3><ul><li>H1、MT、ST、D1、D2、D3、D4、H2</li></ul>
 <h3>循環程式（接線踩塔）</h3><ul><li>麻將 1～4 各兩人。第 N 輪由 N 號踩塔；接線順序是 3、4、1、2 號</li><li>兩座塔、兩條線都從 A 點開始順時針數：優先級高的拿第一個，低的拿第二個</li><li>線拉到沒有塔的正點場邊；沒事的人留在場中</li></ul>
-<h3>全能之主（火追）</h3><ul><li>高優先級一組、低優先級一組，站在兩片扇形火之間、轉向的前方，讓火在後面追</li><li>扇形沒完全蓋住 A、C：高上低下；完全蓋住 A、C：高左低右</li><li>全員沿王的周圍往前走放黃圈</li><li>被導彈點名（麻將輪到自己）：從內側超到隊伍前方，在外圈吃導彈，再從外側回隊</li><li>其他三人分攤直線波動砲</li></ul>
+<h3>全能之主（火追）</h3><ul><li>高優先級一組、低優先級一組，站在兩片扇形火之間、轉向的前方，讓火在後面追</li><li>扇形沒完全蓋住 A、C：高上低下；完全蓋住 A、C：高左低右</li><li>全員沿王的周圍往前走放黃圈</li><li>被導彈點名（麻將輪到自己）：從內側超到隊伍前方，在外圈吃導彈，再從外側回隊</li><li>其他三人分攤直線波動砲（點在麻將比這輪多 2 號的人身上：第 1 輪是 3 號）</li></ul>
 <h3>波動砲</h3><ul><li>MT、ST 在 A 點開無敵吃死刑；D3 正西、D4 正東、H1 西南西、H2 東南東、D1 西南南、D2 東南南</li></ul>`,
 setup(s){
   const boss=s.boss('omega','beetle','歐米茄');
@@ -57,7 +57,7 @@ setup(s){
   const o2=shuffle(ROLES),n2={};o2.forEach((r,i)=>n2[r]=i>>1);
   const RES2=T.MISSILE;
   const hi=[0,1,2,3].map(k=>byPri(ROLES.filter(r=>n2[r]===k))[0]),lo=[0,1,2,3].map(k=>byPri(ROLES.filter(r=>n2[r]===k))[1]);
-  for(const r of ROLES){s.deb(r,T.PANTO_DEBUFF,RES2[n2[r]],LINE[n2[r]]);s.deb(r,T.PANTO_DEBUFF,RES2[n2[r]],'missile')}
+  for(const r of ROLES){s.deb(r,T.PANTO_DEBUFF,RES2[n2[r]],LINE[n2[r]]);s.deb(r,T.PANTO_DEBUFF,RES2[n2[r]],'missile');s.deb(r,T.PANTO_DEBUFF,RES2[(n2[r]+2)%4],'kyrios_cannon')}
   const alpha=rnd(6)*30,dir=pick([1,-1]),step=CFG.FLAME_STEP,T0=T.FLAME,DT=T.FLAME_GAP;
   const g1=(alpha+90+360)%360,g2=(g1+180)%360;
   const nearN=a=>angDiff(a,0)+(a>180?-0.5:0);
@@ -81,7 +81,8 @@ setup(s){
   }
   RES2.forEach((t,k)=>{const missile=[hi[k],lo[k]];
     s.at(t,()=>{
-      for(const high of[true,false]){const team=(high?hi:lo).filter(r=>n2[r]!==k&&!TOP.S.dead[r]),h=byPri(team)[0];if(!h)continue;
+      for(const high of[true,false]){// 波動砲點的是麻將差 2 的那組，高低兩隊各一條
+        const own=(high?hi:lo)[(k+2)%4],h=TOP.S.dead[own]?byPri((high?hi:lo).filter(r=>n2[r]!==k&&!TOP.S.dead[r]))[0]:own;if(!h)continue;
         const x=rect(P(0,0),dirTo(P(0,0),A[h]),CFG.LINE_W,20);flash(x,0x70c0ff);
         const inn=alive().filter(r=>inShape(A[r],x));
         if(inn.length<3)inn.forEach(r=>fail(r,`波動砲分攤只有 ${inn.length} 人（要三人）`));

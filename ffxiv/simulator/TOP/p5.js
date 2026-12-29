@@ -10,7 +10,7 @@ const CFG={DONUT_IN:6.5,CHARIOT_R:10,BLADE_W:8,
   CANNON_W:5,TOWER_POS:14.5,TOWER_R:3,KNOCK:13,WORLD_R:5,
   MON_W:9,WORLD2_R:6};
 const T={
-  DELTA:{POS:8,FIST:24,SWAP:25,CHECK:32,SHIELD:34.6,ARMS:37,PILE:41,CLEAVE:51.4,BREAK:56.5},
+  DELTA:{POS:8,SMELL:18,FIST:24,SWAP:25,CHECK:32,SHIELD:34.6,ARMS:37,PILE:41,CLEAVE:51.4,BREAK:56.5},
   SIGMA:{ARROWS:4,SPREAD:8.5,CANNON:17,TOWERS:18,KNOCK:26,MARK:[31,37],CLONES:43.5,END:55},
   OMEGA:{CLONES:[[5,13],[13.5,21]],ROUND3:26,ROUND4:46},
 };
@@ -49,7 +49,7 @@ setup(s){
   const X=[-9.8,-13.8,9.8,13.8],Z=[10.8,8.4,8.8,4];
   const who={},pos={},NAME=['綠線內側','綠線外側','藍線內側','藍線外側'];
   pairs.forEach((p,i)=>p.forEach((r,j)=>{who[r]={i,j};pos[r]=[X[i],(j?1:-1)*Z[i]]}));
-  pairs.forEach((p,i)=>{s.tether(8,i<2?54:44,p[0],p[1],i<2?0x9fe04a:0x4a9bff);p.forEach(r=>s.deb(r,8,i<2?54:44,i<2?'regress_near':'regress_far'))});
+  pairs.forEach((p,i)=>{s.tether(8,i<2?54:44,p[0],p[1],i<2?0x9fe04a:0x4a9bff);p.forEach(r=>{const d=i<2?'near':'far',turn=T.DELTA.POS+T.DELTA.SMELL;s.deb(r,T.DELTA.POS,turn,'smell_'+d);s.deb(r,turn,i<2?54:44,'regress_'+d)})});
   // 拳頭顏色：每一側（綠／藍）兩紅兩黃（黃、藍）
   const col={};for(const side of[[0,1],[2,3]]){const c=shuffle(['blue','blue','yellow','yellow']);side.flatMap(i=>pairs[i]).forEach((r,k)=>col[r]=c[k])}
   const need=[[0,1],[2,3]].map(([a,b])=>col[pairs[a][0]]===col[pairs[b][0]]); // 同色 → 外側那組換南北

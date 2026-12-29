@@ -336,7 +336,7 @@ const icons={};
 const ICON={line1:'第一目標',line2:'第二目標',line3:'第三目標',line4:'第四目標',looper:'循環程式',missile:'跟蹤導彈P',
   glitch_mid:'故障：中',glitch_far:'故障：遠',cannon_stack:'狙擊式大功率波動砲',cannon_spread:'狙擊式波動砲',
   smell_far:'代碼異味：遠',regress_far:'回歸方程：遠',smell_near:'代碼異味：近',regress_near:'回歸方程：近',bug_overflow:'嚴重錯誤：上溢',bug_sync:'嚴重錯誤：同步',bug_underflow:'嚴重錯誤：下溢',bug_performance:'嚴重錯誤：性能',
-  world_near:'你好，近處世界',world_far:'你好，遠處世界',dyn1:'潛能量高漲 1 層',dyn2:'潛能量高漲 2 層',dyn3:'潛能量高漲 3 層'};
+  world_near:'你好，近處世界',world_far:'你好，遠處世界',dyn1:'潛能量高漲 1 層',dyn2:'潛能量高漲 2 層',dyn3:'潛能量高漲 3 層',magic_number:'魔數',kyrios_cannon:'大功率波動砲P'};
 function icon(d){const left=d.to>1e8?'':Math.max(0,d.to-S.t).toFixed(0),name=ICON[d.label];
   if(name){const n=d.label.startsWith('dyn')?+d.label[3]:0;
     return `<span class="ic" title="${name}"><img src="icons/${n?'dynamis':d.label}.png" alt="${name}">${n>1?`<b class="stk">${n}</b>`:''}</span>${left}`}
