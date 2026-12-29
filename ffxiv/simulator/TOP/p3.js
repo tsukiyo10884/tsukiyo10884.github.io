@@ -10,7 +10,6 @@ const T={HW_CAST:1,RES:[23,44,65,87],MON_CAST:2,MON:13.4};
 // ── Hello World ──
 const KIND=['def','blue','stack','rg']; // 每輪依序：大圈→遠線→分攤→近線→大圈
 const KNAME={def:'大圈',blue:'遠線（藍線）',stack:'分攤',rg:'近線（紅綠線）'};
-const KDEB={def:['圈','#c84a2a'],blue:['遠','#2f6ad8'],stack:['分','#c88a20'],rg:['近','#2f9a4a']};
 TOP.add({id:'p3a',name:'P3 Hello World',floor:'rune',end:99,
 segs:[[0,'點名'],[10,'第一輪'],[34,'第二輪'],[55,'第三輪'],[76,'第四輪']],
 guide:`<h3>口訣：線走內、分攤走環、大圈走外</h3>
@@ -36,7 +35,9 @@ setup(s){
     const X=[polar(xm-45,CFG.TOWER_POS),polar(xm+45,CFG.TOWER_POS)],Y=[polar(ym-45,CFG.TOWER_POS),polar(ym+45,CFG.TOWER_POS)];
     for(const p of X)s.tele(t0,R,circle(p,CFG.TOWER_R),COL[defC],0.3);for(const p of Y)s.tele(t0,R,circle(p,CFG.TOWER_R),COL[stC],0.3);
     const D=who('def',k),B=who('blue',k),S=who('stack',k),G=who('rg',k);
-    for(const kd of KIND)for(const r of who(kd,k)){const [l,c]=KDEB[kd];s.deb(r,t0,kd==='def'||kd==='stack'?R:R+9,l,c);s.tip(r,t0,`第 ${k+1} 輪：${KNAME[kd]}`)}
+    for(const kd of KIND)for(const r of who(kd,k)){// 線：先掛代碼異味，結算後換成回歸方程；分攤（下溢）還沒有圖示
+      if(kd==='def')s.deb(r,t0,R,'smell_overflow');else if(kd==='stack')s.deb(r,t0,R,'分','#c88a20');
+      else{const d=kd==='blue'?'far':'near';s.deb(r,t0,R,'smell_'+d);s.deb(r,R,R+9,'regress_'+d)}s.tip(r,t0,`第 ${k+1} 輪：${KNAME[kd]}`)}
     D.forEach(r=>{s.deb(r,t0,R+4,CN[defC],HEX[defC])});
     S.forEach(r=>{s.deb(r,t0,R+5,CN[stC],HEX[stC])});
     // 本地座標：u＝往大圈塔那側、v＝與它垂直

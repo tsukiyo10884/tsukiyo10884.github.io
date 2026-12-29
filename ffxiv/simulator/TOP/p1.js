@@ -2,7 +2,7 @@
 'use strict';
 {
 const {ROLES,PRI,P,polar,shuffle,pick,rnd,byPri,circle,ring,cone,rect,angDiff,dirTo,dist,actors:A,alive,fail,wipe,flash,inShape}=TOP;
-const NUM=['I','II','III','IV'];
+const NUM=['I','II','III','IV'],LINE=['line1','line2','line3','line4'];
 // 估計值：範圍大小（CFG）和秒數（T）
 const CFG={TOWER_POS:13,TOWER_R:3,TETHER_AOE:8,FLAME_HALF:30,FLAME_STEP:30,GROUP_R:9,LINE_W:5,MISSILE_R:3.5,PUDDLE_R:4,BUSTER_HALF:18,CANNON_W:3};
 const T={LOOP_CAST:11,BLASTER_CAST:21,DEBUFF:15,RES:[29.1,38.1,47.1,56.1],PANTO_CAST:64.2,PANTO_DEBUFF:69.2,MISSILE:[81.3,87.3,93.3,99.3],
@@ -22,7 +22,7 @@ setup(s){
   const order=shuffle(ROLES),num={};order.forEach((r,i)=>num[r]=i>>1);
   const pairOf=k=>byPri(ROLES.filter(r=>num[r]===k));
   const RES=T.RES;
-  for(const r of ROLES){s.deb(r,T.DEBUFF,RES[num[r]],NUM[num[r]],'#3a63d8');s.deb(r,T.DEBUFF,RES[num[r]],'污','#2f9a4a')}
+  for(const r of ROLES){s.deb(r,T.DEBUFF,RES[num[r]],LINE[num[r]]);s.deb(r,T.DEBUFF,RES[num[r]],'looper')}
   s.info.push(`循環程式麻將 ${[0,1,2,3].map(k=>pairOf(k).join('／')).join('、')}`);
   s.tip('all',0,'場中待命');
   const off=pick([-7,7]); // 塔在正點左右偏一點
@@ -57,7 +57,7 @@ setup(s){
   const o2=shuffle(ROLES),n2={};o2.forEach((r,i)=>n2[r]=i>>1);
   const RES2=T.MISSILE;
   const hi=[0,1,2,3].map(k=>byPri(ROLES.filter(r=>n2[r]===k))[0]),lo=[0,1,2,3].map(k=>byPri(ROLES.filter(r=>n2[r]===k))[1]);
-  for(const r of ROLES){s.deb(r,T.PANTO_DEBUFF,RES2[n2[r]],NUM[n2[r]],'#3a63d8');s.deb(r,T.PANTO_DEBUFF,RES2[n2[r]],'導','#c8402a')}
+  for(const r of ROLES){s.deb(r,T.PANTO_DEBUFF,RES2[n2[r]],LINE[n2[r]]);s.deb(r,T.PANTO_DEBUFF,RES2[n2[r]],'missile')}
   const alpha=rnd(6)*30,dir=pick([1,-1]),step=CFG.FLAME_STEP,T0=T.FLAME,DT=T.FLAME_GAP;
   const g1=(alpha+90+360)%360,g2=(g1+180)%360;
   const nearN=a=>angDiff(a,0)+(a>180?-0.5:0);

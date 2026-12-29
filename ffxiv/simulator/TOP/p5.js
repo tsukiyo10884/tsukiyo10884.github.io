@@ -49,7 +49,7 @@ setup(s){
   const X=[-9.8,-13.8,9.8,13.8],Z=[10.8,8.4,8.8,4];
   const who={},pos={},NAME=['綠線內側','綠線外側','藍線內側','藍線外側'];
   pairs.forEach((p,i)=>p.forEach((r,j)=>{who[r]={i,j};pos[r]=[X[i],(j?1:-1)*Z[i]]}));
-  pairs.forEach((p,i)=>{s.tether(8,i<2?54:44,p[0],p[1],i<2?0x9fe04a:0x4a9bff);p.forEach(r=>s.deb(r,8,i<2?54:44,i<2?'近':'遠',i<2?'#2f9a4a':'#2f6ad8'))});
+  pairs.forEach((p,i)=>{s.tether(8,i<2?54:44,p[0],p[1],i<2?0x9fe04a:0x4a9bff);p.forEach(r=>s.deb(r,8,i<2?54:44,i<2?'regress_near':'regress_far'))});
   // 拳頭顏色：每一側（綠／藍）兩紅兩黃（黃、藍）
   const col={};for(const side of[[0,1],[2,3]]){const c=shuffle(['blue','blue','yellow','yellow']);side.flatMap(i=>pairs[i]).forEach((r,k)=>col[r]=c[k])}
   const need=[[0,1],[2,3]].map(([a,b])=>col[pairs[a][0]]===col[pairs[b][0]]); // 同色 → 外側那組換南北
@@ -114,7 +114,7 @@ setup(s){
   const o=shuffle(ROLES),sym={},top={},mate={};
   for(let k=0;k<4;k++){const [a,b]=byPri(o.slice(k*2,k*2+2));sym[a]=sym[b]=k;top[a]=true;top[b]=false;mate[a]=b;mate[b]=a;s.tether(4,18,a,b,SYMC[k])}
   const far=rnd(2)===1;
-  for(const r of ROLES){s.head(r,T.SIGMA.ARROWS,10,SYM[sym[r]]);s.deb(r,4,18,far?'遠':'中',far?'#2f6ad8':'#2f9a4a')}
+  for(const r of ROLES){s.head(r,T.SIGMA.ARROWS,10,SYM[sym[r]]);s.deb(r,4,18,far?'glitch_far':'glitch_mid')}
   const lineUp=r=>L(-6+sym[r]*4,top[r]?3:6.5);
   const AX=[[0,180],[270,90],[315,135],[45,225]],spot={};
   for(const r of ROLES)spot[r]=(n+AX[sym[r]][top[r]?0:1])%360;
@@ -212,7 +212,10 @@ setup(s){
   const k3=r=>atk.includes(r)?'attack':monKind[r]||null,why={};
   atk.forEach((r,i)=>why[r]=i<2?'能1':'能1＋麻2');mon.forEach(r=>why[r]=monKind[r]==='ignore'?'能2＋麻2':'能2');
   w1.forEach((r,i)=>why[r]=i?'遠世界':'近世界');
-  ROLES.forEach(r=>{s.deb(r,25,44,why[r],'#c85a20');s.move(r,24,polar(ROLES.indexOf(r)*45,3));s.tip(r,24,`你是：${why[r]}`)});
+  mon.forEach(r=>{s.deb(r,25,44,'能2','#c85a20');if(monKind[r]==='ignore')s.deb(r,25,44,'line2')});
+  atk.forEach((r,i)=>{s.deb(r,25,44,'能1','#c85a20');if(i>1)s.deb(r,25,44,'line2')});
+  w1.forEach((r,i)=>{s.deb(r,25,44,'line1');s.deb(r,25,44,i?'遠':'近',i?'#2f6ad8':'#c88a20')});
+  ROLES.forEach(r=>{s.move(r,24,polar(ROLES.indexOf(r)*45,3));s.tip(r,24,`你是：${why[r]}`)});
   const monSorted=mon.slice().sort((x,y)=>(monKind[x]==='ignore'?0:1)-(monKind[y]==='ignore'?0:1)||PRI.indexOf(x)-PRI.indexOf(y));
   round(T.OMEGA.ROUND3,k3,(r,num)=>{
     if(atk.includes(r))return [[-17,0],[-2.6,16.5],[2.6,16.5],[17,0]][num(r)-1];
@@ -222,7 +225,9 @@ setup(s){
   s.at(44.5,()=>{s.marks={}});
   const b=shuffle(ROLES),w2=b.slice(0,2),atk2=b.slice(2,6),ig=b.slice(6),why2={};
   w2.forEach((r,i)=>why2[r]=i?'遠世界':'近世界');atk2.forEach(r=>why2[r]='能2');ig.forEach(r=>why2[r]='能3');
-  ROLES.forEach(r=>{s.deb(r,45,65,why2[r],'#c85a20');s.move(r,44,polar(ROLES.indexOf(r)*45,3));s.tip(r,44,`你是：${why2[r]}`)});
+  atk2.forEach(r=>s.deb(r,45,65,'能2','#c85a20'));ig.forEach(r=>s.deb(r,45,65,'能3','#c85a20'));
+  w2.forEach((r,i)=>{s.deb(r,45,65,'line2');s.deb(r,45,65,i?'遠':'近',i?'#2f6ad8':'#c88a20')});
+  ROLES.forEach(r=>{s.move(r,44,polar(ROLES.indexOf(r)*45,3));s.tip(r,44,`你是：${why2[r]}`)});
   const k4=r=>atk2.includes(r)?'attack':ig.includes(r)?'ignore':null;
   round(T.OMEGA.ROUND4,k4,(r,num)=>{
     if(atk2.includes(r))return [[-17,0],[-2.6,16.5],[2.6,16.5],[17,0]][num(r)-1];

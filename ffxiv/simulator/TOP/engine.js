@@ -332,10 +332,16 @@ function initInput(){
 // ===== 畫面 =====
 let BK,debuffUI,last=performance.now(),uiT=0;
 const icons={};
-function icon(d){const k=d.label+d.color;if(!icons[k]){const c=document.createElement('canvas');c.width=48;c.height=56;const g=c.getContext('2d');
+// 有遊戲圖示的弱化狀態：deb() 的 label 給圖示檔名；沒有圖示的照給文字
+const ICON={line1:'第一目標',line2:'第二目標',line3:'第三目標',line4:'第四目標',looper:'循環程式',missile:'跟蹤導彈P',
+  glitch_mid:'故障：中',glitch_far:'故障：遠',cannon_stack:'狙擊式大功率波動砲',cannon_spread:'狙擊式波動砲',
+  smell_far:'代碼異味：遠',regress_far:'回歸方程：遠',smell_near:'代碼異味：近',regress_near:'回歸方程：近',smell_overflow:'代碼異味：上溢'};
+function icon(d){const left=d.to>1e8?'':Math.max(0,d.to-S.t).toFixed(0),name=ICON[d.label];
+  if(name)return `<span class="ic" title="${name}"><img src="icons/${d.label}.png" alt="${name}"></span>${left}`;
+  const k=d.label+d.color;if(!icons[k]){const c=document.createElement('canvas');c.width=48;c.height=56;const g=c.getContext('2d');
   g.fillStyle=d.color;g.fillRect(2,2,44,52);g.strokeStyle='#fff8';g.lineWidth=2;g.strokeRect(3,3,42,50);g.fillStyle='#fff';g.textAlign='center';g.textBaseline='middle';
   const t=d.label.slice(0,2);g.font=`700 ${t.length>1?19:28}px "Noto Sans TC",sans-serif`;g.fillText(t,24,29);icons[k]=c.toDataURL()}
-  return `<span class="ic" title="${d.label}"><img src="${icons[k]}" alt="${d.label}"></span>${d.to>1e8?'':Math.max(0,d.to-S.t).toFixed(0)}`}
+  return `<span class="ic" title="${d.label}"><img src="${icons[k]}" alt="${d.label}"></span>${left}`}
 const marksOf=r=>S.debs[r].filter(d=>S.t>=val(d.from)&&S.t<val(d.to)).map(d=>icon({label:d.label,color:d.color,to:val(d.to)})).join('');
 function renderUI(){
   tl.update(S&&running?S.t:null);

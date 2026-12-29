@@ -32,7 +32,7 @@ setup(s){
   for(let k=0;k<4;k++){const [a,b]=byPri(o.slice(k*2,k*2+2));sym[a]=sym[b]=k;mate[a]=b;mate[b]=a;side[a]=-1;side[b]=1;
     s.tether(T.PT.DEBUFF,35,a,b,parseInt(SYMC[k].slice(1),16))}
   const far=rnd(2)===1,glitch=far?'遠距離':'中距離';
-  for(const r of ROLES){s.head(r,T.PT.DEBUFF,31,SYM[sym[r]]);s.deb(r,T.PT.DEBUFF,35,far?'遠':'中',far?'#2f6ad8':'#2f9a4a')}
+  for(const r of ROLES){s.head(r,T.PT.DEBUFF,31,SYM[sym[r]]);s.deb(r,T.PT.DEBUFF,35,far?'glitch_far':'glitch_mid')}
   // 男女分身
   const fd=rnd(8)*45,shield=rnd(2)===1,blade=rnd(2)===1;
   const fp=polar(fd,14),mp=polar(fd+180,14),face=fd+180;
@@ -156,8 +156,8 @@ setup(s){
   s.boss('omega','final','歐米茄',{x:0,z:-26,face:180,list:true});
   const o=shuffle(ROLES),spreads=o.slice(0,4),stacks=o.slice(4,6),none=o.slice(6);
   const kind=r=>spreads.includes(r)?'attack':stacks.includes(r)?'chain':'ignore';
-  for(const r of spreads){s.head(r,T.MINI.DEBUFF,23,'spread');s.deb(r,T.MINI.DEBUFF,23,'狙','#c8402a')}
-  for(const r of stacks){s.head(r,T.MINI.DEBUFF,23,'stack');s.deb(r,T.MINI.DEBUFF,23,'功','#c88a20')}
+  for(const r of spreads){s.head(r,T.MINI.DEBUFF,23,'spread');s.deb(r,T.MINI.DEBUFF,23,'cannon_spread')}
+  for(const r of stacks){s.head(r,T.MINI.DEBUFF,23,'stack');s.deb(r,T.MINI.DEBUFF,23,'cannon_stack')}
   s.markEnd=23.5;
   s.info.push(`分散 ${byPri(spreads).join('、')}；分攤 ${byPri(stacks).join('、')}`);
   ROLES.forEach(r=>s.tip(r,0,'看自己的點名'));
