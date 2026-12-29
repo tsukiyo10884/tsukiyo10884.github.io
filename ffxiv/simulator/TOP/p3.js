@@ -5,13 +5,13 @@ const {ROLES,PRI,P,polar,shuffle,pick,rnd,byPri,circle,half,angDiff,angOf,dist,a
 const RED=0xff5050,BLUE=0x4a9bff;
 // 估計值：範圍大小（CFG）和秒數（T）
 const CFG={TOWER_POS:11,TOWER_R:4,DEF_R:8,STACK_R:8.5};
-const T={HW_CAST:1,RES:[23,44,65,87],MON_CAST:2,MON:13.4};
+const T={HW_CAST:1,RES:[30,51,72,93],MON_CAST:2,MON:12};
 
 // ── Hello World ──
 const KIND=['def','blue','stack','rg']; // 每輪依序：大圈→遠線→分攤→近線→大圈
 const KNAME={def:'大圈',blue:'遠線（藍線）',stack:'分攤',rg:'近線（紅綠線）'};
-TOP.add({id:'p3a',name:'P3 Hello World',floor:'rune',end:99,
-segs:[[0,'點名'],[10,'第一輪'],[34,'第二輪'],[55,'第三輪'],[76,'第四輪']],
+TOP.add({id:'p3a',name:'P3 Hello World',floor:'rune',end:105,
+segs:[[0,'點名'],[10,'第一輪'],[41,'第二輪'],[62,'第三輪'],[83,'第四輪']],
 guide:`<h3>口訣：線走內、分攤走環、大圈走外</h3>
 <h3>每個人的循環：大圈 → 遠線 → 分攤 → 近線 → 大圈</h3>
 <ul><li><b>大圈</b>：踩自己毒色的塔，站到目標圈外的遠側角落；之後到最近的八方點，等近線的人把毒拿走，留在原地</li>
@@ -91,7 +91,7 @@ setup(s){
   s.info.push(`王砍${hitW?'西':'東'}；小電視 ${mon.join('、')}`);
   none.forEach((r,i)=>{const p=P(-10.3,-10+i*5);s.move(r,0,p);s.tip(r,0,`沒點名 ${i+1} 號：排隊`)});
   mon.forEach((r,i)=>{s.move(r,0,P(-5,-4+i*4));s.tip(r,0,'看自己有沒有小電視')});
-  s.cast(T.MON_CAST,T.MON-T.MON_CAST,'omega',`波動砲（${hitW?'左':'右'}側螢幕）`);
+  s.cast(T.MON_CAST,T.MON-T.MON_CAST,'omega',`探測式波動砲（${hitW?'左':'右'}側螢幕）`);
   const zone=half(P(0,0),hitW?270:90);s.tele(T.MON_CAST,T.MON,zone,0x40c0ff,0.12);
   mon.forEach((r,i)=>{const [x,z]=MON[side][i],face=(dirs[i]+(lr[r]==='R'?-90:90)+360)%360;
     s.move(r,3,P(x,z),face);s.tip(r,3,`小電視 ${i+1} 號：螢幕朝${{0:'北',90:'東',180:'南',270:'西'}[dirs[i]]}（面向${{0:'北',90:'東',180:'南',270:'西'}[face]}）`)});

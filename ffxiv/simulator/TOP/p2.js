@@ -11,7 +11,7 @@ const CFG={DONUT_IN:6.5,CHARIOT_R:10,BLADE_W:8,LASER_W:9,SPREAD_R:4.5,CLONE_R:6.
   TANK_HALF:45,ARROW_W:5,SHIELD_R:7,PILE_R:4.5,ACID_R:3.5,WAVE_IN:6,ARM_R:5.2,ARM_POS:13,SNIPER_R:5,CANNON_R:4};
 const T={
   PT:{CAST:6,DEBUFF:9,CLONES:13,DODGE:19,EYE:17,ROWS:25,KNOCK:31,STACK:34},
-  LB:{CAST:2,TETHER:7,BUSTER:15.6,ARROW_AIM:17,ARROW:20,SHIELD:26.7,PILE:30,MEMORY:38.8},
+  LB:{CAST:2,TETHER:7,BUSTER:15.6,ARROW_AIM:17,ARROW:20,SHIELD:30.5,PILE:33.5,MEMORY:44},
   MINI:{DEBUFF:4,MARK:4.5,RESOLVE:23.2,WAVES:[9.3,11.4,13.4,15.4,17.4,19.4,21.4,23.7],ARMS:[21.4,23.9]},
 };
 
@@ -84,8 +84,8 @@ setup(s){
 }});
 
 // ── 協作程式LB ──
-TOP.add({id:'p2b',name:'P2 協作程式LB',floor:'rune',end:43,
-segs:[[0,'接線'],[16,'天箭'],[21,'盾連擊'],[37,'宇宙記憶']],
+TOP.add({id:'p2b',name:'P2 協作程式LB',floor:'rune',end:47,
+segs:[[0,'接線'],[16,'天箭'],[23,'盾連擊'],[37,'宇宙記憶']],
 guide:`<h3>刀光劍舞（死刑線）</h3><ul><li>兩條線從對角的斜角出現，打 90 度扇形</li><li>MT 接北半場那條、拉到 A；ST 接南半場那條、拉到 C</li><li>其他人在王身邊偏 A 側集合</li></ul>
 <h3>射手天箭</h3><ul><li>男分身朝某人放直線範圍，看預兆往旁邊躲</li></ul>
 <h3>盾連擊S＋隕石流星</h3><ul><li>面向拿盾的男人：MT 站左前、ST 站右前（離他最近的兩人），其他人在場中</li><li>男人跳到其中一名坦克身上，那人自己吃、留在原地</li><li>沒被跳的坦克回場中分攤；被點隕石的人減傷、留在分攤裡</li></ul>`,
@@ -126,24 +126,24 @@ setup(s){
   s.at(T.LB.ARROW,()=>{flash(arrow,0x60c8ff);for(const r of alive())if(inShape(A[r],arrow))fail(r,'被射手天箭打到')});
   // 盾連擊S、隕石、能量投射
   const md=rnd(4)*90,mp=polar(md,18);
-  s.boss('sm','m','歐米茄M',{pos:()=>TOP.S.t<T.LB.SHIELD?mp:A[jumped],face:md+180,from:21,to:33,list:false,shield:true,blade:false});
+  s.boss('sm','m','歐米茄M',{pos:()=>TOP.S.t<T.LB.SHIELD?mp:A[jumped],face:md+180,from:23,to:36,list:false,shield:true,blade:false});
   const jumped=pick(tanks),other=jumped==='MT'?'ST':'MT';
   // 面向男人的左右
   const front=(k)=>polar(md+k,12);
-  s.move('MT',21,front(-24));s.move('ST',21,front(24));
-  s.tip('MT',21,'面向拿盾的男人，站左前方吃盾');s.tip('ST',21,'面向拿盾的男人，站右前方吃盾');
-  others.forEach((r,i)=>{const p=P((i%3-1)*0.8,(i/3|0)*0.8-0.4);s.move(r,21,p);s.tip(r,21,'場中集合分攤（被點隕石也留著）')});
-  const met=shuffle(others).slice(0,3);for(const r of met)s.head(r,23,29.7,'meteor');
-  const pile=pick(others);s.head(pile,27,30,'stack');
-  s.cast(23,3.7,'sm','盾連擊S');
+  s.move('MT',24,front(-24));s.move('ST',24,front(24));
+  s.tip('MT',24,'面向拿盾的男人，站左前方吃盾');s.tip('ST',24,'面向拿盾的男人，站右前方吃盾');
+  others.forEach((r,i)=>{const p=P((i%3-1)*0.8,(i/3|0)*0.8-0.4);s.move(r,24,p);s.tip(r,24,'場中集合分攤（被點隕石也留著）')});
+  const met=shuffle(others).slice(0,3);for(const r of met)s.head(r,26.5,33.2,'meteor');
+  const pile=pick(others);s.head(pile,30.5,33.5,'stack');
+  s.cast(26.5,4,'sm','盾連擊S');
   s.at(T.LB.SHIELD,()=>{const tk=tanks.reduce((b,r)=>alive().includes(r)&&dist(A[r],mp)<dist(A[b],mp)?r:b,jumped);
     const two=ROLES.filter(r=>!TOP.S.dead[r]).sort((a,b)=>dist(A[a],mp)-dist(A[b],mp)).slice(0,2);
     two.filter(r=>!tanks.includes(r)).forEach(r=>fail(r,'你比坦克更靠近拿盾的男人'));
     const x=circle(A[jumped],CFG.SHIELD_R);flash(x,0xff4040);for(const r of alive())if(r!==jumped&&inShape(A[r],x))fail(r,`被 ${jumped} 的盾連擊波及`)});
-  s.move(other,27,P(0,0.8));s.tip(other,27,'沒被跳：回場中分攤');s.tip(jumped,27,'盾跳到你身上：留在原地，不要靠近分攤');
+  s.move(other,30.8,P(0,0.8));s.tip(other,30.8,'沒被跳：回場中分攤');s.tip(jumped,30.8,'盾跳到你身上：留在原地，不要靠近分攤');
   s.stack(T.LB.PILE,pile,CFG.PILE_R,6,'能量投射分攤人數不足');
-  s.cast(34,4.8,'omega','宇宙記憶');s.at(T.LB.MEMORY,()=>flash(circle(P(0,0),20),0x8080ff,0.8,0.25));
-  ROLES.forEach(r=>s.tip(r,32,'宇宙記憶（全場傷害）'));
+  s.cast(38,6,'omega','宇宙記憶');s.at(T.LB.MEMORY,()=>flash(circle(P(0,0),20),0x8080ff,0.8,0.25));
+  ROLES.forEach(r=>s.tip(r,37,'宇宙記憶（全場傷害）'));
 }});
 
 // ── P2.5 小運動會 ──

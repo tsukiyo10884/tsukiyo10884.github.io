@@ -11,7 +11,7 @@ const CFG={DONUT_IN:6.5,CHARIOT_R:10,BLADE_W:8,
   MON_W:9,WORLD2_R:6};
 const T={
   DELTA:{POS:8,SMELL:18,FIST:24,SWAP:25,CHECK:32,SHIELD:34.6,ARMS:37,PILE:41,CLEAVE:51.4,BREAK:56.5},
-  SIGMA:{ARROWS:4,SPREAD:8.5,CANNON:17,TOWERS:18,KNOCK:26,MARK:[31,37],CLONES:43.5,END:55},
+  SIGMA:{ARROWS:12,SPREAD:20,CANNON:30,TOWERS:31,KNOCK:41,MARK:[45,54],CLONES:62,END:72},
   OMEGA:{CLONES:[[5,13],[13.5,21]],ROUND3:26,ROUND4:46},
 };
 // 以 n（角度）為 12 點的座標：x 往右、z 往後（負值＝往 12 點）
@@ -90,7 +90,7 @@ setup(s){
   const rest=ROLES.filter(r=>r!==danger&&r!==safer);
   rest.forEach((r,i)=>endPos[r]=L(3+(i%3)*2.6,(9+(i>>0)/3*1.5)*z));
   for(const r of ROLES){s.move(r,43,endPos[r]);s.tip(r,43,r===danger?'長綠線・危險區：找蟑螂':r===safer?'長綠線・安全區：去蟑螂對面':`蟑螂${north?'右舷':'左舷'}：到安全半場`)}
-  s.cast(43,8.4,'beetle',north?'右舷波動砲':'左舷波動砲');s.tele(46,T.DELTA.CLEAVE,cleave,0xff8a20,0.22);
+  s.cast(43,8.4,'beetle','迴旋式波動砲');s.tele(46,T.DELTA.CLEAVE,cleave,0xff8a20,0.22);
   s.hit(T.DELTA.CLEAVE,cleave,'被蟑螂的半場波動砲打到');
   s.at(T.DELTA.CLEAVE,()=>{if(alive().includes(g0)&&alive().includes(g1)&&dist(A[g0],A[g1])<15)[g0,g1].forEach(r=>fail(r,'綠線提早拉斷'))});
   s.move(g0,52,L(-1,9*z));s.move(g1,52,L(1,9*z));s.tip([g0,g1],52,'靠近拉斷綠線');
@@ -98,8 +98,8 @@ setup(s){
 }});
 
 // ── 二運：西格瑪 ──
-TOP.add({id:'p5b',name:'P5 二運（西格瑪）',floor:'rune',end:58,
-segs:[[0,'排隊'],[8,'八方雷射'],[18,'踩塔'],[31,'二傳・自標']],
+TOP.add({id:'p5b',name:'P5 二運（西格瑪）',floor:'rune',end:75,
+segs:[[0,'排隊'],[18,'八方雷射'],[31,'踩塔'],[43,'二傳・自標']],
 guide:`<h3>排隊（面向男人）</h3><ul><li>兩排 ○×△□，同符號高優先在上排</li></ul>
 <h3>八方（正米，男人方向為 12 點）</h3><ul><li>○ 南北、× 東西、△ 西北－東南、□ 東北－西南；上排去北／西／西北／東北</li><li>中距離站第四環、遠距離站場邊</li></ul>
 <h3>踩塔</h3><ul><li>順時針轉 22.5° 到兩個標點之間，無視正身後的塔，看兩邊：有雙人塔去雙，沒有去單</li><li>站到場中偏那座塔的方向，讓擊退把你送進去</li></ul>
@@ -108,21 +108,21 @@ guide:`<h3>排隊（面向男人）</h3><ul><li>兩排 ○×△□，同符號�
 <p style="color:#ffb0a0">本段沒做：雷射單元、中央圓環的旋轉雷射（追雷射的走法只寫在說明）。</p>`,
 setup(s){
   const n=rnd(4)*90,L=(x,z)=>rot(n,x,z);
-  s.boss('m','m','歐米茄M',{...polar(n,18),face:n+180,shield:false,blade:false,to:30});
-  s.boss('omega','final','歐米茄',{x:0,z:0,face:n,from:8,list:true});
+  s.boss('m','m','歐米茄M',{...polar(n,18),face:n+180,shield:false,blade:false,to:44});
+  s.boss('omega','final','歐米茄',{x:0,z:0,face:n,from:19,list:true});
   s.cast(1,4,'m','代碼：＊能＊（西格瑪）');
   const o=shuffle(ROLES),sym={},top={},mate={};
-  for(let k=0;k<4;k++){const [a,b]=byPri(o.slice(k*2,k*2+2));sym[a]=sym[b]=k;top[a]=true;top[b]=false;mate[a]=b;mate[b]=a;s.tether(4,18,a,b,SYMC[k])}
+  for(let k=0;k<4;k++){const [a,b]=byPri(o.slice(k*2,k*2+2));sym[a]=sym[b]=k;top[a]=true;top[b]=false;mate[a]=b;mate[b]=a;s.tether(T.SIGMA.ARROWS,T.SIGMA.CANNON,a,b,SYMC[k])}
   const far=rnd(2)===1;
-  for(const r of ROLES){s.head(r,T.SIGMA.ARROWS,10,SYM[sym[r]]);s.deb(r,4,18,far?'glitch_far':'glitch_mid')}
+  for(const r of ROLES){s.head(r,T.SIGMA.ARROWS,20,SYM[sym[r]]);s.deb(r,T.SIGMA.ARROWS,T.SIGMA.CANNON,far?'glitch_far':'glitch_mid')}
   const lineUp=r=>L(-6+sym[r]*4,top[r]?3:6.5);
   const AX=[[0,180],[270,90],[315,135],[45,225]],spot={};
   for(const r of ROLES)spot[r]=(n+AX[sym[r]][top[r]?0:1])%360;
   const marked=shuffle(ROLES).slice(0,6);
-  for(const r of marked)s.head(r,10,17,'spread');
+  for(const r of marked)s.head(r,21,T.SIGMA.CANNON,'spread');
   for(const r of ROLES){s.move(r,0,lineUp(r));s.tip(r,0,`${SYMN[sym[r]]}・${top[r]?'上':'下'}排`);
     s.move(r,T.SIGMA.SPREAD,polar(spot[r],far?17.5:10));s.tip(r,T.SIGMA.SPREAD,`正米八方：${far?'遠距離站場邊':'中距離站第四環'}`)}
-  s.cast(11,6,'omega','波動砲');
+  s.cast(19,7,'omega','波動砲');
   s.at(T.SIGMA.CANNON,()=>{for(const h of marked){if(TOP.S.dead[h])continue;const x=rect(P(0,0),dirTo(P(0,0),A[h]),CFG.CANNON_W,24);flash(x,0x70c0ff,0.6,0.3);for(const r of alive())if(r!==h&&inShape(A[r],x))fail(r,`和 ${h} 的波動砲重疊`)}
     for(const r of alive()){const m=mate[r];if(TOP.S.dead[m])continue;const d=dist(A[r],A[m]);if(far?d<26:d<10||d>25)fail(r,`和 ${m} 的${far?'遠':'中'}距離連線不對`)}});
   // 踩塔：找一組照規則剛好踩滿的塔
@@ -134,38 +134,38 @@ setup(s){
       if(a===b){ok=false;break}const t=a>b?l:rr;need[t]--;go.push(t)}
     if(ok&&need.every(x=>x===0))plans.push({cnt,go})}
   const pl=pick(plans),towerAng=j=>n+22.5+45*j;
-  pl.cnt.forEach((c,j)=>{if(!c)return;const p=polar(towerAng(j),CFG.TOWER_POS);s.tele(T.SIGMA.TOWERS,27,circle(p,CFG.TOWER_R),c===2?0xffc040:0x60c8ff,0.4);
-    for(let i=0;i<c;i++)s.boss(`tw${j}_${i}`,'fistY','塔',{prop:true,...polar(towerAng(j)+(i?4:-4)*(c-1),18.6),face:towerAng(j)+180,from:18,to:27,list:false})});
+  pl.cnt.forEach((c,j)=>{if(!c)return;const p=polar(towerAng(j),CFG.TOWER_POS);s.tele(T.SIGMA.TOWERS,42,circle(p,CFG.TOWER_R),c===2?0xffc040:0x60c8ff,0.4);
+    for(let i=0;i<c;i++)s.boss(`tw${j}_${i}`,'fistY','塔',{prop:true,...polar(towerAng(j)+(i?4:-4)*(c-1),18.6),face:towerAng(j)+180,from:31,to:42,list:false})});
   const slot=r=>Math.round(((spot[r]-n+360)%360)/45)%8;
   for(const r of ROLES){const k=slot(r),a=n+45*k+22.5,t=pl.go[k];
-    s.move(r,18.3,polar(a,6));s.tip(r,18.3,'順時針轉 22.5°，看兩邊的塔');
-    s.move(r,21,polar(towerAng(t),1.6));s.tip(r,21,`往${pl.cnt[t]===2?'雙人':'單人'}塔（${(pl.go[k]===(k+1)%8)?'右':'左'}邊看出去）`)}
-  s.cast(22,4,'omega','探測式波動砲');s.knock(T.SIGMA.KNOCK,P(0,0),CFG.KNOCK,'被擊退出場');
+    s.move(r,31.3,polar(a,6));s.tip(r,31.3,'順時針轉 22.5°，看兩邊的塔');
+    s.move(r,34,polar(towerAng(t),1.6));s.tip(r,34,`往${pl.cnt[t]===2?'雙人':'單人'}塔（${(pl.go[k]===(k+1)%8)?'右':'左'}邊看出去）`)}
+  s.cast(36,4,'omega','探測式波動砲');s.knock(T.SIGMA.KNOCK,P(0,0),CFG.KNOCK,'被擊退出場');
   s.at(T.SIGMA.KNOCK+0.6,()=>{pl.cnt.forEach((c,j)=>{if(!c)return;const x=circle(polar(towerAng(j),CFG.TOWER_POS),3.2);flash(x,0x60c8ff);const k=alive().filter(r=>inShape(A[r],x)).length;if(k<c)wipe(`塔的人數不足（要 ${c}、只有 ${k}）→ 全滅`);else if(k>c)alive().filter(r=>inShape(A[r],x)).forEach(r=>fail(r,'塔裡人太多'))})});
   // 二傳
   const fd=(n+180)%360,o2=shuffle(ROLES),near=o2[0],farW=o2[1],atk=o2.slice(2,6),idle=o2.slice(6);
   const kind=r=>atk.includes(r)?'attack':idle.includes(r)?'ignore':null;
-  s.deb(near,30,56,'world_near');s.deb(farW,30,56,'world_far');
-  for(const r of atk)s.deb(r,30,56,'dyn1');
+  s.deb(near,44,73,'world_near');s.deb(farW,44,73,'world_far');
+  for(const r of atk)s.deb(r,44,73,'dyn1');
   s.info.push(`近世界 ${near}、遠世界 ${farW}`);
-  ROLES.forEach(r=>{s.move(r,28,polar(ROLES.indexOf(r)*45,3));s.tip(r,28,'看潛能量和世界')});
+  ROLES.forEach(r=>{s.move(r,42,polar(ROLES.indexOf(r)*45,3));s.tip(r,42,'看潛能量和世界')});
   markWindow(s,T.SIGMA.MARK[0],T.SIGMA.MARK[1],kind,{tip:false});
-  ROLES.forEach(r=>s.tip(r,31,()=>s.marks[r]?`已標${MN[s.marks[r].kind]} ${s.marks[r].n}`:kind(r)?`自標：${MN[kind(r)]}`:'世界：不用標'));
+  ROLES.forEach(r=>s.tip(r,45,()=>s.marks[r]?`已標${MN[s.marks[r].kind]} ${s.marks[r].n}`:kind(r)?`自標：${MN[kind(r)]}`:'世界：不用標'));
   const num=r=>s.marks[r]?s.marks[r].n:byPri(ROLES.filter(x=>kind(x)===kind(r))).indexOf(r)+1;
   const toF=r=>kind(r)==='attack'&&num(r)<=3;
   const shield=rnd(2)===1,blade=rnd(2)===1,cl=clonePair(fd,shield,blade);
-  s.boss('cf','f','歐米茄F',{...cl.fp,face:fd+180,from:33,to:45,shield:false,blade,list:false});
-  s.boss('cm','m','歐米茄M',{...cl.mp,face:fd,from:33,to:45,shield,blade:false,list:false});
+  s.boss('cf','f','歐米茄F',{...cl.fp,face:fd+180,from:52,to:64,shield:false,blade,list:false});
+  s.boss('cm','m','歐米茄M',{...cl.mp,face:fd,from:52,to:64,shield,blade:false,list:false});
   const half1=half(P(0,0),fd),half2=half(P(0,0),n);
   const spotF=safe(cl.zones,cl.prefer,{ok:p=>inShape(p,half1)}),spotO=safe(cl.zones,cl.prefer,{ok:p=>inShape(p,half2,-1)});
   for(const r of ROLES){const i=ROLES.indexOf(r),off=p=>safe(cl.zones,P(p.x+((i%3)-1)*0.5,p.z+((i/3|0)-1)*0.5),{margin:0.2});
-    s.move(r,37.3,()=>off(toF(r)?spotF:spotO));s.tip(r,37.3,()=>`${toF(r)?'去女人那邊':'去女人對面'}；${cl.text}`)}
-  s.cast(39,4,'cf','歐米茄刀光劍舞');for(const z of cl.zones)s.tele(T.SIGMA.CLONES-2,T.SIGMA.CLONES,z,0xff5020,0.2);
+    s.move(r,55.5,()=>off(toF(r)?spotF:spotO));s.tip(r,55.5,()=>`${toF(r)?'去女人那邊':'去女人對面'}；${cl.text}`)}
+  s.cast(57,4,'cf','歐米茄刀光劍舞');for(const z of cl.zones)s.tele(T.SIGMA.CLONES-2,T.SIGMA.CLONES,z,0xff5020,0.2);
   s.at(T.SIGMA.CLONES,()=>{for(const z of cl.zones)flash(z);for(const r of alive()){if(cl.zones.some(z=>inShape(A[r],z)))fail(r,'被分身的技能打到')}});
   const END={attack:[[-17,0],[-12,12],[12,12],[17,0]],ignore:[[-3.5,-17],[3.5,-17]]};
   const endOf=r=>r===near?L(0,-10):r===farW?L(10,0):L(...END[kind(r)][num(r)-1]);
-  for(const r of ROLES){s.move(r,44,()=>endOf(r));s.tip(r,44,()=>r===near?'近世界：站三環（北）':r===farW?'遠世界：站三環（東）':`${MN[kind(r)]} ${num(r)} 的位置`)}
-  s.cast(46,9,'omega','Hello, World');
+  for(const r of ROLES){s.move(r,63,()=>endOf(r));s.tip(r,63,()=>r===near?'近世界：站三環（北）':r===farW?'遠世界：站三環（東）':`${MN[kind(r)]} ${num(r)} 的位置`)}
+  s.cast(63,9,'omega','Hello, World');
   spotCheck(s,T.SIGMA.END,endOf,3,'最後位置不對');
   aoe(s,T.SIGMA.END,[near,farW],CFG.WORLD_R,'世界');
 }});
