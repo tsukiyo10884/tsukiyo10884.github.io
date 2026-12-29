@@ -112,7 +112,7 @@ h1{font-size:16px;margin:0 0 6px}
 <div id="result" class="p"><h2 id="rTitle"></h2><ul id="rList"></ul><button id="again" type="button">再來一次（R）</button></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="../common.js?v=20261229"></script>
+<script src="../common.js?v=20261229b"></script>
 <script>
 {
 // ===== 可調參數（範圍大小為估計值，之後依實測校正）=====
@@ -148,7 +148,7 @@ const GO=28; // 第一次傳毒後離開中間的時間
 const rc=r=>RCOL[r[0]==='H'?'H':r[0]==='D'?'D':'T'];
 const $=id=>document.getElementById(id);
 const AUTO=location.hash==='#auto';
-const auto=()=>AUTO||!!(S&&S.demo); // 全部由電腦操作（示範模式或 #auto 測試）
+const auto=()=>AUTO||!!(S&&(S.demo||S.skip)); // 全部由電腦操作（示範模式或 #auto 測試）
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 const pick=a=>a[Math.random()*a.length|0];
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
@@ -748,7 +748,9 @@ function start(){
   S={t:0,demo:dm,fails:[],log:[],dead:{},fired:{},sprintT:0,sprintCD:0,armsT:0,armsCD:0,atkCD:0,lockT:0,cast:null,atkDone:0,atkN:0,atkInt:0,...($('phase').value==='p15'?P15.setup():setup())};
   if(!S.p15)S.routes=Object.fromEntries(ROLES.map(r=>[r,route(r)]));
   if(AUTO){window.S=S;window.A=actors}
-  running=true;$('result').style.display='none';$('guide').style.display='none'}
+  running=true;$('result').style.display='none';$('guide').style.display='none';
+  const from=tl.from();if(from>S.t){S.skip=true;while(running&&S.t<from)step(1/30);S.skip=false; // 快轉到時間軸選的段落，這段由電腦代打
+    flashes.splice(0).forEach(f=>removeObj(f.g));$('toast').style.display='none';S.sprintCD=S.armsCD=S.atkCD=S.lockT=0;S.cast=null}}
 function finish(){running=false;
   const ok=!S.fails.length;$('rTitle').textContent=S.demo&&ok?'示範結束':ok?'成功！':'失敗';$('rTitle').style.color=ok?'var(--ok)':'var(--bad)';
   const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;');
@@ -843,10 +845,15 @@ addEventListener('blur',()=>{for(const k in keys)keys[k]=false});
 $('role').onchange=e=>{e.target.blur();if(!running)myRole=e.target.value;try{localStorage.setItem('teap2-role',e.target.value)}catch(err){}};
 SIM.remember($('hint'),'sim-hint');SIM.remember($('speed'),'sim-speed');timeScale=+$('speed').value; // 所有模擬器共用
 $('hint').onchange=e=>{e.target.blur();if(!e.target.checked)$('todo').textContent=''};
-for(const id of['party','enemy'])SIM.panel($(id),$(id).querySelector('.drag'),{key:'sim-'+id});
+for(const id of['party','enemy'])SIM.panel($(id),$(id).querySelector('.drag'),{key:'sim-'+id,scale:true});
 $('speed').onchange=e=>{timeScale=+e.target.value;e.target.blur()};
 $('go').onclick=e=>{e.currentTarget.blur();start()};$('again').onclick=e=>{e.currentTarget.blur();start()};
 SIM.leaveButton($('smin'));
+const tl=SIM.timeline(()=>start());
+// 時間軸分段：[開始秒數, 名稱]
+const showSegs=()=>$('phase').value==='p15'?tl.set([[0,'開場'],[7,'第 1 組'],[11.5,'第 2 組'],[16,'第 3 組'],[20.5,'第 4 組']],P15.END)
+  :tl.set([[0,'開場'],[43,'水雷與飛彈'],[66,'終審開庭'],[112,'螺旋槳與閉庭'],[135,'火箭拳與超級跳']],T.end);
+showSegs();$('phase').addEventListener('change',showSegs);
 SIM.compactPanel();
 for(const [id,key] of[['phase','teap-phase'],['strat','tea-strat'],['num','tea-num']])SIM.remember($(id),key);
 function showPhase(){const p15=$('phase').value==='p15';floorTop.material.map=p15?FLOORS.p15:FLOORS.p2;$('p15opts').style.display=p15?'grid':'none';$('p2opts').style.display=p15?'none':'';$('gP15').style.display=p15?'':'none';$('gP2').style.display=p15?'none':''}
@@ -871,6 +878,7 @@ function marks(r){if(S.p15)return []; // 號碼只看頭上圖標，小隊列表
 const debuffUI=SIM.debuffs();SIM.castBar();
 const icon=m=>`<span class="ic" title="${m.title}"><img src="icons/${m.img}.png" alt="${m.title}"></span>${m.s===null?'':m.s.toFixed(0)}`;
 function renderUI(){
+  tl.update(S&&running?S.t:null);
   if(!S)return;
   SIM.enemies($('elist'),S.p15?[]:ENEMIES.map(([id,name])=>{const c=CASTS.filter(([t,d,,w])=>w===id&&S.t>=t&&S.t<t+d).pop();return {name,cast:c&&c[2],p:c?(S.t-c[0])/c[1]:0}}),running);
   $('clock').textContent=S.t.toFixed(1)+' 秒'+(shieldUp()?`　電漿盾剩 ${S.shield}`:'');

@@ -121,7 +121,7 @@ h1{font-size:16px;margin:0 0 6px}
 <div id="result" class="p"><h2 id="rTitle"></h2><ul id="rList"></ul><button id="again">再來一次（R）</button></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="../common.js?v=20261229"></script>
+<script src="../common.js?v=20261229b"></script>
 <script>
 {
 // ===== 可調參數（之後依遊戲實測校正）=====
@@ -149,7 +149,7 @@ const D2R=Math.PI/180,H=CFG.HALF;
 const rc=r=>RCOL[r[0]==='H'?'H':r[0]==='D'?'D':'T'];
 const $=id=>document.getElementById(id);
 const AUTO=location.hash==='#auto';
-const auto=()=>AUTO||!!(S&&S.demo); // 全部由電腦操作（示範模式或 #auto 測試）
+const auto=()=>AUTO||!!(S&&(S.demo||S.skip)); // 全部由電腦操作（示範模式或 #auto 測試）
 const rnd=()=>Math.random()<.5;const pm=()=>rnd()?1:-1;
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 const lerp=(a,b,k)=>a+(b-a)*Math.max(0,Math.min(1,k));
@@ -1245,6 +1245,8 @@ function start(){
   if(AUTO){window.S=S;window.A=actors}
   ROLES.forEach(r=>{actors[r].mat.color.set(rc(r));actors[r].kb=null});
   setArena(!!M.arena2);M.init();humanForm.visible=!M.arena2;snakeForm.visible=beastForm.visible=false;if(!M.arena2)bossS.face=0;if(!M.arena2)bossS.x=bossS.z=0;running=true;$('result').style.display='none';showGuide(false);
+  const from=tl.from();if(from>S.t){S.skip=true;while(running&&S.t<from)step(1/30);S.skip=false; // 快轉到時間軸選的段落，這段由電腦代打
+    flashes.splice(0).forEach(f=>scene.remove(f.g));$('toast').style.display='none';S.sprintCD=S.armsCD=S.atkCD=S.lockT=0;S.cast=null}
 }
 
 // ===== 輸入 =====
@@ -1343,11 +1345,23 @@ $('gcd').onchange=e=>{setGcd(e.target.value);try{localStorage.setItem('p8s-gcd',
 $('go').onclick=e=>{e.currentTarget.blur();$('side').classList.add('min');$('smin').textContent='+';start()};$('again').onclick=e=>{e.currentTarget.blur();start()};
 $('role').onchange=e=>{e.target.blur();if(!running)myRole=e.target.value;try{localStorage.setItem('p8s-role',e.target.value)}catch(err){}}; // 準備畫面換職責立刻切換視角
 SIM.leaveButton($('smin'));
+const tl=SIM.timeline(()=>start());
+// 時間軸分段：[開始秒數, 名稱]，各機制自己的秒數
+const SEGS={snake1:[[0,'開場'],[18,'第一輪'],[36,'第二輪'],[50,'收尾']],
+  snake2:[[0,'開場'],[18,'潛地與落下'],[37,'邪眼與分身'],[50,'收尾']],
+  beast2:[[0,'擊退'],[18,'熾熱踐踏'],[35,'點火與爆炸']],
+  ld:[[0,'開場'],[6,'四輪塔'],[27,'收尾']],
+  hc1:[[0,'開場'],[12,'第一輪'],[31,'第二輪'],[49,'收尾']],
+  hc2:[[0,'開場'],[12,'第一輪'],[31,'第二輪'],[55,'收尾']],
+  na1:[[0,'開場'],[18,'第一輪'],[32,'分身'],[47,'收尾']],
+  na2:[[0,'開場'],[18,'第一輪'],[36,'分身'],[50,'收尾']]};
+const showSegs=()=>tl.set(SEGS[$('mech').value],MECHS[mechKey()].T.end);
+showSegs();$('mech').addEventListener('change',showSegs);$('strat').addEventListener('change',showSegs);
 SIM.compactPanel({extra:[['視線上下','Ctrl+↑／↓','—']]});
 const demo=SIM.demo($('plist'));
 $('mode').onchange=e=>{e.target.blur();if(!running){demo.set(e.target.value==='demo');myRole=$('role').value}};
 $('smin').onclick=e=>{const m=$('side').classList.toggle('min');e.currentTarget.textContent=m?'+':'–';e.currentTarget.blur()};
-SIM.panel($('party'),$('phead'),{key:'sim-party'});SIM.panel($('enemy'),$('ehead'),{key:'sim-enemy'});
+SIM.panel($('party'),$('phead'),{key:'sim-party',scale:true});SIM.panel($('enemy'),$('ehead'),{key:'sim-enemy',scale:true});
 SIM.remember($('hint'),'sim-hint');SIM.remember($('speed'),'sim-speed');timeScale=+$('speed').value; // 所有模擬器共用
 $('speed').onchange=e=>timeScale=+e.target.value;
 const showStrat=()=>$('stratBox').style.display=$('mech').value==='snake2'?'':'none';
@@ -1356,6 +1370,7 @@ $('mech').onchange=$('strat').onchange=e=>{e.target.blur();showStrat();const m=M
   if(!running){if(M)M.cleanup();M=null;S=null;const p2=!!m.arena2;setArena(p2);bossS.x=0;bossS.z=p2?-H:0;bossS.face=p2?Math.PI:0;humanForm.visible=!p2;snakeForm.visible=beastForm.visible=false}};
 const debuffUI=SIM.debuffs();SIM.castBar();
 function renderUI(){
+  tl.update(S&&running?S.t:null);
   if(!S||!M)return;
   const [nm,pr]=M.cast(S.t);SIM.enemies($('elist'),[{name:'赫淮斯托斯',cast:nm,p:pr}],running);const watch=!demo.on||!!demo.role;$('todo').textContent=!running?'':!watch?'示範中：點左側小隊名單跟隨職位（WASD 移動鏡頭）':$('hint').checked&&!S.dead[myRole]?M.tip(myRole,S.t):'';$('clock').textContent=S.t.toFixed(1)+' 秒';
   $('plist').innerHTML=ROLES.map(r=>`<div data-role="${r}" class="r${watch&&r===myRole?' me':''}${S.dead[r]?' dead':''}"><span>${r}${S.petrified[r]?'（石化）':''}</span>${M.tags(r)}</div>`).join('');SIM.stack($('plist'));

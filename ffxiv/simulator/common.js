@@ -18,7 +18,7 @@ const SIM = (() => {
 #enemy .e{padding:3px 0}#enemy .n{display:flex;justify-content:space-between;gap:6px;font-size:13px}
 #enemy .eb{height:8px;background:#000a;border-radius:4px;overflow:hidden;margin-top:2px}
 #enemy .eb i{display:block;height:100%;background:linear-gradient(90deg,#ffb066,#ff6a2a)}
-.sim-grip{z-index:1}
+.sim-grip{z-index:1}.sim-list{transform-origin:0 0}
 #side{width:256px}
 #plist.sim-demo .r{cursor:pointer}#plist.sim-demo .r:hover{background:#ffffff14}
 #shead>span{white-space:nowrap;font-size:15px}
@@ -48,6 +48,15 @@ const SIM = (() => {
 #sim-set table{width:100%;border-collapse:collapse;font-size:12px}
 #sim-set td,#sim-set th{padding:3px 6px 3px 0;text-align:left;border-bottom:1px solid #ffffff14}
 #sim-set th{font-weight:400;opacity:.6}
+#sim-tl{width:clamp(340px,calc(100vw - 620px),560px);padding:6px 8px;z-index:3}#sim-tl h1{font-size:12px;margin:0 0 4px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+#sim-tl h1 span{flex:1;min-width:0}#sim-tl #clock{display:inline;margin-left:10px;font-weight:400}#sim-tl #todo{text-align:center;font-size:14px}
+#sim-tl button{min-height:24px;padding:0 8px;font-size:12px;font-weight:400;white-space:nowrap}
+#sim-tl .track{position:relative;display:flex;gap:2px;cursor:pointer;touch-action:none;user-select:none}
+#sim-tl .sg{min-width:0;padding:3px 2px;font-size:11px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:#ffffff14;border-bottom:3px solid transparent}
+#sim-tl .sg.now{background:#ff7a2f55}#sim-tl .sg.from{border-bottom-color:#ffd35a;color:#ffd35a}
+#sim-tl .head{position:absolute;top:-2px;bottom:-2px;width:2px;background:#fff;pointer-events:none;display:none}
+.sim-x{width:34px;height:34px;min-height:34px;padding:0;font-size:16px;line-height:1;flex:none}
+.sim-xbar{position:sticky;top:0;z-index:2;height:0;display:flex;justify-content:flex-end}.sim-xbar .sim-x{background:#2a221d}.sim-xbar+*{margin-right:44px}
 #sim-ask{position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;background:#0009}
 #sim-ask>div{min-width:260px;max-width:90vw;padding:18px 20px 14px;border-radius:10px;border:1px solid #c9a86a;background:#1b1714;color:#f3ead9;text-align:center;box-shadow:0 10px 40px #000a}
 #sim-ask p{margin:0 0 16px;font-size:15px}
@@ -178,6 +187,7 @@ const SIM = (() => {
   // 右側面板只留開打前常改的欄位（階段、跑法、職責）和開始；其餘收進「設定」彈窗。
   // extra：這一關額外的操作列 [[操作, 鍵盤滑鼠, 搖桿]]
   function compactPanel({ extra = [] } = {}) {
+    closeButton(document.getElementById('gClose'));
     const q = id => document.getElementById(id), rowOf = id => q(id).closest('label');
     set = document.createElement('div'); set.id = 'sim-set';
     set.innerHTML = '<div class="p" role="dialog" aria-modal="true" aria-label="設定"><header>設定<button type="button">關閉（Esc）</button></header><div class="two"></div><h3>技能按鍵</h3></div>';
@@ -200,6 +210,60 @@ const SIM = (() => {
     open.onclick = () => { open.blur(); set.style.display = 'flex' };
     box.querySelector('header button').onclick = e => { e.currentTarget.blur(); closeSet() };
     set.addEventListener('pointerdown', e => { if (e.target === set) closeSet() });
+  }
+
+  // 機制時間軸：顯示目前打到哪一段；點或拖到某一段，就從那段開始（前面由電腦快轉跑完）
+  // go：按下「從這裡開始」時呼叫。回傳 set(分段[[開始秒數, 名稱]], 結束秒數)、from()、update(目前秒數或 null)
+  function timeline(go) {
+    const el = document.createElement('div'); el.id = 'sim-tl'; el.className = 'p';
+    el.innerHTML = '<h1><span>時間軸</span><button type="button"></button></h1><div class="track"></div>';
+    // 頁面原本的提示框（秒數、走位提示）併進來
+    const clock = document.getElementById('clock'), todo = document.getElementById('todo'), hint = document.getElementById('top');
+    el.querySelector('h1 span').appendChild(clock); el.appendChild(todo); hint.style.display = 'none';
+    document.body.appendChild(el);
+    el.style.left = Math.max(10, (innerWidth - el.offsetWidth) / 2) + 'px'; el.style.top = '10px';
+    panel(el, el.querySelector('h1 span'), { key: 'sim-timeline' });
+    const toastEl = document.getElementById('toast'); if (toastEl) toastEl.style.top = 18 + el.offsetHeight + 'px';
+    const track = el.querySelector('.track'), btn = el.querySelector('button');
+    let segs = [], end = 1, pick = 0, now = -1, head = null, drag = false;
+    const paint = () => {
+      [...track.querySelectorAll('.sg')].forEach((d, i) => { d.classList.toggle('from', i === pick); d.classList.toggle('now', i === now) });
+      btn.textContent = segs[pick] ? `從「${segs[pick][1]}」開始` : '';
+    };
+    const choose = e => {
+      const i = [...track.querySelectorAll('.sg')].findIndex(d => e.clientX <= d.getBoundingClientRect().right + 1);
+      pick = i < 0 ? segs.length - 1 : i; paint();
+    };
+    track.addEventListener('pointerdown', e => { e.preventDefault(); drag = true; choose(e); track.setPointerCapture(e.pointerId) });
+    track.addEventListener('pointermove', e => { if (drag) choose(e) });
+    track.addEventListener('pointerup', () => { drag = false });
+    btn.onclick = () => { btn.blur(); go() };
+    return {
+      set(list, last) {
+        segs = list; end = last; pick = 0; now = -1;
+        track.innerHTML = segs.map((g, i) => `<div class="sg" style="flex:${(i + 1 < segs.length ? segs[i + 1][0] : end) - g[0]} 1 auto" title="${g[1]}">${g[1]}</div>`).join('') + '<i class="head"></i>';
+        head = track.querySelector('.head'); paint();
+      },
+      from: () => pick && segs[pick] ? segs[pick][0] : 0,
+      update(t) {
+        if (!head) return;
+        const i = t === null ? -1 : segs.reduce((k, g, j) => t >= g[0] ? j : k, 0);
+        if (i !== now) { now = i; paint() }
+        head.style.display = i < 0 ? 'none' : 'block';
+        if (i >= 0) { // 依所在那一段的實際寬度換算位置
+          const d = track.children[i], next = i + 1 < segs.length ? segs[i + 1][0] : end;
+          head.style.left = d.offsetLeft + d.offsetWidth * Math.max(0, Math.min(1, (t - segs[i][0]) / (next - segs[i][0]))) + 'px';
+        }
+      },
+    };
+  }
+
+  // 打法說明的關閉鍵：固定在右上角的 X，捲動時也按得到
+  function closeButton(x) {
+    x.textContent = '✕'; x.title = '關閉（Esc）'; x.setAttribute('aria-label', '關閉'); x.classList.add('sim-x');
+    if (x.parentElement.tagName === 'HEADER') return; // 標題列本來就固定
+    const bar = document.createElement('div'); bar.className = 'sim-xbar';
+    x.parentElement.prepend(bar); bar.appendChild(x);
   }
 
   // 記住設定欄位（勾選框或下拉選單），所有模擬器共用。先呼叫這個，再用欄位目前的值
@@ -300,5 +364,5 @@ const SIM = (() => {
   // 預設：X 攻擊、Y 疾跑、B 防擊退（A 是跳躍、Start 是開始）
   const PAD_DEFAULT = { sprint: { b: 3, m: [] }, arms: { b: 1, m: [] }, atk: { b: 2, m: [] } };
 
-  return { panel, marker, view, castBar, nextTarget, target: () => target, enemies, remember, stack, debuffs, pollPad, padLabel, samePad, PAD_DEFAULT, demo, leave, leaveButton, asking, compactPanel };
+  return { panel, marker, view, castBar, nextTarget, target: () => target, enemies, remember, stack, debuffs, pollPad, padLabel, samePad, PAD_DEFAULT, demo, leave, leaveButton, asking, compactPanel, timeline };
 })();

@@ -104,7 +104,7 @@ h1{font-size:16px;margin:0 0 6px}
 <div id="result" class="p"><h2 id="rTitle"></h2><ul id="rList"></ul><button id="again" type="button">再來一次（R）</button></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="../common.js?v=20261229"></script>
+<script src="../common.js?v=20261229b"></script>
 <script>
 {
 // ===== 可調參數（範圍大小參考 BossMod，標「估」的是估計值）=====
@@ -136,7 +136,7 @@ const D2R=Math.PI/180;
 const rc=r=>RCOL[r[0]==='H'?'H':r[0]==='D'?'D':'T'];
 const $=id=>document.getElementById(id);
 const AUTO=location.hash==='#auto';
-const auto=()=>AUTO||!!(S&&S.demo);
+const auto=()=>AUTO||!!(S&&(S.demo||S.skip));
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 const pick=a=>a[Math.random()*a.length|0];
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
@@ -1237,7 +1237,9 @@ function start(){
   S={...(mod?{...mod.setup(),mod,t0,t:t0}:setup(t0)),tEnd,demo:dm,claim:[],fails:[],log:[],dead:{},fired:{},sprintT:0,sprintCD:0,armsT:0,armsCD:0,atkCD:0,intrCD:0,lockT:0,cast:null,atkDone:0,atkN:0,atkInt:0};
   if(mod)mod.place();else place();
   if(AUTO){window.S=S;window.A=actors}
-  running=true;$('result').style.display='none';$('guide').style.display='none'}
+  running=true;$('result').style.display='none';$('guide').style.display='none';
+  const from=tl.from();if(from>S.t){S.skip=true;while(running&&S.t<from)step(1/30);S.skip=false; // 快轉到時間軸選的段落，這段由電腦代打
+    flashes.splice(0).forEach(f=>scene.remove(f.g));$('toast').style.display='none';S.sprintCD=S.armsCD=S.atkCD=S.lockT=S.intrCD=0;S.cast=null}}
 function finish(){running=false;
   const ok=!S.fails.length;$('rTitle').textContent=S.demo&&ok?'示範結束':ok?'成功！':'失敗';$('rTitle').style.color=ok?'var(--ok)':'var(--bad)';
   const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;');
@@ -1362,14 +1364,21 @@ function renderGuide(){
 renderGuide();
 $('strat').addEventListener('change',renderGuide);
 SIM.remember($('phase'),'dsr-phase');renderGuide();
-$('phase').addEventListener('change',()=>{running=false;S=null;cleanup();renderGuide();$('result').style.display='none';$('todo').textContent='按「開始」';$('clock').textContent='';$('plist').innerHTML='';$('elist').innerHTML='';hintMk.visible=false;
+$('phase').addEventListener('change',()=>{running=false;S=null;cleanup();showSegs();renderGuide();$('result').style.display='none';$('todo').textContent='按「開始」';$('clock').textContent='';$('plist').innerHTML='';$('elist').innerHTML='';hintMk.visible=false;
   for(const r of ROLES){const a=actors[r];a.mat.color.set(rc(r));a.mark.visible=false}if(picked())picked().place()});
 if(picked())picked().place();
-for(const id of['party','enemy'])SIM.panel($(id),$(id).querySelector('.drag'),{key:'sim-'+id});
+for(const id of['party','enemy'])SIM.panel($(id),$(id).querySelector('.drag'),{key:'sim-'+id,scale:true});
 $('speed').onchange=e=>{timeScale=+e.target.value;e.target.blur()};
 $('hint').onchange=e=>{e.target.blur();if(!e.target.checked)$('todo').textContent=''};
 $('go').onclick=e=>{e.currentTarget.blur();start()};$('again').onclick=e=>{e.currentTarget.blur();start()};
 SIM.leaveButton($('smin'));
+const tl=SIM.timeline(()=>start());
+// 時間軸分段：[開始秒數, 名稱]
+const SEGS={p1:[[PULL,'開場'],[36.5,'多維空間斬'],[52.5,'衝鋒'],[76,'火焰鏈'],[99,'月環／鋼鐵'],[126,'純潔心靈']],
+  p2:[[0,'開場'],[19,'雷槍 I'],[36.5,'雷槍 II'],[57,'坦剋'],[87,'聖杖 I'],[110,'聖杖 II'],[158,'收尾']],
+  p3:[[12,'麻將'],[29,'第一輪'],[39,'第二、三輪'],[65,'四塔'],[78,'追魂砲']]};
+const showSegs=()=>{const m=picked();tl.set(SEGS[$('phase').value],m?m.T.end:T.pureEnd)};
+showSegs();
 SIM.compactPanel();
 for(const id of['phase','strat'])$(id).addEventListener('change',e=>e.target.blur());
 const demo=SIM.demo($('plist'));
@@ -1384,6 +1393,7 @@ function marks(r){if(S.mod)return S.mod.marks(r);const ic=(src,name,exp)=>`<span
   return (S.lres[r]>S.t?ic('light_down','光屬性耐性降低',S.lres[r]):'')+(k?ic('skyblind','蒼穹的刻印',k.exp):'')}
 const debuffUI=SIM.debuffs();SIM.castBar();
 function renderUI(){
+  tl.update(S&&running?S.t:null);
   if(!S)return;
   const v=visible();
   SIM.enemies($('elist'),S.mod?S.mod.enemies():['a','g','c'].filter(k=>v[k]).map(k=>{const c=CASTS.filter(([t,d,n,w])=>w===k&&S.t>=t&&S.t<t+d&&t>=S.t0).pop();
