@@ -6,13 +6,13 @@ const NUM=['I','II','III','IV'],LINE=['line1','line2','line3','line4'];
 // 估計值：範圍大小（CFG）和秒數（T）
 const CFG={TOWER_POS:13,TOWER_R:3,TETHER_AOE:8,FLAME_HALF:30,FLAME_STEP:30,GROUP_R:9,LINE_W:5,MISSILE_R:3.5,PUDDLE_R:4,BUSTER_HALF:18,CANNON_W:3};
 const T={LOOP_CAST:11,BLASTER_CAST:21,DEBUFF:13.1,RES:[29.1,38.1,47.1,56.1],PANTO_CAST:64.2,PANTO_DEBUFF:69.2,MISSILE:[81.3,87.3,93.3,99.3],
-  FLAME:75.3,FLAME_GAP:2.2,PUDDLE_FROM:76,PUDDLE_TO:96,PUDDLE_GAP:2,PUDDLE_FUSE:3,CANNON_CAST:103,CANNON:[108,116.8]};
+  FLAME:75.3,FLAME_GAP:2.2,PUDDLE_FROM:76,PUDDLE_TO:96,PUDDLE_GAP:2,PUDDLE_FUSE:3,CANNON_CAST:103,CANNON:[108,110.1,112.2,114.3,116.4]};
 TOP.add({id:'p1',name:'P1 循環程式・全能之主',floor:'hex',end:119,
 segs:[[0,'循環程式'],[62,'全能之主'],[101,'波動砲']],
 guide:`<h3>全場優先級（高→低）</h3><ul><li>H1、MT、ST、D1、D2、D3、D4、H2</li></ul>
 <h3>循環程式（接線踩塔）</h3><ul><li>麻將 1～4 各兩人。第 N 輪由 N 號踩塔；接線順序是 3、4、1、2 號</li><li>兩座塔、兩條線都從 A 點開始順時針數：優先級高的拿第一個，低的拿第二個</li><li>線拉到沒有塔的正點場邊；沒事的人留在場中</li></ul>
 <h3>全能之主（火追）</h3><ul><li>高優先級一組、低優先級一組，站在兩片扇形火之間、轉向的前方，讓火在後面追</li><li>扇形沒完全蓋住 A、C：高上低下；完全蓋住 A、C：高左低右</li><li>全員沿王的周圍往前走放黃圈</li><li>被導彈點名（麻將輪到自己）：從內側超到隊伍前方，在外圈吃導彈，再從外側回隊</li><li>其他三人分攤直線波動砲（點在麻將比這輪多 2 號的人身上：第 1 輪是 3 號）</li></ul>
-<h3>波動砲</h3><ul><li>MT、ST 在 A 點開無敵吃死刑；D3 正西、D4 正東、H1 西南西、H2 東南東、D1 西南南、D2 東南南</li></ul>`,
+<h3>波動砲</h3><ul><li>扇形打最遠的兩人，約 2 秒一次、共五次：MT、ST 疊在 A 點外圍（比所有人遠）開無敵吃；第一下同時有三名非坦被點直線</li><li>D3 正西、D4 正東、H1 西南西、H2 東南東、D1 西南南、D2 東南南</li></ul>`,
 setup(s){
   const boss=s.boss('omega','beetle','歐米茄');
   const home=r=>polar(ROLES.indexOf(r)*45,3.2);
@@ -94,12 +94,15 @@ setup(s){
     s.at(t+T.PUDDLE_FUSE,()=>{for(const c of list){flash(c,0xffb020,0.4,0.3);for(const r of alive())if(inShape(A[r],c,-0.3))fail(r,'站在黃圈裡沒走開')}})});
   // ── 擴散波動砲／波動砲P ──
   const SPOT={MT:0,ST:0,D3:270,D4:90,H1:250,H2:110,D1:205,D2:155};
-  for(const r of ROLES){const tank=r==='MT'||r==='ST';s.move(r,102.2,polar(SPOT[r],tank?9:12));s.tip(r,102.2,tank?'到 A 點開無敵吃死刑':'到自己的八方位置分散')}
+  for(const r of ROLES){const tank=r==='MT'||r==='ST';s.move(r,102.2,polar(SPOT[r],tank?17:11));s.tip(r,102.2,tank?'到 A 點開無敵吃死刑':'到自己的八方位置分散')}
   s.cast(T.CANNON_CAST,5,'omega','擴散波動砲P');
-  for(const t of T.CANNON)s.at(t,()=>{
-    const tanks=['MT','ST'].filter(r=>!TOP.S.dead[r]);
-    for(const tk of tanks){const c=cone(P(0,0),dirTo(P(0,0),A[tk]),CFG.BUSTER_HALF,30);flash(c,0xff4040);for(const r of alive())if(r!=='MT'&&r!=='ST'&&inShape(A[r],c))fail(r,'吃到坦克死刑')}
-    for(const h of alive()){if(h==='MT'||h==='ST')continue;const x=rect(P(0,0),dirTo(P(0,0),A[h]),CFG.CANNON_W,30);flash(x,0x70c0ff,0.6,0.35);
-      for(const r of alive())if(r!==h&&r!=='MT'&&r!=='ST'&&inShape(A[r],x))fail(r,`和 ${h} 的波動砲重疊`)}});
+  // 第一下：三名非坦直線；每一下：最遠兩人吃大扇形
+  const lined=shuffle(ROLES.filter(r=>r!=='MT'&&r!=='ST')).slice(0,3);
+  T.CANNON.forEach((t,k)=>s.at(t,()=>{
+    const far=alive().sort((a,b)=>Math.hypot(A[b].x,A[b].z)-Math.hypot(A[a].x,A[a].z)).slice(0,2);
+    for(const h of far){if(h!=='MT'&&h!=='ST')fail(h,'你比坦克遠，吃到擴散波動砲');
+      const c=cone(P(0,0),dirTo(P(0,0),A[h]),CFG.BUSTER_HALF,30);flash(c,0xff4040);for(const r of alive())if(r!=='MT'&&r!=='ST'&&!far.includes(r)&&inShape(A[r],c))fail(r,'吃到坦克死刑')}
+    if(!k)for(const h of lined){if(TOP.S.dead[h])continue;const x=rect(P(0,0),dirTo(P(0,0),A[h]),CFG.CANNON_W,30);flash(x,0x70c0ff,0.6,0.35);
+      for(const r of alive())if(r!==h&&r!=='MT'&&r!=='ST'&&inShape(A[r],x))fail(r,`和 ${h} 的波動砲重疊`)}}));
 }});
 }
