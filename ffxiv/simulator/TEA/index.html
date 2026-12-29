@@ -112,7 +112,7 @@ h1{font-size:16px;margin:0 0 6px}
 <div id="result" class="p"><h2 id="rTitle"></h2><ul id="rList"></ul><button id="again" type="button">再來一次（R）</button></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="../common.js?v=20261229b"></script>
+<script src="../common.js?v=20261229c"></script>
 <script>
 {
 // ===== 可調參數（範圍大小為估計值，之後依實測校正）=====
@@ -742,6 +742,7 @@ function reset(){
   ROLES.forEach(r=>{const a=actors[r];a.mat.color.set(rc(r));a.x=HOME[r].x;a.z=HOME[r].z;a.face=angOf(-a.x,-a.z);a.walk=0});
   bj.x=0;bj.z=0;cc.x=0;cc.z=0}
 function start(){
+  tl.resume();
   for(const k in keys)keys[k]=false;
   $('side').classList.add('min');$('smin').textContent='+';
   cleanup();const dm=$('mode').value==='demo';if(dm!==demo.on)demo.set(dm);myRole=demo.role||$('role').value;reset();
@@ -805,7 +806,7 @@ addEventListener('keydown',e=>{
     if(e.code==='Escape'){waiting=null;renderBinds();return}
     if(MODS.includes(e.code)||e.metaKey)return;
     const c=combo(e);
-    if(!c.ctrl&&!c.alt&&!c.shift&&['KeyW','KeyA','KeyS','KeyD','KeyR'].includes(c.code)){$('kbhelp').textContent='W、A、S、D、R 已用於移動和重新開始';return}
+    if(!c.ctrl&&!c.alt&&!c.shift&&['KeyW','KeyA','KeyS','KeyD','KeyR','KeyP'].includes(c.code)){$('kbhelp').textContent='W、A、S、D、R、P 已用於移動、重新開始和暫停';return}
     for(const o of BK)if(o!==waiting&&same(binds[o],c))binds[o]={...binds[waiting],pad:binds[o].pad};
     binds[waiting]={...c,pad:binds[waiting].pad};waiting=null;saveBinds();
     $('kbhelp').textContent=HELP;renderBinds();return}

@@ -50,6 +50,10 @@ const SIM = (() => {
 #sim-set th{font-weight:400;opacity:.6}
 #sim-tl{width:clamp(340px,calc(100vw - 620px),560px);padding:6px 8px;z-index:3}#sim-tl h1{font-size:12px;margin:0 0 4px;display:flex;justify-content:space-between;align-items:center;gap:8px}
 #sim-tl h1 span{flex:1;min-width:0}#sim-tl #clock{display:inline;margin-left:10px;font-weight:400}#sim-tl #todo{text-align:center;font-size:14px}
+#sim-tl button[hidden]{display:none}
+body.sim-paused #sim-tl h1 span::after{content:'已暫停';margin-left:10px;color:#ffd35a}
+body.sim-paused #debuffs.sim-live,body.sim-paused #castbar.sim-live{background:var(--panel);border-color:var(--line);pointer-events:auto;visibility:visible}
+body.sim-paused #debuffs.sim-live h1,body.sim-paused #debuffs.sim-live .sim-grip,body.sim-paused #castbar.sim-live h1,body.sim-paused #castbar.sim-live .sim-grip{visibility:visible}
 #sim-tl button{min-height:24px;padding:0 8px;font-size:12px;font-weight:400;white-space:nowrap}
 #sim-tl .track{position:relative;display:flex;gap:2px;cursor:pointer;touch-action:none;user-select:none}
 #sim-tl .sg{min-width:0;padding:3px 2px;font-size:11px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:#ffffff14;border-bottom:3px solid transparent}
@@ -150,7 +154,15 @@ const SIM = (() => {
   const setOpen = () => !!set && set.style.display === 'flex';
   const rebinding = () => !!set.querySelector('.wait'); // 正在改鍵：按鍵和搖桿要交給模擬器
   const closeSet = () => { if (!set) return; const w = set.querySelector('.wait'); if (w) w.click(); set.style.display = 'none' };
-  const asking = () => !!ask || setOpen();
+  const asking = () => !!ask || setOpen() || paused;
+  // 暫停：戰鬥停住，框框的外框和縮放把手會顯示出來可以調整，時間軸上多一顆設定鍵
+  let paused = false, fighting = false, pauseBtn = null, setBtn = null;
+  function setPause(on) {
+    if (on === paused) return;
+    paused = on; document.body.classList.toggle('sim-paused', on);
+    pauseBtn.textContent = on ? '繼續（P）' : '暫停（P）';
+    setBtn.hidden = !on;
+  }
   const closeAsk = () => { if (ask) { ask.remove(); ask = null } };
   const askFocus = () => { const b = [...ask.querySelectorAll('button')]; b[b.indexOf(document.activeElement) === 0 ? 1 : 0].focus() };
   const askPress = () => (ask.contains(document.activeElement) ? document.activeElement : ask.querySelector('button')).click();
@@ -170,7 +182,13 @@ const SIM = (() => {
       if (e.code === 'Escape') { e.preventDefault(); closeSet() }
       return;
     }
-    if (!ask) return;
+    if (!ask) {
+      const typing = /SELECT|INPUT/.test(e.target.tagName);
+      if (e.code === 'KeyP' && !e.ctrlKey && !e.altKey && !e.metaKey && !typing) {
+        e.stopImmediatePropagation(); if (!e.repeat && (paused || fighting)) setPause(!paused);
+      } else if (paused && e.code !== 'KeyR' && e.code !== 'Escape') e.stopImmediatePropagation(); // 暫停中只能繼續、重來、返回
+      return;
+    }
     e.preventDefault(); e.stopImmediatePropagation();
     if (e.repeat) return;
     if (e.code === 'Escape') closeAsk();
@@ -199,7 +217,7 @@ const SIM = (() => {
     rowOf('hint').lastChild.textContent = ' 顯示提示';
     box.append(document.querySelector('#side .keys'), q('kbhelp'));
     const rows = [['移動', 'WASD', '左類比'], ['視角／縮放', '滑鼠拖曳／滾輪', '右類比'], ['跳躍', '空白鍵', 'A'],
-      ['選目標', 'Tab（Shift+Tab 反向）', '十字鍵 ←→'], ['開始／重來', 'R', 'Start'], ['返回選關', 'Esc', '—'], ...extra];
+      ['選目標', 'Tab（Shift+Tab 反向）', '十字鍵 ←→'], ['開始／重來', 'R', 'Start'], ['暫停／繼續', 'P', 'Back'], ['返回選關', 'Esc', '—'], ...extra];
     box.insertAdjacentHTML('beforeend', '<h3>操作</h3><table><tr><th></th><th>鍵盤滑鼠</th><th>搖桿</th></tr>' +
       rows.map(r => '<tr>' + r.map(c => `<td>${c}</td>`).join('') + '</tr>').join('') +
       '</table><small>示範模式：八人全由電腦操作，WASD 移動鏡頭，點小隊名單跟隨職位（再點一次取消）。</small>');
@@ -216,7 +234,7 @@ const SIM = (() => {
   // go：按下「從這裡開始」時呼叫。回傳 set(分段[[開始秒數, 名稱]], 結束秒數)、from()、update(目前秒數或 null)
   function timeline(go) {
     const el = document.createElement('div'); el.id = 'sim-tl'; el.className = 'p';
-    el.innerHTML = '<h1><span>時間軸</span><button type="button"></button></h1><div class="track"></div>';
+    el.innerHTML = '<h1><span>時間軸</span><button type="button" class="pause" hidden>暫停（P）</button><button type="button" class="opt" hidden>設定</button><button type="button" class="go"></button></h1><div class="track"></div>';
     // 頁面原本的提示框（秒數、走位提示）併進來
     const clock = document.getElementById('clock'), todo = document.getElementById('todo'), hint = document.getElementById('top');
     el.querySelector('h1 span').appendChild(clock); el.appendChild(todo); hint.style.display = 'none';
@@ -224,7 +242,9 @@ const SIM = (() => {
     el.style.left = Math.max(10, (innerWidth - el.offsetWidth) / 2) + 'px'; el.style.top = '10px';
     panel(el, el.querySelector('h1 span'), { key: 'sim-timeline' });
     const toastEl = document.getElementById('toast'); if (toastEl) toastEl.style.top = 18 + el.offsetHeight + 'px';
-    const track = el.querySelector('.track'), btn = el.querySelector('button');
+    const track = el.querySelector('.track'), btn = el.querySelector('.go');
+    setBtn = el.querySelector('.opt'); setBtn.onclick = () => { setBtn.blur(); document.getElementById('setBtn').click() };
+    pauseBtn = el.querySelector('.pause'); pauseBtn.onclick = () => { pauseBtn.blur(); setPause(!paused) };
     let segs = [], end = 1, pick = 0, now = -1, head = null, drag = false;
     const paint = () => {
       [...track.querySelectorAll('.sg')].forEach((d, i) => { d.classList.toggle('from', i === pick); d.classList.toggle('now', i === now) });
@@ -237,7 +257,7 @@ const SIM = (() => {
     track.addEventListener('pointerdown', e => { e.preventDefault(); drag = true; choose(e); track.setPointerCapture(e.pointerId) });
     track.addEventListener('pointermove', e => { if (drag) choose(e) });
     track.addEventListener('pointerup', () => { drag = false });
-    btn.onclick = () => { btn.blur(); go() };
+    btn.onclick = () => { btn.blur(); setPause(false); go() };
     return {
       set(list, last) {
         segs = list; end = last; pick = 0; now = -1;
@@ -245,7 +265,9 @@ const SIM = (() => {
         head = track.querySelector('.head'); paint();
       },
       from: () => pick && segs[pick] ? segs[pick][0] : 0,
+      resume: () => setPause(false),
       update(t) {
+        fighting = t !== null; pauseBtn.hidden = !fighting; if (!fighting) setPause(false);
         if (!head) return;
         const i = t === null ? -1 : segs.reduce((k, g, j) => t >= g[0] ? j : k, 0);
         if (i !== now) { now = i; paint() }
@@ -357,6 +379,8 @@ const SIM = (() => {
       return { presses: [], lx: 0, ly: 0, rx: 0, ry: 0 };
     }
     const axis = v => Math.abs(v || 0) > 0.2 ? v : 0;
+    if ((paused || fighting) && presses.some(p => p.b === 8 && !p.m.length)) setPause(!paused); // Back 鍵暫停／繼續
+    if (paused) return { presses: presses.filter(p => p.b === 9), lx: 0, ly: 0, rx: axis(gp.axes[2]), ry: axis(gp.axes[3]) };
     return { presses, lx: axis(gp.axes[0]), ly: axis(gp.axes[1]), rx: axis(gp.axes[2]), ry: axis(gp.axes[3]) };
   }
   const padLabel = p => p ? [...p.m, p.b].map(n => NAMES[n] || '鈕' + n).join('+') : '';

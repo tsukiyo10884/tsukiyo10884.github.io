@@ -121,7 +121,7 @@ h1{font-size:16px;margin:0 0 6px}
 <div id="result" class="p"><h2 id="rTitle"></h2><ul id="rList"></ul><button id="again">再來一次（R）</button></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="../common.js?v=20261229b"></script>
+<script src="../common.js?v=20261229c"></script>
 <script>
 {
 // ===== 可調參數（之後依遊戲實測校正）=====
@@ -1237,6 +1237,7 @@ function finish(){S.done=true;running=false;
   $('rList').innerHTML=(ok?(S.demo?[]:['漂亮，全部處理完成。']):S.fails).concat(sum,S.demo?[]:[CAST_ROLES.includes(myRole)?`攻擊：按下 ${S.atkN} 次（詠唱完成 ${S.atkDone}、中斷 ${S.atkInt}）`:`攻擊：按下 ${S.atkN} 次`]).map(s=>`<li>${esc(s)}</li>`).join('');
   $('result').style.display='block'}
 function start(){
+  tl.resume();
   for(const k in keys)keys[k]=false; // 清掉卡住的按鍵（下拉選單開著時放開的按鍵收不到 keyup）
   $('side').classList.add('min');$('smin').textContent='+';
   if(M)M.cleanup();
@@ -1259,7 +1260,7 @@ for(const k of BK)binds[k].pad=SIM.PAD_DEFAULT[k];
 try{const v=JSON.parse(localStorage.getItem('p8s-binds'));if(v&&v.sprint&&v.sprint.code&&v.arms&&v.arms.code){for(const k of['sprint','arms'])binds[k]={ctrl:false,alt:false,shift:false,pad:binds[k].pad,...v[k]};if(v.atk&&v.atk.code)binds.atk={ctrl:false,alt:false,shift:false,pad:binds.atk.pad,...v.atk};else if(sameCombo2(binds.atk,binds.sprint)||sameCombo2(binds.atk,binds.arms))binds.atk={code:'Digit4',ctrl:false,alt:false,shift:false,label:'4',pad:binds.atk.pad}}}catch(e){}
 function sameCombo2(a,b){return a.code===b.code&&!!a.ctrl===!!b.ctrl&&!!a.alt===!!b.alt&&!!a.shift===!!b.shift}
 const MODS=['ControlLeft','ControlRight','AltLeft','AltRight','ShiftLeft','ShiftRight','MetaLeft','MetaRight','OSLeft','OSRight'];
-const PLAIN_RESERVED=['KeyW','KeyA','KeyS','KeyD','KeyR']; // 單按時用於移動和重新開始
+const PLAIN_RESERVED=['KeyW','KeyA','KeyS','KeyD','KeyR','KeyP']; // 單按時用於移動和重新開始
 const BROWSER_CTRL=['KeyW','KeyT','KeyN','Tab','PageUp','PageDown']; // Ctrl+這些會被瀏覽器搶走
 function baseLabel(e){const c=e.code,m={Space:'Space',Tab:'Tab',CapsLock:'Caps',Enter:'Enter',Backspace:'BS',Backquote:'`',Minus:'-',Equal:'=',BracketLeft:'[',BracketRight:']',Semicolon:';',Quote:"'",Comma:',',Period:'.',Slash:'/',Backslash:'\\',ArrowUp:'↑',ArrowDown:'↓',ArrowLeft:'←',ArrowRight:'→',Insert:'Ins',Delete:'Del',Home:'Home',End:'End',PageUp:'PgUp',PageDown:'PgDn'};
   if(c.startsWith('Digit'))return c.slice(5);if(c.startsWith('Key'))return c.slice(3);if(c.startsWith('Numpad'))return 'Num'+c.slice(6);if(/^F\d+$/.test(c))return c;return m[c]||(e.key&&e.key.length<=3?e.key.toUpperCase():c)}
@@ -1278,7 +1279,7 @@ addEventListener('keydown',e=>{
     if(MODS.includes(e.code)||e.metaKey)return; // 只按修飾鍵時繼續等主鍵
     const c=comboOf(e),nMod=(c.ctrl?1:0)+(c.alt?1:0)+(c.shift?1:0);
     if(nMod===3){$('kbhelp').textContent='Ctrl+Alt+Shift 三個同時按不支援，請最多搭配兩個修飾鍵';return}
-    if(!nMod&&PLAIN_RESERVED.includes(e.code)){$('kbhelp').textContent='單按 W、A、S、D、R 已用於移動和重新開始；可以加上 Ctrl／Alt／Shift，或換一個鍵';return}
+    if(!nMod&&PLAIN_RESERVED.includes(e.code)){$('kbhelp').textContent='單按 W、A、S、D、R、P 已用於移動、重新開始和暫停；可以加上 Ctrl／Alt／Shift，或換一個鍵';return}
     if(c.ctrl&&!c.alt&&BROWSER_CTRL.includes(e.code)){$('kbhelp').textContent=`${c.label} 會被瀏覽器攔截（關分頁、開新視窗等），請換一個組合`;return}
     for(const o of BK)if(o!==waiting&&sameCombo(binds[o],c))binds[o]={...binds[waiting],pad:binds[o].pad}; // 撞鍵就互換
     binds[waiting]={...c,pad:binds[waiting].pad};waiting=null;saveBinds();
