@@ -994,7 +994,7 @@ const NA={
     ["分攤先",["紫圈兩人往右（東），其他六人往左分攤", "接著看半場刀，往安全半場照表散開（靠中線／靠外）", "北 → 南：MT／ST、H1／D1、H2／D2、D4／D3"]],
     ["散開先",["九宮格八方散開：北排 D1、MT、D2；中排 H1、ST；南排 D3、H2、D4", "接著六人到安全半場靠中線的正中央分攤", "紫圈兩人不被分攤炸到即可"]],
     ["冰火站位",["紫圈兩人在 D 點重疊，靠安全排那一側", "紫圈另一組站 4、2 號標左右緣：TH 被點時 D1、D2｜D3、D4；DPS 被點時 MT、H1｜H2、ST", "都站在標點靠安全排的那一側"]],
-    ["炎（點最遠三人，兩人分攤）",["紫圈同組的另外兩人一起往安全排最遠端（第 1 排往北、第 2 排往南）"]],
+    ["炎（點最遠三人，兩人分攤）",["紫圈同組的另外兩人往安全排最遠端（第 1 排往北、第 2 排往南），兩人站一起、往西偏半個標點", "另一組靠內側的兩人稍微往內站"]],
     ["冰（點最近兩人，三人分攤）",["紫圈同組的另外兩人分別補到 4、2 號標正中間", "順位高的去左邊：D1>D2>D3>D4、H1>MT>ST>H2"]],
     ["分身直線",["三個分身打掉三排，只剩第 1 或第 2 排安全", "冰和火的安全排一定不同"]]],
   T:{cast:[0,5],sigil:6,gauge:11,yellow:20,j1:23,fire:[23,29],j2:29,cleave:30,gauge2:33,cloneA:34,cloneB:40,e1:41,lineA:42,e2:47,lineB:48,aio:[48,53],hit:54,end:55.5,fill:[18,18.5],fill2:[35,36]},
@@ -1008,8 +1008,10 @@ const NA={
   elemSpot(r,k){const el=k?(S.elem==='fire'?'ice':'fire'):S.elem,row=S.rows[k],d=row?1:-1,z=-10+1.2*d; // d：安全排在標點線的哪一側
     if(S.deb.includes(r))return {x:0,z};
     const m=this.mates().indexOf(r);
-    if(m>=0)return el==='fire'?{x:0,z:row?-0.4:-19.6}:{x:m?9:-9,z};
-    return {x:NA_SIDE[S.th?'TH':'DPS'][r],z}},
+    // 炎吃最遠三人（左右兩端各一、補位組一）：補位兩人一起往西偏半個標點、固定組內側往內縮，距離才拉得開
+    if(m>=0)return el==='fire'?{x:-1.2,z:row?-0.4:-19.6}:{x:m?9:-9,z};
+    let x=NA_SIDE[S.th?'TH':'DPS'][r];if(el==='fire'&&Math.abs(x)===7.8)x=Math.sign(x)*6.8;
+    return {x,z}},
   plan(r,t){const T=this.T,i=ROLES.indexOf(r),pur=S.deb.includes(r),safe=-S.side,a=i*Math.PI/4,mid={x:Math.cos(a)*0.8,z:Math.sin(a)*0.8};let pos;
     const eight=()=>({x:NA_EIGHT[r][0],z:NA_EIGHT[r][1]});
     if(t<T.cast[1])pos=polar(PRIO.indexOf(r)*45,3);
@@ -1085,7 +1087,7 @@ const NA2=Object.assign({},NA,{
     ["分身",["分攤散開階段就有分身，安全區是第 1 或第 2 排"]],
     ["分攤",["六人靠近 D 點分攤（站在安全排那一側）", "紫圈兩人在安全排內避開分攤"]],
     ["散開",["固定位置，整組移到安全排，不鏡像", "西 → 東靠北：MT、H1、D3、D1", "西 → 東靠南：ST、H2、D4、D2"]],
-    ["冰火",["和第一次一樣：紫圈在 D 點，另一組站 4、2 號標左右緣", "炎：紫圈同組兩人往安全排最遠端", "冰：紫圈同組兩人補到 4、2 號標正中間（順位高的往左）"]],
+    ["冰火",["和第一次一樣：紫圈在 D 點，另一組站 4、2 號標左右緣", "炎：紫圈同組兩人往安全排最遠端，兩人站一起、往西偏半個標點；另一組內側兩人稍微往內", "冰：紫圈同組兩人補到 4、2 號標正中間（順位高的往左）"]],
     ["最後",["看王哪半身冒火，往另一半場閃半場刀", "再吃永恆之火"]]],
   T:{cast:[0,5],sigil:7,inv:13,gauge:15,yellow:999,fill:[21,22],cA1:20,j1:27,lA1:28,cB1:26,j2:33,lB1:34,gauge2:38,cloneA:39,fill2:[40,41],cloneB:45,e1:46,lineA:47,e2:52,fire:[52,58],lineB:53,cleave:59,aio:[61,66],hit:67,end:68.5},
   setup(){const rows=()=>{const r=rnd()?0:1;return [r,1-r]};return Object.assign(NA.setup.call(this),{inverse:true,rows0:rows()})},
@@ -1194,8 +1196,8 @@ HC2.tip=function(r,t){const T=this.T,j=S.job[r],F=HC_EL[S.c1].pair,b=S.bait.inde
 function naElemTip(m,r,k){const el=k?(S.elem==='fire'?'ice':'fire'):S.elem,row=S.rows[k],n=el==='fire'?'炎':'冰',head=`${n}（第 ${row+1} 排安全）：`;
   if(S.deb.includes(r))return head+`紫圈在 D 點重疊，靠${row?'南':'北'}側`;
   const i=m.mates().indexOf(r);
-  if(i>=0)return head+(el==='fire'?`往安全排最遠端（${row?'南':'北'}）`:`補到 ${i?2:4} 號標正中間`);
-  const x=NA_SIDE[S.th?'TH':'DPS'][r];return head+`站 ${x<0?4:2} 號標${x===-10.2||x===7.8?'左':'右'}緣`}
+  if(i>=0)return head+(el==='fire'?`往安全排最遠端（${row?'南':'北'}），兩人一起稍微偏西`:`補到 ${i?2:4} 號標正中間`);
+  const x=NA_SIDE[S.th?'TH':'DPS'][r],inner=el==='fire'&&Math.abs(x)===7.8;return head+`站 ${x<0?4:2} 號標${x===-10.2||x===7.8?'左':'右'}緣${inner?'，稍微往內':''}`}
 NA.tip=function(r,t){const T=this.T,pur=S.deb.includes(r),safe=-S.side;
   if(t<T.cast[1])return '看量表：橘色分攤、紫色散開，先跑滿的先處理';
   if(t<T.yellow+0.15)return '場中集合放黃圈';
@@ -1354,8 +1356,8 @@ const SEGS={snake1:[[0,'開場'],[18,'第一輪'],[36,'第二輪'],[50,'收尾']
   ld:[[0,'開場'],[6,'四輪塔'],[27,'收尾']],
   hc1:[[0,'開場'],[12,'第一輪'],[31,'第二輪'],[49,'收尾']],
   hc2:[[0,'開場'],[12,'第一輪'],[31,'第二輪'],[55,'收尾']],
-  na1:[[0,'開場'],[18,'第一輪'],[32,'分身'],[47,'收尾']],
-  na2:[[0,'開場'],[18,'第一輪'],[36,'分身'],[50,'收尾']]};
+  na1:[[0,'開場'],[18,'分攤／分散'],[32,'冰／火'],[48.5,'收尾']],
+  na2:[[0,'開場'],[18,'分攤／分散'],[36,'冰／火'],[53.5,'收尾']]};
 const showSegs=()=>tl.set(SEGS[$('mech').value],MECHS[mechKey()].T.end);
 showSegs();$('mech').addEventListener('change',showSegs);$('strat').addEventListener('change',showSegs);
 SIM.compactPanel({extra:[['視線上下','Ctrl+↑／↓','—']]});
