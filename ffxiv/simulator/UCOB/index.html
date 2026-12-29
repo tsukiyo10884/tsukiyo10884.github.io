@@ -159,7 +159,7 @@ function resize(){renderer.setSize(innerWidth,innerHeight,false);camera.aspect=i
 addEventListener('resize',resize);resize();
 
 function canvasTex(w,h,draw){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'));const t=new THREE.CanvasTexture(c);t.anisotropy=8;return t}
-// P3 是藍色放射晶面，P5 是金紅（這兩塊還沒照實際畫面核對）
+// P3 是藍色放射晶面（還沒照實際畫面核對）
 function floorTex(o){return canvasTex(2048,2048,g=>{g.translate(1024,1024);g.scale(1024/100,1024/100);
   const TAU=Math.PI*2,disc=(r,c)=>{g.fillStyle=c;g.beginPath();g.arc(0,0,r,0,TAU);g.fill()},ring=(r,w,c)=>{g.strokeStyle=c;g.lineWidth=w;g.beginPath();g.arc(0,0,r,0,TAU);g.stroke()};
   const ray=(a,r0,r1,w,c)=>{g.strokeStyle=c;g.lineWidth=w;g.beginPath();g.moveTo(Math.cos(a)*r0,Math.sin(a)*r0);g.lineTo(Math.cos(a)*r1,Math.sin(a)*r1);g.stroke()};
@@ -180,17 +180,26 @@ function rockTex(base,big,mid,rim){return canvasTex(2048,2048,g=>{g.translate(10
   blob(5000,.5,1.6,['196,150,112,.4','44,28,22,.45']);
   for(let i=0;i<9000;i++){g.fillStyle=i%2?'rgba(230,190,150,.16)':'rgba(30,18,12,.28)';g.fillRect(rnd()*200-100,rnd()*200-100,.2+rnd()*.6,.2+rnd()*.6)}
   g.restore();g.strokeStyle=rim;g.lineWidth=1.8;g.beginPath();g.arc(0,0,98.8,0,TAU);g.stroke()})}
+// P5：深藍黑色、像流水的暗紋，中央是一圈圈淡色光點，外緣一圈火紅
+function goldTex(){return canvasTex(2048,2048,g=>{g.translate(1024,1024);g.scale(1024/100,1024/100);
+  let n=11;const rnd=()=>(n=(n*48271)%2147483647)/2147483647,TAU=Math.PI*2;
+  g.fillStyle='#0c0b16';g.beginPath();g.arc(0,0,100,0,TAU);g.fill();g.save();g.clip();g.lineCap='round';
+  for(let i=0;i<900;i++){let x=rnd()*200-100,y=rnd()*200-100,a=Math.atan2(y,x)+1.2+rnd()*0.5;g.strokeStyle=['rgba(70,72,120,.45)','rgba(40,44,82,.6)','rgba(110,100,140,.25)','rgba(0,0,0,.5)'][i%4];g.lineWidth=.3+rnd()*.9;g.beginPath();g.moveTo(x,y);
+    for(let k=0;k<5;k++){a+=rnd()*0.7-0.35;x+=Math.cos(a)*3.5;y+=Math.sin(a)*3.5;g.lineTo(x,y)}g.stroke()}
+  for(let r=8;r<=44;r+=4){const num=Math.round(r*2.6);for(let i=0;i<num;i++){const a=i*TAU/num+r*0.13;g.fillStyle=r%8?'rgba(170,165,215,.42)':'rgba(215,200,240,.55)';g.beginPath();g.arc(Math.cos(a)*r,Math.sin(a)*r,.45,0,TAU);g.fill()}}
+  const gr=g.createRadialGradient(0,0,80,0,0,100);gr.addColorStop(0,'rgba(120,20,10,0)');gr.addColorStop(.75,'rgba(190,50,10,.55)');gr.addColorStop(1,'rgba(255,150,40,.95)');g.fillStyle=gr;g.fillRect(-100,-100,200,200);
+  g.restore();g.strokeStyle='#ffd070';g.lineWidth=1.2;g.beginPath();g.arc(0,0,98.8,0,TAU);g.stroke()})}
 const FLOORS={
   p1:rockTex('#6e4432',['150,90,60,.45','66,40,32,.55','128,70,52,.4'],['164,112,80,.45','58,36,30,.5','120,88,72,.35'],'#d357c8'),
   p2:rockTex('#34302b',['78,70,62,.4','24,22,20,.55','60,54,50,.4'],['96,88,78,.35','20,18,16,.5','70,64,60,.3'],'#9a917f'),
   p3:floorTex({base:'#16324e',a:'#24567e',b:'#1c4265',line:'#6fc4e8',rim:'#f1d28a',crystal:true,rings:[[12,1],[96,1.6]]}),
-  p5:floorTex({base:'#5a2414',a:'#8a4420',b:'#6d3018',line:'#e8b24a',rim:'#ffe19a',crystal:true,rings:[[12,1.2],[40,.8],[96,2]]})};
+  p5:goldTex()};
 FLOORS.p4=FLOORS.p1;
 const floorTop=new THREE.Mesh(new THREE.CircleGeometry(CFG.R,128),new THREE.MeshBasicMaterial({map:FLOORS.p1}));floorTop.rotation.x=-Math.PI/2;scene.add(floorTop);
 const rimMat=new THREE.MeshBasicMaterial({color:0xd357c8});
 {const side=new THREE.Mesh(new THREE.CylinderGeometry(CFG.R,CFG.R,3,96,1,true),new THREE.MeshLambertMaterial({color:0x2c2418}));side.position.y=-1.5;scene.add(side);
  const rim=new THREE.Mesh(new THREE.TorusGeometry(CFG.R,0.14,8,128),rimMat);rim.rotation.x=-Math.PI/2;scene.add(rim)}
-const SKY={p1:0x2b2018,p2:0x191a1e,p3:0x3a1c12,p4:0x7a2a0e,p5:0x6a3a14};
+const SKY={p1:0x2b2018,p2:0x191a1e,p3:0x3a1c12,p4:0x7a2a0e,p5:0x2a1424};
 
 function textSprite(txt,col,sx,sy){const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:canvasTex(256,128,g=>{
   g.font='700 76px "Noto Sans TC",system-ui,sans-serif';g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';
@@ -306,6 +315,41 @@ const p4Scene=(()=>{const g=new THREE.Group(),z=-CFG.R-11;
     const d=new THREE.Vector3(x,y,dz).normalize(),len=34+(i%3)*9;
     for(const[w,c,op]of[[1.3,0xff9a30,0.28],[0.3,0xfff6dc,0.85]]){const m=new THREE.Mesh(new THREE.CylinderGeometry(w,w*0.25,len,8,1,true),glow(c,op));m.position.copy(src).addScaledVector(d,len/2);m.quaternion.setFromUnitVectors(up,d);g.add(m)}});
   g.visible=false;scene.add(g);return g})();
+// 光效貼圖：中心亮往外淡的光暈、由下往上淡掉的光牆、外圈燒紅的蜂巢網格
+const addMat=(o)=>new THREE.MeshBasicMaterial(Object.assign({transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,fog:false,side:THREE.DoubleSide},o));
+const haloTex=canvasTex(256,256,g=>{const gr=g.createRadialGradient(128,128,0,128,128,128);gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(.35,'rgba(255,245,215,.9)');gr.addColorStop(.7,'rgba(255,180,90,.45)');gr.addColorStop(1,'rgba(255,120,40,0)');g.fillStyle=gr;g.fillRect(0,0,256,256)});
+const fireTex=canvasTex(512,256,g=>{let n=5;const rnd=()=>(n=(n*48271)%2147483647)/2147483647;
+  const gr=g.createLinearGradient(0,256,0,0);gr.addColorStop(0,'rgba(255,245,215,1)');gr.addColorStop(.12,'rgba(255,190,80,.85)');gr.addColorStop(.45,'rgba(255,90,20,.35)');gr.addColorStop(1,'rgba(200,30,0,0)');g.fillStyle=gr;g.fillRect(0,0,512,256);
+  for(let i=0;i<140;i++){const x=rnd()*512,h=60+rnd()*190,w=2+rnd()*7,l=g.createLinearGradient(0,256,0,256-h);l.addColorStop(0,'rgba(255,230,170,.55)');l.addColorStop(1,'rgba(255,100,30,0)');g.fillStyle=l;g.fillRect(x,256-h,w,h)}});
+function halo(size,col,op,x,y,z){const m=new THREE.Sprite(new THREE.SpriteMaterial({map:haloTex,color:col,transparent:true,opacity:op,blending:THREE.AdditiveBlending,depthWrite:false,depthTest:false,fog:false}));m.scale.set(size,size,1);m.position.set(x,y,z);m.userData={op,size};return m}
+const fireWall=(r,h,op)=>{const t=fireTex.clone();t.needsUpdate=true;t.wrapS=THREE.RepeatWrapping;t.repeat.set(6,1);const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,128,1,true),addMat({map:t,opacity:op}));m.position.y=h/2;return m};
+// P4：場邊整圈光牆、場外燒紅的網格、掃來掃去的直立光束，加上場中不時爆開的強光
+const p4Fx=(()=>{const g=new THREE.Group(),walls=[fireWall(CFG.R+0.3,7,0.95),fireWall(CFG.R+3,13,0.6)],beams=[],glows=[];walls.forEach(w=>g.add(w));
+  const lattice=canvasTex(128,128,c=>{c.fillStyle='rgba(150,30,0,.55)';c.fillRect(0,0,128,128);c.strokeStyle='rgba(255,150,50,.95)';c.lineWidth=7;for(const[x,y]of[[32,32],[96,32],[0,96],[64,96],[128,96]]){c.beginPath();for(let k=0;k<7;k++){const a=k*Math.PI/3;c[k?'lineTo':'moveTo'](x+Math.cos(a)*30,y+Math.sin(a)*30)}c.stroke()}});
+  lattice.wrapS=lattice.wrapT=THREE.RepeatWrapping;lattice.repeat.set(0.28,0.28);
+  const shape=new THREE.Shape();shape.absarc(0,0,CFG.R+26,0,Math.PI*2);const hole=new THREE.Path();hole.absarc(0,0,CFG.R+0.2,0,Math.PI*2,true);shape.holes.push(hole);
+  const out=new THREE.Mesh(new THREE.ShapeGeometry(shape,96),addMat({map:lattice,opacity:0.8}));out.rotation.x=-Math.PI/2;out.position.y=-0.1;g.add(out);
+  for(let i=0;i<14;i++){const b=new THREE.Group();for(const[r,c,op]of[[1.6,0xff8a20,0.3],[0.4,0xfff4d8,0.8]]){const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,34,12,1,true),addMat({color:c,opacity:op}));m.position.y=17;b.add(m)}
+    b.userData={a:i*Math.PI*2/14,speed:(i%2?1:-1)*(0.04+(i%3)*0.02),r:CFG.R+1+(i%3)*2.5};g.add(b);beams.push(b)}
+  // 打在王身上的招式光效：一團一團輪流亮起，蓋住場中
+  for(const[x,y,z,size,col]of[[0,2.5,0,13,0xffd8a0],[-7,3,-4,10,0xff70c0],[8,2,3,9,0x90b0ff],[3,4,-10,15,0xffb050],[-4,1.5,8,8,0xffffff]]){const h=halo(size,col,0.7,x,y,z);g.add(h);glows.push(h)}
+  p4Scene.add(g);
+  return ()=>{const t=performance.now()/1000;
+    walls.forEach((w,i)=>{w.material.map.offset.x=t*(i?-0.012:0.02);w.material.opacity=(i?0.6:0.95)*(0.88+0.12*Math.sin(t*3+i*2))});
+    beams.forEach((b,i)=>{const u=b.userData,a=u.a+t*u.speed;b.position.set(Math.cos(a)*u.r,0,Math.sin(a)*u.r);b.scale.setScalar(1);b.scale.x=b.scale.z=0.6+0.6*Math.max(0,Math.sin(t*1.3+i*1.7))});
+    glows.forEach((h,i)=>{const k=Math.max(0,Math.sin(t*(1.1+i*0.23)+i*1.9));h.material.opacity=h.userData.op*(0.2+0.8*k*k);const sz=h.userData.size*(0.7+0.5*k);h.scale.set(sz,sz,1)})}})();
+// P5：場邊一圈火光
+const p5Scene=(()=>{const g=new THREE.Group(),w=fireWall(CFG.R+0.3,4.5,0.8);g.add(w);g.visible=false;scene.add(g);return g})();
+// 圓柱光效：who 給人就跟著走。dur 秒後消失，快消失時淡出
+function pillar(at_,r,h,col,dur,op=1){const key='pil'+(S.uid++),born=S.t,mine=S,g=new THREE.Group(),parts=[];
+  for(const[k,c,o]of[[1,col,0.45],[0.72,col,0.4],[0.4,0xffffff,0.85]]){const m=new THREE.Mesh(new THREE.CylinderGeometry(r*k,r*k,h,40,1,true),addMat({color:c,opacity:o*op}));m.position.y=h/2;m.userData.op=o*op;g.add(m);parts.push(m)}
+  const base=new THREE.Mesh(new THREE.RingGeometry(r*0.88,r,48),addMat({color:col,opacity:op}));base.rotation.x=-Math.PI/2;base.position.y=0.08;base.userData.op=op;g.add(base);parts.push(base);
+  const where=()=>typeof at_==='string'?actors[at_]:at_;place(prop(key,()=>{scene.add(g);return g}),where());
+  S.live.push(()=>{if(S!==mine||!props[key])return;const k=(S.t-born)/dur;if(k>=1){drop(key);return}place(g,where());const f=Math.min(1,(1-k)*2.2),w=0.55+0.45*Math.min(1,k*6);g.scale.set(w,1,w);for(const m of parts)m.material.opacity=m.userData.op*f})}
+// 腳下的點名圈，跟著人走
+function footRing(t,dur,r,rad,col){const key='ring'+(S.uid++),end=t+dur;
+  E(t,()=>{const mine=S;S.live.push(()=>{if(S!==mine)return;if(S.t>end||S.dead[r]){drop(key);return}
+    const o=props[key]||prop(key,()=>groundMesh(ringGeo(rad-0.3,rad),col,0.9));place(o,actors[r])})})}
 // 百京火光預兆上的箭頭：指向爆炸前進的方向（deg＝羅盤角度）
 let arrowTex;
 function makeArrow(deg){arrowTex=arrowTex||canvasTex(256,256,g=>{g.lineJoin='miter';for(const y of[50,120]){g.beginPath();g.moveTo(48,y+80);g.lineTo(128,y);g.lineTo(208,y+80);g.lineWidth=40;g.strokeStyle='rgba(255,60,130,0.95)';g.stroke();g.lineWidth=18;g.strokeStyle='#ffe3ee';g.stroke()}});
@@ -1395,16 +1439,16 @@ PHASES.p5={len:202,segs:[[0,'第 1 輪'],[52,'第 2 輪'],[82,'第 3 輪'],[134,
   const behind=()=>{const b=bpos('gold'),a=actors[S.tank],d=dist(a,b)||1;return clampR(P(b.x+(b.x-a.x)/d*4.5,b.z+(b.z-a.z)/d*4.5))};
   const tkA=P(0,-10.5); // 坦克往北拉，王才不會擋在鏡頭和場地中間
   W(0,'MT',tkA);W(0,'ST',P(2,-10.5));each(0,r=>isTank(r)?null:P((nt.indexOf(r)-2.5)*1.2,2));
-  const mornAfah=(t)=>{const who=pick(nt);CAST(t-3.5,3.5,'gold','無盡頓悟');HM(t-3,3,who,'stack');
+  const mornAfah=(t)=>{const who=pick(nt);CAST(t-3.5,3.5,'gold','無盡頓悟');HM(t-3,3,who,'stack');footRing(t-3,3,who,4.5,0xdff2ff);
     W(t-3.6,'all',P(0,4));TIP(t-3.6,'all',`無盡頓悟點 ${who}：全員分攤`);
-    E(t,()=>stackOn(who,all.length-1,'無盡頓悟',4.5))};
+    E(t,()=>{pillar(P(actors[who].x,actors[who].z),4.5,45,0xbfe0ff,1.8);stackOn(who,all.length-1,'無盡頓悟',4.5)})};
   // 死亡輪迴：分攤或單坦無敵
-  const akh=(t,kind,n)=>{const name='死亡輪迴';CAST(t-3,3,'gold',name);
+  const akh=(t,kind,n)=>{const name='死亡輪迴';footRing(t-3,3+(n+1)*1.1,kind==='share'?'MT':kind,4,0xff4040);CAST(t-3,3,'gold',name);
     W(t-4.5,nt,behind);TIP(t-4.5,nt,'死亡輪迴：到巴哈姆特背後就好');
     if(kind==='share'){W(t-4.5,['MT','ST'],tkA);TIP(t-4.5,['MT','ST'],`第 ${n} 次死亡輪迴：雙坦貼在一起分攤`)}
     else{const other=kind==='MT'?'ST':'MT';W(t-4.5,kind,tkA);W(t-4.5,other,behind);TIP(t-4.5,kind,`第 ${n} 次死亡輪迴：你開無敵單吃`);TIP(t-4.5,other,'這次不要進圈');setTank(t-5,kind)}
-    const hits=[0,1.1,2.2,3.3];
-    hits.forEach(h=>E(t+h,()=>{const tk=kind==='share'?(S.dead.MT?'ST':'MT'):kind;if(S.dead[tk])return;const p=at(tk);flash(circleGeo(4),0xffc040,p.x,p.z,0,0.4);
+    const hits=Array.from({length:n+2},(_,i)=>i*1.1); // 第 1～4 次分別打 3、4、5、6 下
+    hits.forEach(h=>E(t+h,()=>{const tk=kind==='share'?(S.dead.MT?'ST':'MT'):kind;if(S.dead[tk])return;const p=at(tk);flash(circleGeo(4),0xffc040,p.x,p.z,0,0.4);pillar(tk,2.4,16,0xffc860,0.75);
       for(const r of within(p,4))if(r!==tk&&!(kind==='share'&&isTank(r)))fail(r,'被死亡輪迴打到');
       if(kind==='share'&&h===0&&!(within(p,4).includes('MT')&&within(p,4).includes('ST')))wipe(`第 ${n} 次死亡輪迴要雙坦一起分攤 → 全滅`)}))};
   // 百京火光：6 道同方向的平行直線，分三組各兩道；只有起點有預兆（粉紅圈＋前進方向箭頭）
@@ -1443,7 +1487,7 @@ function guideHtml(m){
   const p4=m?['MT 奈爾、ST 雙塔尼亞','H2 引導液體地獄（中文導讀的改動，原版是 D3）','黑球固定 D1 左上、D2 右上、D3 下','月環：MT ST D1 D2 靠近，H1 H2 H3 D3 留在外面']
             :['MT 雙塔尼亞、ST 奈爾','D3 引導液體地獄','黑球 D1 左上、D2 右上、D3 下，D4 補沒被點名的位置','月環：MT ST D1 D2 靠近，H1 H2 D3 D4 在外'];
   p4.push('台詞：鋼鐵成為…燃燒之劍＝鋼鐵→散開→分攤；鋼鐵燃燒吧＝鋼鐵→分攤→散開；我自月而來攜鋼鐵＝月環→鋼鐵→散開；我自月而來…熾熱之地＝月環→散開→分攤');
-  const p5=['順序：無盡頓悟 → 死亡輪迴 → 百京火光（第二輪兩招對調），重複五輪',m?'死亡輪迴：①雙坦分攤 ②MT 無敵 ③雙坦分攤 ④ST 無敵':'死亡輪迴：①雙坦分攤 ②MT 無敵 ③ST 無敵 ④雙坦分攤'];
+  const p5=['順序：無盡頓悟 → 死亡輪迴 → 百京火光（第二輪兩招對調），重複五輪',m?'死亡輪迴（依序打 3、4、5、6 下）：①雙坦分攤 ②MT 無敵 ③雙坦分攤 ④ST 無敵':'死亡輪迴（依序打 3、4、5、6 下）：①雙坦分攤 ②MT 無敵 ③ST 無敵 ④雙坦分攤'];
   const src=m?'<p><small>來源：新みんとっと式 3 補野良巨集（Mizore Fukiku／Lily Doll 整理）；P3、P4 站位以繁中導讀（P3 前半、P3 後半、P4）為準。</small></p>'
              :'<p><small>來源：ffxiv.tuufless.com 的 Elemental 版 UCoB。</small></p>';
   return head+'<h3>P1 雙塔尼亞</h3>'+li(p1)+'<h3>P2 奈爾</h3>'+li([...p2,'寒冰球：輪流點每個人，靠火球的「火角」抵銷。第一次火球全員吃、第二次只有被點的人（漏掉第一次、身上是冰爪的可以補吃）、第三次第二次那人不吃、第四次全員；同一種身上還有又吃到就死'])+'<h3>P3 至尊巴哈姆特</h3>'+li(p3)+'<h3>P4 雙體</h3>'+li([...p4,'兩王各自跟著坦克跑，被拉走後要帶回原本的定位'])+'<h3>P5 黃金巴哈姆特</h3>'+li([...p5,'死亡輪迴時人群到巴哈姆特背後就好','百京火光：讀條時到場中集合；站到第一組旁邊、第二組之外的安全道（第三組會出現的地方），第一組炸過去後踩進剛炸完的位置'])+src+
@@ -1464,7 +1508,7 @@ const tl=SIM.timeline(()=>start());
 SIM.compactPanel();
 SIM.remember($('phase'),'ucob-phase');SIM.remember($('strat'),'ucob-strat');
 function applySetup(){stratKey=$('strat').value;ROLES=STRATS[stratKey].roles;
-  const ph=$('phase').value;floorTop.material.map=FLOORS[ph];p4Scene.visible=ph==='p4';rimMat.color.set(ph==='p1'||ph==='p4'?0xd357c8:0xcfa85a);floorTop.material.needsUpdate=true;
+  const ph=$('phase').value;floorTop.material.map=FLOORS[ph];p4Scene.visible=ph==='p4';rimMat.color.set(ph==='p1'?0xd357c8:ph==='p4'?0xfff0c0:ph==='p5'?0xff8a20:0xcfa85a);p5Scene.visible=ph==='p5';floorTop.material.needsUpdate=true;
   scene.background=new THREE.Color(SKY[ph]);scene.fog=new THREE.Fog(SKY[ph],60,130);
   setMarks(stratKey);tl.set(PHASES[ph].segs,PHASES[ph].len);$('gtext').innerHTML=guideHtml(stratKey==='minto')}
 function idle(){running=false;S=null;toastT=0;$('toast').style.display='none';cleanup();applySetup();fillRoles();reset();$('result').style.display='none';$('todo').textContent='按「開始」';$('clock').textContent='';$('plist').innerHTML='';$('elist').innerHTML='';hintMk.visible=false}
@@ -1520,7 +1564,7 @@ function tick(now){
   scene.fog.near=Math.max(60,cam.dist+40);scene.fog.far=scene.fog.near+70;
   camera.lookAt(me.x,1.2,me.z);
   if((uiT+=rdt)>0.05){uiT=0;renderUI()}
-  renderer.render(scene,camera);requestAnimationFrame(tick);
+  if(p4Scene.visible)p4Fx();renderer.render(scene,camera);requestAnimationFrame(tick);
 }
 idle();requestAnimationFrame(tick);
 // 測試用（網址加 #auto）：八人全由電腦操作，快速跑完一輪
