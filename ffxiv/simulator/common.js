@@ -62,6 +62,7 @@ body.sim-paused #debuffs.sim-live h1,body.sim-paused #debuffs.sim-live .sim-grip
 #sim-tl .head{position:absolute;top:-2px;bottom:-2px;width:2px;background:#fff;pointer-events:none;display:none}
 .sim-x{width:34px;height:34px;min-height:34px;padding:0;font-size:16px;line-height:1;flex:none}
 .sim-xbar{position:sticky;top:0;z-index:2;height:0;display:flex;justify-content:flex-end}.sim-xbar .sim-x{background:#2a221d}.sim-xbar+*{margin-right:44px}
+#bar .sk{cursor:pointer;user-select:none}
 #sim-ask{position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;background:#0009}
 #sim-ask>div{min-width:260px;max-width:90vw;padding:18px 20px 14px;border-radius:10px;border:1px solid #c9a86a;background:#1b1714;color:#f3ead9;text-align:center;box-shadow:0 10px 40px #000a}
 #sim-ask p{margin:0 0 16px;font-size:15px}
@@ -135,7 +136,7 @@ body.sim-paused #debuffs.sim-live h1,body.sim-paused #debuffs.sim-live .sim-grip
     d.set = on => { d.on = on; d.role = null; d.x = d.z = 0; list.classList.toggle('sim-demo', on) };
     // 回傳鏡頭要看的點；跟隨中一按移動就改回自由鏡頭
     d.focus = (actors, keys, pad, cam, dt) => {
-      let f = (keys.KeyW ? 1 : 0) - (keys.KeyS ? 1 : 0), s = (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0);
+      let f = (keys.KeyW || keys.MouseForward ? 1 : 0) - (keys.KeyS ? 1 : 0), s = (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0);
       if (!f && !s && pad) { f = -pad.ly; s = pad.lx }
       if (f || s) d.role = null;
       if (d.role) { d.x = actors[d.role].x; d.z = actors[d.role].z }
@@ -224,7 +225,7 @@ body.sim-paused #debuffs.sim-live h1,body.sim-paused #debuffs.sim-live .sim-grip
     q('tlhide').checked = !!load(HIDE_KEY).on;
     q('tlhide').onchange = e => { e.target.blur(); save(HIDE_KEY, { on: e.target.checked }); applyHide() };
     box.append(document.querySelector('#side .keys'), q('kbhelp'));
-    const rows = [['移動', 'WASD', '左類比'], ['視角／縮放', '滑鼠拖曳／滾輪', '右類比'], ['跳躍', '空白鍵', 'A'],
+    const rows = [['移動', 'WASD', '左類比'], ['視角／縮放', '滑鼠拖曳／滾輪', '右類比'], ['滑鼠前進／技能', '左右鍵同按／點技能格', '—'], ['跳躍', '空白鍵', 'A'],
       ['選目標', 'Tab（Shift+Tab 反向）', '十字鍵 ←→'], ['開始／重來', 'R', 'Start'], ['暫停／繼續', 'P', 'Back'], ['返回選關', 'Esc', '—'], ...extra];
     box.insertAdjacentHTML('beforeend', '<h3>操作</h3><table><tr><th></th><th>鍵盤滑鼠</th><th>搖桿</th></tr>' +
       rows.map(r => '<tr>' + r.map(c => `<td>${c}</td>`).join('') + '</tr>').join('') +
@@ -397,5 +398,16 @@ body.sim-paused #debuffs.sim-live h1,body.sim-paused #debuffs.sim-live .sim-grip
   // 預設：X 攻擊、Y 疾跑、B 防擊退（A 是跳躍、Start 是開始）
   const PAD_DEFAULT = { sprint: { b: 3, m: [] }, arms: { b: 1, m: [] }, atk: { b: 2, m: [] } };
 
-  return { panel, marker, view, castBar, nextTarget, target: () => target, enemies, remember, stack, debuffs, pollPad, padLabel, samePad, PAD_DEFAULT, demo, leave, leaveButton, asking, compactPanel, timeline };
+  // 滑鼠：畫面上左右鍵一起按＝前進（放開任一鍵就停）；下方技能格可以直接點
+  function mouse(canvas, keys, press) {
+    const set = e => { keys.MouseForward = (e.buttons & 3) === 3 };
+    for (const t of ['pointerdown', 'pointermove', 'pointerup']) canvas.addEventListener(t, set);
+    for (const t of ['pointercancel', 'lostpointercapture']) canvas.addEventListener(t, () => { keys.MouseForward = false });
+    Object.entries({ sk1: 'sprint', sk2: 'arms', sk3: 'atk', sk4: 'intr' }).forEach(([id, k]) => {
+      const el = document.getElementById(id);
+      if (el) el.addEventListener('pointerdown', e => { if (e.button) return; e.preventDefault(); if (!asking()) press(k) });
+    });
+  }
+
+  return { mouse, panel, marker, view, castBar, nextTarget, target: () => target, enemies, remember, stack, debuffs, pollPad, padLabel, samePad, PAD_DEFAULT, demo, leave, leaveButton, asking, compactPanel, timeline };
 })();

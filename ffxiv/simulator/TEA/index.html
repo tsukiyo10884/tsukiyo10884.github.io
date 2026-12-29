@@ -125,7 +125,7 @@ h1{font-size:16px;margin:0 0 6px}
 <div id="result" class="p"><h2 id="rTitle"></h2><ul id="rList"></ul><button id="again" type="button">再來一次（R）</button></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="../common.js?v=20261229e"></script>
+<script src="../common.js?v=20261230a"></script>
 <script src="p3.js?v=20261229b"></script>
 <script src="p4.js?v=20261229c"></script>
 <script>
@@ -827,7 +827,7 @@ function step(dt){
     if(S.dead[r]&&!auto()){a.walk=0;if(r===myRole)continue}
     if(S.frozen){a.walk=0;continue}
     if(r===myRole&&!auto()){
-      let f=(keys.KeyW?1:0)-(keys.KeyS?1:0),s=(keys.KeyD?1:0)-(keys.KeyA?1:0);if(!f&&!s&&pad){f=-pad.ly;s=pad.lx}
+      let f=(keys.KeyW||keys.MouseForward?1:0)-(keys.KeyS?1:0),s=(keys.KeyD?1:0)-(keys.KeyA?1:0);if(!f&&!s&&pad){f=-pad.ly;s=pad.lx}
       const fx=-Math.sin(cam.yaw),fz=-Math.cos(cam.yaw),rx=-fz,rz=fx;
       const vx=fx*f+rx*s,vz=fz*f+rz*s,l=Math.hypot(vx,vz),sp=CFG.SPEED*(S.sprintT>0?CFG.SPRINT:1);
       if(l>0)moveActor(a,vx/l*sp,vz/l*sp,dt,true);else moveActor(a,0,0,dt,false);
@@ -874,6 +874,7 @@ canvas.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY};canvas.
 canvas.addEventListener('pointermove',e=>{if(!drag)return;cam.yaw-=(e.clientX-drag.x)*0.006;cam.pitch=Math.min(1.5,Math.max(0.12,cam.pitch+(e.clientY-drag.y)*0.005));drag={x:e.clientX,y:e.clientY}});
 canvas.addEventListener('pointerup',()=>drag=null);
 canvas.addEventListener('contextmenu',e=>e.preventDefault());
+SIM.mouse(canvas,keys,press);
 canvas.addEventListener('wheel',e=>{e.preventDefault();cam.dist=Math.max(6,cam.dist+e.deltaY*0.02)},{passive:false});
 // 技能鍵可自訂；按鍵和 GCD 與其他模擬器共用同一份設定
 let binds={sprint:{code:'Digit1',label:'1',pad:SIM.PAD_DEFAULT.sprint},arms:{code:'Digit2',label:'2',pad:SIM.PAD_DEFAULT.arms},atk:{code:'Digit3',label:'3',pad:SIM.PAD_DEFAULT.atk}},waiting=null,gcd=CFG.ATK_CD,pad=null;

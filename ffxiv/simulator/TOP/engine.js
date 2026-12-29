@@ -219,7 +219,7 @@ function step(dt){
     if(a.kt>0){const k=Math.min(dt,a.kt);a.x+=a.kx*k;a.z+=a.kz*k;a.kt-=k;a.walk=0;if(Math.hypot(a.x,a.z)>CFG.R){fail(r,a.kmsg||'被擊退出場');a.kt=0}continue}
     if(S.dead[r]){a.walk=0;if(r!==myRole||auto())continue}
     if(r===myRole&&!auto()){
-      let f=(keys.KeyW?1:0)-(keys.KeyS?1:0),s=(keys.KeyD?1:0)-(keys.KeyA?1:0);if(!f&&!s&&pad){f=-pad.ly;s=pad.lx}
+      let f=(keys.KeyW||keys.MouseForward?1:0)-(keys.KeyS?1:0),s=(keys.KeyD?1:0)-(keys.KeyA?1:0);if(!f&&!s&&pad){f=-pad.ly;s=pad.lx}
       const fx=-Math.sin(cam.yaw),fz=-Math.cos(cam.yaw),rx=-fz,rz=fx,vx=fx*f+rx*s,vz=fz*f+rz*s,l=Math.hypot(vx,vz),sp=CFG.SPEED*(S.sprintT>0?CFG.SPRINT:1);
       if(l>0)moveActor(a,vx/l*sp,vz/l*sp,dt,true);else moveActor(a,0,0,dt,false);
     }else if(!S.dead[r])botMove(r,dt);
@@ -286,6 +286,7 @@ function initInput(){
   canvas.addEventListener('pointermove',e=>{if(!drag)return;cam.yaw-=(e.clientX-drag.x)*0.006;cam.pitch=Math.min(1.5,Math.max(0.12,cam.pitch+(e.clientY-drag.y)*0.005));drag={x:e.clientX,y:e.clientY}});
   canvas.addEventListener('pointerup',()=>drag=null);
   canvas.addEventListener('contextmenu',e=>e.preventDefault());
+  SIM.mouse(canvas,keys,press);
   canvas.addEventListener('wheel',e=>{e.preventDefault();cam.dist=Math.max(6,cam.dist+e.deltaY*0.02)},{passive:false});
   binds={sprint:{code:'Digit1',label:'1',pad:SIM.PAD_DEFAULT.sprint},arms:{code:'Digit2',label:'2',pad:SIM.PAD_DEFAULT.arms},atk:{code:'Digit3',label:'3',pad:SIM.PAD_DEFAULT.atk}};
   const BK=['sprint','arms','atk'],MODS=['ControlLeft','ControlRight','AltLeft','AltRight','ShiftLeft','ShiftRight','MetaLeft','MetaRight','OSLeft','OSRight'];
