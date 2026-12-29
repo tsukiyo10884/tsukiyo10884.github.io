@@ -878,8 +878,8 @@ function setupP4(){
   go(ROLES,108.4,yP);tip(ROLES,108.4,r=>`Y 字回返：朝 ${dirName(o)}，${r==='MT'?'左前':r==='ST'?'右前':'中間'}`);
   cast(105,3,'時間悖論');
   const mark={};check(110.2,()=>{for(const r of ROLES){mark[r]=P(A[r].x,A[r].z);deb(r,'回返','rewind',110.2,117.2)}});
-  const spl=[[-35,17],[35,17],[0,3],[180,3],[-90,13],[90,13],[-145,17],[145,17]];
-  go(ROLES,110.4,r=>polar(o+spl[ROLES.indexOf(r)][0],spl[ROLES.indexOf(r)][1]));tip(ROLES,110.4,'碎靈一擊：散開');
+  const spl=[[0,17],[180,17],[-90,10],[90,10],[-135,10],[135,10],[-45,10],[45,10]];
+  go(ROLES,110.4,r=>polar(o+spl[ROLES.indexOf(r)][0],spl[ROLES.indexOf(r)][1]));tip(ROLES,110.4,`碎靈一擊：以 ${dirName(o)} 為北的基本八方散開，坦克在外`);
   const tk=pick(ROLES);aoe(113.8,()=>C(A[tk],5),'被超級跳波及',{except:[tk],col:0x9040c0});
   check(117.2,()=>{for(const r of ROLES){if(mark[r]&&!S.dead[r]){A[r].x=mark[r].x;A[r].z=mark[r].z}}});
   go(ROLES,117.2,r=>yP(r));tip(ROLES,115.4,'回返倒數 2 秒按防擊退！第二下不用擋');
