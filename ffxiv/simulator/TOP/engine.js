@@ -115,8 +115,6 @@ function markTex(k){return markCache[k]||(markCache[k]=canvasTex(128,128,g=>{g.l
   else if(k==='spread')stroke('#d060ff',11,()=>{g.arc(64,64,30,0,7);g.moveTo(64,8);g.lineTo(64,28);g.moveTo(64,100);g.lineTo(64,120);g.moveTo(8,64);g.lineTo(28,64);g.moveTo(100,64);g.lineTo(120,64)});
   else if(k==='meteor')stroke('#ff7030',12,()=>{g.moveTo(20,30);g.lineTo(108,30);g.lineTo(64,108);g.closePath()});
   else if(k==='monR'||k==='monL'){g.fillStyle='#38d8e8';g.fillRect(k==='monR'?70:22,24,36,80);stroke('#38d8e8',9,()=>{const s=k==='monR'?1:-1;g.moveTo(64-s*44,64);g.lineTo(64,64);g.moveTo(64-s*16,48);g.lineTo(64,64);g.lineTo(64-s*16,80)})}
-  else if(k==='red'){g.fillStyle='#ff4a4a';g.fillRect(24,44,36,36);g.fillRect(68,44,36,36)}
-  else if(k==='blue'){g.fillStyle='#4a9bff';g.beginPath();g.moveTo(64,20);g.lineTo(100,64);g.lineTo(64,108);g.lineTo(28,64);g.closePath();g.fill()}
 }))}
 function setMark(r,k){const a=actors[r];if(a.markKind===k)return;a.markKind=k;a.mark.visible=!!k;if(k){a.mark.material.map=markTex(k);a.mark.material.needsUpdate=true}}
 function groundMesh(geo,col,op){const m=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:op,side:THREE.DoubleSide,depthWrite:false}));m.rotation.x=-Math.PI/2;const g=new THREE.Group();g.add(m);g.position.y=0.07;scene.add(g);return g}
@@ -345,7 +343,11 @@ function renderUI(){
   if(S&&S.marking)for(const b of $('marker').querySelectorAll('button'))b.classList.toggle('on',!!S.marks[myRole]&&S.marks[myRole].kind===b.dataset.m);
   if(!S)return;
   const rows=visibleBosses().map(b=>{const c=S.casts.filter(c=>c.boss===b.key&&S.t>=c.t&&S.t<c.t+c.dur).pop();return {name:b.name,cast:c&&c.skill,p:c?(S.t-c.t)/c.dur:0}});
-  for(const c of S.casts)if(S.t>=c.t&&S.t<c.t+c.dur){const b=S.bosses[c.boss];if(!b||!visibleBosses().includes(b))rows.push({name:b?b.name:'歐米茄',cast:c.skill,p:(S.t-c.t)/c.dur,off:true})}
+  // 不能選中的敵人變暗排在最後（同名只列一次；塔、拳頭這類物件不列）
+  const off={};
+  for(const b of Object.values(S.bosses))if(!b.list&&!b.prop&&S.t>=b.from&&S.t<b.to)off[b.name]=off[b.name]||{name:b.name,cast:null,p:0,off:true};
+  for(const c of S.casts)if(S.t>=c.t&&S.t<c.t+c.dur){const b=S.bosses[c.boss];if(b&&visibleBosses().includes(b))continue;const name=b?b.name:'歐米茄';off[name]={name,cast:c.skill,p:(S.t-c.t)/c.dur,off:true}}
+  rows.push(...Object.values(off));
   SIM.enemies($('elist'),rows,running);
   $('clock').textContent=S.t.toFixed(1)+' 秒';
   const watch=!demo.on||!!demo.role;

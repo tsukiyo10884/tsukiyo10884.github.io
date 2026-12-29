@@ -3,6 +3,10 @@
 {
 const {ROLES,PRI,P,polar,shuffle,pick,rnd,byPri,circle,ring,cone,rect,angDiff,dirTo,dist,actors:A,alive,fail,wipe,flash,inShape}=TOP;
 const NUM=['I','II','III','IV'];
+// 估計值：範圍大小（CFG）和秒數（T）
+const CFG={TOWER_POS:13,TOWER_R:3,TETHER_AOE:8,FLAME_HALF:30,FLAME_STEP:30,GROUP_R:9,LINE_W:5,MISSILE_R:3.5,PUDDLE_R:4,BUSTER_HALF:18,CANNON_W:3};
+const T={LOOP_CAST:11,BLASTER_CAST:21,DEBUFF:15,RES:[29.1,38.1,47.1,56.1],PANTO_CAST:64.2,PANTO_DEBUFF:69.2,MISSILE:[81.3,87.3,93.3,99.3],
+  FLAME:75.3,FLAME_GAP:2.2,PUDDLE_FROM:76,PUDDLE_TO:96,PUDDLE_GAP:2,PUDDLE_FUSE:3,CANNON_CAST:103,CANNON:[108,116.8]};
 TOP.add({id:'p1',name:'P1 循環程式・全能之主',floor:'hex',end:119,
 segs:[[0,'循環程式'],[62,'全能之主'],[101,'波動砲']],
 guide:`<h3>全場優先級（高→低）</h3><ul><li>H1、MT、ST、D1、D2、D3、D4、H2</li></ul>
@@ -14,18 +18,18 @@ setup(s){
   const home=r=>polar(ROLES.indexOf(r)*45,3.2);
   s.move('all',0,home);ROLES.forEach(r=>s.move(r,0,home(r)));
   // ── 循環程式 ──
-  s.cast(11,4,'omega','循環程式');s.cast(21,8,'omega','衝擊波');
+  s.cast(T.LOOP_CAST,4,'omega','循環程式');s.cast(T.BLASTER_CAST,8,'omega','衝擊波');
   const order=shuffle(ROLES),num={};order.forEach((r,i)=>num[r]=i>>1);
   const pairOf=k=>byPri(ROLES.filter(r=>num[r]===k));
-  const RES=[29.1,38.1,47.1,56.1];
-  for(const r of ROLES){s.deb(r,15,RES[num[r]],NUM[num[r]],'#3a63d8');s.deb(r,15,RES[num[r]],'污','#2f9a4a')}
+  const RES=T.RES;
+  for(const r of ROLES){s.deb(r,T.DEBUFF,RES[num[r]],NUM[num[r]],'#3a63d8');s.deb(r,T.DEBUFF,RES[num[r]],'污','#2f9a4a')}
   s.info.push(`循環程式麻將 ${[0,1,2,3].map(k=>pairOf(k).join('／')).join('、')}`);
   s.tip('all',0,'場中待命');
   const off=pick([-7,7]); // 塔在正點左右偏一點
   RES.forEach((t,k)=>{
     const cards=shuffle([0,1,2,3]),towers=cards.slice(0,2).sort(),free=cards.slice(2).sort(),prev=k?RES[k-1]+0.4:18;
-    const tPos=towers.map(c=>polar(c*90+off,13)),ePos=free.map(c=>polar(c*90,18.5));
-    tPos.forEach(p=>{s.tele(prev,t,circle(p,3),0x60c8ff,0.35)});
+    const tPos=towers.map(c=>polar(c*90+off,CFG.TOWER_POS)),ePos=free.map(c=>polar(c*90,18.5));
+    tPos.forEach(p=>{s.tele(prev,t,circle(p,CFG.TOWER_R),0x60c8ff,0.35)});
     const takers=pairOf(k),teth=pairOf((k+2)%4),others=ROLES.filter(r=>!takers.includes(r)&&!teth.includes(r));
     const hold=shuffle(others).slice(0,2);
     takers.forEach((r,i)=>{s.move(r,prev,tPos[i]);s.tip(r,prev,`第 ${k+1} 輪：踩塔（從 A 順時針第 ${i+1} 座）`)});
@@ -40,32 +44,32 @@ setup(s){
         const a=A[r],l2=h.x*h.x+h.z*h.z||1,u=Math.max(0,Math.min(1,(a.x*h.x+a.z*h.z)/l2));
         if(dist(a,h)<1.5||(u*Math.sqrt(l2)>3&&Math.hypot(a.x-h.x*u,a.z-h.z*u)<1)){hold[i]=r;break}}}});
     s.at(t,()=>{
-      tPos.forEach((p,i)=>{const x=circle(p,3);flash(x,0x60c8ff);const inn=alive().filter(r=>inShape(A[r],x));
+      tPos.forEach((p,i)=>{const x=circle(p,CFG.TOWER_R);flash(x,0x60c8ff);const inn=alive().filter(r=>inShape(A[r],x));
         if(!inn.some(r=>takers.includes(r)))wipe(`第 ${k+1} 輪有塔沒人踩（${takers[i]}） → 全滅`);
         inn.filter(r=>!takers.includes(r)).forEach(r=>fail(r,'踩了不是自己的塔'))});
-      for(const i of[0,1]){const h=hold[i],x=circle(A[h],8);flash(x,0xffa530);
+      for(const i of[0,1]){const h=hold[i],x=circle(A[h],CFG.TETHER_AOE);flash(x,0xffa530);
         if(!teth.includes(h))fail(h,`第 ${k+1} 輪的線在你身上（該接線的是 ${teth.join('、')}）`);
         for(const r of alive())if(r!==h&&inShape(A[r],x))fail(r,`被 ${h} 的衝擊波炸到`)}
       if(hold[0]===hold[1])wipe('兩條線在同一人身上 → 全滅')});
   });
   // ── 全能之主 ──
-  s.cast(64.2,5,'omega','全能之主');s.move('all',57,0);ROLES.forEach(r=>{s.move(r,57,polar(ROLES.indexOf(r)*45,3));s.tip(r,57,'場中集合，等麻將')});
+  s.cast(T.PANTO_CAST,5,'omega','全能之主');s.move('all',57,0);ROLES.forEach(r=>{s.move(r,57,polar(ROLES.indexOf(r)*45,3));s.tip(r,57,'場中集合，等麻將')});
   const o2=shuffle(ROLES),n2={};o2.forEach((r,i)=>n2[r]=i>>1);
-  const RES2=[81.3,87.3,93.3,99.3];
+  const RES2=T.MISSILE;
   const hi=[0,1,2,3].map(k=>byPri(ROLES.filter(r=>n2[r]===k))[0]),lo=[0,1,2,3].map(k=>byPri(ROLES.filter(r=>n2[r]===k))[1]);
-  for(const r of ROLES){s.deb(r,69.2,RES2[n2[r]],NUM[n2[r]],'#3a63d8');s.deb(r,69.2,RES2[n2[r]],'導','#c8402a')}
-  const alpha=rnd(6)*30,dir=pick([1,-1]),step=30,T0=75.3,DT=2.2;
+  for(const r of ROLES){s.deb(r,T.PANTO_DEBUFF,RES2[n2[r]],NUM[n2[r]],'#3a63d8');s.deb(r,T.PANTO_DEBUFF,RES2[n2[r]],'導','#c8402a')}
+  const alpha=rnd(6)*30,dir=pick([1,-1]),step=CFG.FLAME_STEP,T0=T.FLAME,DT=T.FLAME_GAP;
   const g1=(alpha+90+360)%360,g2=(g1+180)%360;
   const nearN=a=>angDiff(a,0)+(a>180?-0.5:0);
   const gHi=nearN(g1)<=nearN(g2)?g1:g2;
   const theta=(high,t)=>(high?gHi:gHi+180)+dir*step*Math.max(0,(t-T0)/DT);
   s.info.push(`扇形火起始 ${alpha}°、${dir>0?'順':'逆'}時針`);
   for(let i=0;i<12;i++){const t=T0+i*DT;
-    for(const k of[0,180]){const c=cone(P(0,0),alpha+k+dir*step*i,30,20);s.tele(i?t-DT:73.3,t,c,0xff5020,i?0.12:0.3);s.hit(t,c,'被火炎放射燒到')}}
+    for(const k of[0,180]){const c=cone(P(0,0),alpha+k+dir*step*i,CFG.FLAME_HALF,20);s.tele(i?t-DT:73.3,t,c,0xff5020,i?0.12:0.3);s.hit(t,c,'被火炎放射燒到')}}
   s.cast(T0,12*DT,'omega','火炎放射');
   for(const r of ROLES){const high=hi.includes(r),k=n2[r];
     const off={x:(ROLES.indexOf(r)%2-0.5)*0.9,z:((ROLES.indexOf(r)>>1)%2-0.5)*0.9};
-    const grp=()=>{const p=polar(theta(high,TOP.S.t),9);return P(p.x+off.x,p.z+off.z)};
+    const grp=()=>{const p=polar(theta(high,TOP.S.t),CFG.GROUP_R);return P(p.x+off.x,p.z+off.z)};
     s.tip(r,69.2,`麻將 ${NUM[k]}・${high?'高':'低'}優先級組`);
     s.move(r,73.3,grp);s.tip(r,73.3,'到兩片火之間、轉向前方；跟著隊伍往前走放黃圈');
     // 內出外回：先切內側超到隊伍前方，在外圈吃導彈，等隊伍走到再回去
@@ -78,23 +82,23 @@ setup(s){
   RES2.forEach((t,k)=>{const missile=[hi[k],lo[k]];
     s.at(t,()=>{
       for(const high of[true,false]){const team=(high?hi:lo).filter(r=>n2[r]!==k&&!TOP.S.dead[r]),h=byPri(team)[0];if(!h)continue;
-        const x=rect(P(0,0),dirTo(P(0,0),A[h]),5,20);flash(x,0x70c0ff);
+        const x=rect(P(0,0),dirTo(P(0,0),A[h]),CFG.LINE_W,20);flash(x,0x70c0ff);
         const inn=alive().filter(r=>inShape(A[r],x));
         if(inn.length<3)inn.forEach(r=>fail(r,`波動砲分攤只有 ${inn.length} 人（要三人）`));
         inn.filter(r=>missile.includes(r)).forEach(r=>fail(r,'被點導彈的人不能進分攤'))}
-      for(const m of missile){if(TOP.S.dead[m])continue;const x=circle(A[m],3.5);flash(x,0xff7030);for(const r of alive())if(r!==m&&inShape(A[r],x))fail(r,`被 ${m} 的導彈炸到`)}})});
+      for(const m of missile){if(TOP.S.dead[m])continue;const x=circle(A[m],CFG.MISSILE_R);flash(x,0xff7030);for(const r of alive())if(r!==m&&inShape(A[r],x))fail(r,`被 ${m} 的導彈炸到`)}})});
   // 黃圈：每 2 秒在每個人腳下放一個，3 秒後爆
-  for(let t=76;t<=96;t+=2)s.at(t,()=>{const list=alive().map(r=>({...circle(A[r],4)}));
-    for(const c of list)TOP.S.teleList.push({t0:t,t1:t+3,shape:c,color:0xffd030,op:0.22,mesh:null});
-    s.at(t+3,()=>{for(const c of list){flash(c,0xffb020,0.4,0.3);for(const r of alive())if(inShape(A[r],c,-0.3))fail(r,'站在黃圈裡沒走開')}})});
+  for(let t=T.PUDDLE_FROM;t<=T.PUDDLE_TO;t+=T.PUDDLE_GAP)s.at(t,()=>{const list=alive().map(r=>({...circle(A[r],CFG.PUDDLE_R)}));
+    for(const c of list)TOP.S.teleList.push({t0:t,t1:t+T.PUDDLE_FUSE,shape:c,color:0xffd030,op:0.22,mesh:null});
+    s.at(t+T.PUDDLE_FUSE,()=>{for(const c of list){flash(c,0xffb020,0.4,0.3);for(const r of alive())if(inShape(A[r],c,-0.3))fail(r,'站在黃圈裡沒走開')}})});
   // ── 擴散波動砲／波動砲P ──
   const SPOT={MT:0,ST:0,D3:270,D4:90,H1:250,H2:110,D1:205,D2:155};
   for(const r of ROLES){const tank=r==='MT'||r==='ST';s.move(r,102.2,polar(SPOT[r],tank?9:12));s.tip(r,102.2,tank?'到 A 點開無敵吃死刑':'到自己的八方位置分散')}
-  s.cast(103,5,'omega','擴散波動砲P');
-  for(const t of[108,116.8])s.at(t,()=>{
+  s.cast(T.CANNON_CAST,5,'omega','擴散波動砲P');
+  for(const t of T.CANNON)s.at(t,()=>{
     const tanks=['MT','ST'].filter(r=>!TOP.S.dead[r]);
-    for(const tk of tanks){const c=cone(P(0,0),dirTo(P(0,0),A[tk]),18,30);flash(c,0xff4040);for(const r of alive())if(r!=='MT'&&r!=='ST'&&inShape(A[r],c))fail(r,'吃到坦克死刑')}
-    for(const h of alive()){if(h==='MT'||h==='ST')continue;const x=rect(P(0,0),dirTo(P(0,0),A[h]),3,30);flash(x,0x70c0ff,0.6,0.35);
+    for(const tk of tanks){const c=cone(P(0,0),dirTo(P(0,0),A[tk]),CFG.BUSTER_HALF,30);flash(c,0xff4040);for(const r of alive())if(r!=='MT'&&r!=='ST'&&inShape(A[r],c))fail(r,'吃到坦克死刑')}
+    for(const h of alive()){if(h==='MT'||h==='ST')continue;const x=rect(P(0,0),dirTo(P(0,0),A[h]),CFG.CANNON_W,30);flash(x,0x70c0ff,0.6,0.35);
       for(const r of alive())if(r!==h&&r!=='MT'&&r!=='ST'&&inShape(A[r],x))fail(r,`和 ${h} 的波動砲重疊`)}});
 }});
 }

@@ -3,6 +3,9 @@
 {
 const {ROLES,PRI,P,polar,shuffle,pick,rnd,byPri,circle,half,angDiff,angOf,dist,actors:A,alive,fail,wipe,flash,inShape}=TOP;
 const RED=0xff5050,BLUE=0x4a9bff;
+// 估計值：範圍大小（CFG）和秒數（T）
+const CFG={TOWER_POS:11,TOWER_R:4,DEF_R:8,STACK_R:8.5};
+const T={HW_CAST:1,RES:[23,44,65,87],MON_CAST:2,MON:13.4};
 
 // ── Hello World ──
 const KIND=['def','blue','stack','rg']; // 每輪依序：大圈→遠線→分攤→近線→大圈
@@ -25,17 +28,17 @@ setup(s){
   const defRed=rnd(2)===1,defC=defRed?'red':'blue',stC=defRed?'blue':'red',CN={red:'紅',blue:'藍'},COL={red:RED,blue:BLUE},HEX={red:'#d03a3a',blue:'#2f6ad8'};
   s.info.push(`大圈是${CN[defC]}毒、分攤是${CN[stC]}毒`);
   ROLES.forEach((r,i)=>{s.move(r,0,polar(i*45,3));s.tip(r,0,'看自己的點名')});
-  s.cast(1,5,'omega','Hello, World');
-  const RES=[23,44,65,87];
+  s.cast(T.HW_CAST,5,'omega','Hello, World');
+  const RES=T.RES;
   RES.forEach((R,k)=>{
     const t0=k?RES[k-1]+11.5:6,t1=R+10.5;
     const xm=rnd(4)*90,ym=xm+180; // 大圈塔那一側、分攤塔那一側的中心方向
-    const X=[polar(xm-45,11),polar(xm+45,11)],Y=[polar(ym-45,11),polar(ym+45,11)];
-    for(const p of X)s.tele(t0,R,circle(p,4),COL[defC],0.3);for(const p of Y)s.tele(t0,R,circle(p,4),COL[stC],0.3);
+    const X=[polar(xm-45,CFG.TOWER_POS),polar(xm+45,CFG.TOWER_POS)],Y=[polar(ym-45,CFG.TOWER_POS),polar(ym+45,CFG.TOWER_POS)];
+    for(const p of X)s.tele(t0,R,circle(p,CFG.TOWER_R),COL[defC],0.3);for(const p of Y)s.tele(t0,R,circle(p,CFG.TOWER_R),COL[stC],0.3);
     const D=who('def',k),B=who('blue',k),S=who('stack',k),G=who('rg',k);
     for(const kd of KIND)for(const r of who(kd,k)){const [l,c]=KDEB[kd];s.deb(r,t0,kd==='def'||kd==='stack'?R:R+9,l,c);s.tip(r,t0,`第 ${k+1} 輪：${KNAME[kd]}`)}
-    D.forEach(r=>{s.deb(r,t0,R+4,CN[defC],HEX[defC]);s.head(r,t0,R+4,defC)});
-    S.forEach(r=>{s.deb(r,t0,R+5,CN[stC],HEX[stC]);s.head(r,t0,R+5,stC)});
+    D.forEach(r=>{s.deb(r,t0,R+4,CN[defC],HEX[defC])});
+    S.forEach(r=>{s.deb(r,t0,R+5,CN[stC],HEX[stC])});
     // 本地座標：u＝往大圈塔那側、v＝與它垂直
     const L=(u,v)=>{const f=polar(xm,1),g=polar(xm+90,1);return P(f.x*u+g.x*v,f.z*u+g.z*v)};
     const dSpot=[polar(xm-55,14),polar(xm+55,14)],sSpot=[L(-7.8,-3.9),L(-7.8,3.9)];
@@ -51,11 +54,11 @@ setup(s){
       else{s.move(r,R+5,L(-4,0));s.tip(r,R+0.5,'到分攤那側，一起拉斷')}});
     s.tether(t0,R+9,B[0],B[1],0x4a9bff);s.tether(t0,R+9,G[0],G[1],0x9fe04a);
     s.at(R,()=>{
-      const check=(towers,team,label)=>{towers.forEach(p=>{const x=circle(p,4);flash(x,0x60c8ff,0.6,0.35);if(!team.some(r=>!TOP.S.dead[r]&&inShape(A[r],x)))wipe(`第 ${k+1} 輪有${label}塔沒人踩 → 全滅`)});
-        for(const r of alive())if(!team.includes(r)&&towers.some(p=>inShape(A[r],circle(p,4))))fail(r,`踩了不是自己顏色的塔`)};
+      const check=(towers,team,label)=>{towers.forEach(p=>{const x=circle(p,CFG.TOWER_R);flash(x,0x60c8ff,0.6,0.35);if(!team.some(r=>!TOP.S.dead[r]&&inShape(A[r],x)))wipe(`第 ${k+1} 輪有${label}塔沒人踩 → 全滅`)});
+        for(const r of alive())if(!team.includes(r)&&towers.some(p=>inShape(A[r],circle(p,CFG.TOWER_R))))fail(r,`踩了不是自己顏色的塔`)};
       check(X,D,CN[defC]);check(Y,S,CN[stC]);
-      for(const h of D){if(TOP.S.dead[h])continue;const x=circle(A[h],8);flash(x,0xff7030,0.7,0.35);for(const r of alive())if(r!==h&&inShape(A[r],x))fail(r,`被 ${h} 的大圈炸到`)}
-      for(const h of S){if(TOP.S.dead[h])continue;const x=circle(A[h],8.5);flash(x,0xffb020,0.6,0.25);const inn=alive().filter(r=>inShape(A[r],x));
+      for(const h of D){if(TOP.S.dead[h])continue;const x=circle(A[h],CFG.DEF_R);flash(x,0xff7030,0.7,0.35);for(const r of alive())if(r!==h&&inShape(A[r],x))fail(r,`被 ${h} 的大圈炸到`)}
+      for(const h of S){if(TOP.S.dead[h])continue;const x=circle(A[h],CFG.STACK_R);flash(x,0xffb020,0.6,0.25);const inn=alive().filter(r=>inShape(A[r],x));
         if(inn.length<2)fail(h,'分攤只有一個人');inn.filter(r=>D.includes(r)).forEach(r=>fail(r,'大圈不能進分攤'))}
       if(!TOP.S.dead[B[0]]&&!TOP.S.dead[B[1]]&&dist(A[B[0]],A[B[1]])>12)B.forEach(r=>fail(r,'藍線提早拉斷'));
       if(!TOP.S.dead[G[0]]&&!TOP.S.dead[G[1]]&&dist(A[G[0]],A[G[1]])<6)G.forEach(r=>fail(r,'紅綠線提早拉斷'));
@@ -72,7 +75,7 @@ setup(s){
 // 王砍西（安全在東）時的站位；王砍東時另一組
 const MON={w:[[5.4,-15.3],[-13.3,-5.8],[-13.4,4.6]],e:[[-5.8,-15.5],[-13.1,-5.8],[-13.1,4.6]]};
 const NONE={w:[[1.6,-8.9],[8.7,0],[16.6,0],[1.6,8.6],[1.6,16.6]],e:[[-1.2,-8.9],[8.9,0],[17,0],[-1.2,8.6],[-1.2,16.5]]};
-TOP.add({id:'p3b',name:'P3 小電視（固定式）',floor:'rune',end:17,
+TOP.add({id:'p3b',name:'P3 小電視',floor:'rune',end:17,
 segs:[[0,'排隊'],[2,'波動砲']],
 guide:`<h3>排隊</h3><ul><li>沒被點名的五人由 4 點往 3 點照優先級排（1～5 號）</li><li>被點小電視的三人照優先級是 1～3 號</li></ul>
 <h3>就位</h3><ul><li>看王砍哪一邊，照號碼到固定位置</li><li>小電視 1：安全側遠端，螢幕朝場外</li><li>小電視 2、3：固定在左（西）半場；2 號螢幕朝北、3 號朝南</li>
@@ -83,16 +86,16 @@ setup(s){
   const o=shuffle(ROLES),mon=byPri(o.slice(0,3)),none=byPri(o.slice(3));
   const hitW=rnd(2)===1,side=hitW?'w':'e',out=hitW?90:270;
   const dirs=[out,0,180],lr={};
-  mon.forEach(r=>{lr[r]=pick(['L','R']);s.deb(r,2,13.4,lr[r]==='R'?'右':'左','#1f9ab0');s.head(r,2,13.4,'mon'+lr[r])});
+  mon.forEach(r=>{lr[r]=pick(['L','R']);s.deb(r,T.MON_CAST,T.MON,lr[r]==='R'?'右':'左','#1f9ab0');s.head(r,T.MON_CAST,T.MON,'mon'+lr[r])});
   s.info.push(`王砍${hitW?'西':'東'}；小電視 ${mon.join('、')}`);
   none.forEach((r,i)=>{const p=P(-10.3,-10+i*5);s.move(r,0,p);s.tip(r,0,`沒點名 ${i+1} 號：排隊`)});
   mon.forEach((r,i)=>{s.move(r,0,P(-5,-4+i*4));s.tip(r,0,'看自己有沒有小電視')});
-  s.cast(2,11.4,'omega',`波動砲（${hitW?'左':'右'}側螢幕）`);
-  const zone=half(P(0,0),hitW?270:90);s.tele(2,13.4,zone,0x40c0ff,0.12);
+  s.cast(T.MON_CAST,T.MON-T.MON_CAST,'omega',`波動砲（${hitW?'左':'右'}側螢幕）`);
+  const zone=half(P(0,0),hitW?270:90);s.tele(T.MON_CAST,T.MON,zone,0x40c0ff,0.12);
   mon.forEach((r,i)=>{const [x,z]=MON[side][i],face=(dirs[i]+(lr[r]==='R'?-90:90)+360)%360;
     s.move(r,3,P(x,z),face);s.tip(r,3,`小電視 ${i+1} 號：螢幕朝${{0:'北',90:'東',180:'南',270:'西'}[dirs[i]]}（面向${{0:'北',90:'東',180:'南',270:'西'}[face]}）`)});
   none.forEach((r,i)=>{const [x,z]=NONE[side][i];s.move(r,3,P(x,z));s.tip(r,3,`沒點名 ${i+1} 號：王砍${hitW?'西':'東'}的位置`)});
-  s.at(13.4,()=>{
+  s.at(T.MON,()=>{
     const hits={};for(const r of ROLES)hits[r]=[];
     const add=(z,name,except)=>{flash(z,0x40c0ff,0.8,0.2);for(const r of alive())if(r!==except&&inShape(A[r],z))hits[r].push(name)};
     add(zone,'王');
