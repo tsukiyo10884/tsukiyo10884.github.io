@@ -42,6 +42,7 @@ const SIM = (() => {
 #sim-set .two{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:end}
 #sim-set label{display:grid;gap:3px;font-size:13px}
 #sim-set label.chk{min-height:36px}
+#sim-set .chks{align-self:stretch;display:flex;flex-direction:column;justify-content:space-around}#sim-set .chks label.chk{min-height:0;margin:0}
 #sim-set input[type=number]{font:inherit;color:inherit;background:#2a201b;border:1px solid #ffbe7840;border-radius:8px;padding:6px 10px;min-height:36px;width:100%;box-sizing:border-box}
 #sim-set .keys{grid-template-columns:auto minmax(0,1fr) auto minmax(0,1fr)}
 #sim-set small{opacity:.7;font-size:12px}
@@ -49,8 +50,8 @@ const SIM = (() => {
 #sim-set td,#sim-set th{padding:3px 6px 3px 0;text-align:left;border-bottom:1px solid #ffffff14}
 #sim-set th{font-weight:400;opacity:.6}
 #sim-tl{width:clamp(340px,calc(100vw - 620px),560px);padding:6px 8px;z-index:3}#sim-tl h1{font-size:12px;margin:0 0 4px;display:flex;justify-content:space-between;align-items:center;gap:8px}
-#sim-tl h1 span{flex:1;min-width:0}#sim-tl #clock{display:inline;margin-left:10px;font-weight:400}#sim-tl #todo{text-align:center;font-size:14px}
-#sim-tl button[hidden]{display:none}
+#sim-tl h1{flex-wrap:wrap}#sim-tl h1 span{flex:1 0 auto;white-space:nowrap}#sim-tl #clock{display:inline;margin-left:10px;font-weight:400}#sim-tl #todo{text-align:center;font-size:14px}
+#sim-tl button[hidden]{display:none}#sim-tl.no-track .track{display:none}
 body.sim-paused #sim-tl h1 span::after{content:'已暫停';margin-left:10px;color:#ffd35a}
 body.sim-paused #debuffs.sim-live,body.sim-paused #castbar.sim-live{background:var(--panel);border-color:var(--line);pointer-events:auto;visibility:visible}
 body.sim-paused #debuffs.sim-live h1,body.sim-paused #debuffs.sim-live .sim-grip,body.sim-paused #castbar.sim-live h1,body.sim-paused #castbar.sim-live .sim-grip{visibility:visible}
@@ -151,17 +152,18 @@ body.sim-paused #debuffs.sim-live h1,body.sim-paused #debuffs.sim-live .sim-grip
   // 不用瀏覽器的 confirm()。開著時戰鬥暫停（各模擬器的主迴圈看 SIM.asking()），鍵盤和搖桿只操作彈窗
   let ask = null;
   let set = null; // 設定彈窗
+  const HIDE_KEY = 'sim-timeline-hide'; // 想自己記機制順序的人：開打後收起時間軸分段
+  let applyHide = () => {};
   const setOpen = () => !!set && set.style.display === 'flex';
   const rebinding = () => !!set.querySelector('.wait'); // 正在改鍵：按鍵和搖桿要交給模擬器
   const closeSet = () => { if (!set) return; const w = set.querySelector('.wait'); if (w) w.click(); set.style.display = 'none' };
   const asking = () => !!ask || setOpen() || paused;
   // 暫停：戰鬥停住，框框的外框和縮放把手會顯示出來可以調整，時間軸上多一顆設定鍵
-  let paused = false, fighting = false, pauseBtn = null, setBtn = null;
+  let paused = false, fighting = false, pauseBtn = null;
   function setPause(on) {
     if (on === paused) return;
     paused = on; document.body.classList.toggle('sim-paused', on);
     pauseBtn.textContent = on ? '繼續（P）' : '暫停（P）';
-    setBtn.hidden = !on;
   }
   const closeAsk = () => { if (ask) { ask.remove(); ask = null } };
   const askFocus = () => { const b = [...ask.querySelectorAll('button')]; b[b.indexOf(document.activeElement) === 0 ? 1 : 0].focus() };
@@ -215,6 +217,11 @@ body.sim-paused #debuffs.sim-live h1,body.sim-paused #debuffs.sim-live .sim-grip
     for (const id of ['mode', 'speed', 'hint', 'gcd']) two.appendChild(rowOf(id));
     if (gcdNote.tagName === 'SMALL') two.after(gcdNote);
     rowOf('hint').lastChild.textContent = ' 顯示提示';
+    two.insertAdjacentHTML('beforeend', '<label class="chk"><input type="checkbox" id="tlhide"> 開始後不顯示時間軸</label>');
+    const chks = document.createElement('div'); chks.className = 'chks'; // 兩個勾選框疊成一格，和旁邊的 GCD 一樣高
+    rowOf('hint').before(chks); chks.append(rowOf('hint'), rowOf('tlhide'));
+    q('tlhide').checked = !!load(HIDE_KEY).on;
+    q('tlhide').onchange = e => { e.target.blur(); save(HIDE_KEY, { on: e.target.checked }); applyHide() };
     box.append(document.querySelector('#side .keys'), q('kbhelp'));
     const rows = [['移動', 'WASD', '左類比'], ['視角／縮放', '滑鼠拖曳／滾輪', '右類比'], ['跳躍', '空白鍵', 'A'],
       ['選目標', 'Tab（Shift+Tab 反向）', '十字鍵 ←→'], ['開始／重來', 'R', 'Start'], ['暫停／繼續', 'P', 'Back'], ['返回選關', 'Esc', '—'], ...extra];
@@ -234,7 +241,7 @@ body.sim-paused #debuffs.sim-live h1,body.sim-paused #debuffs.sim-live .sim-grip
   // go：按下「從這裡開始」時呼叫。回傳 set(分段[[開始秒數, 名稱]], 結束秒數)、from()、update(目前秒數或 null)
   function timeline(go) {
     const el = document.createElement('div'); el.id = 'sim-tl'; el.className = 'p';
-    el.innerHTML = '<h1><span>時間軸</span><button type="button" class="pause" hidden>暫停（P）</button><button type="button" class="opt" hidden>設定</button><button type="button" class="go"></button></h1><div class="track"></div>';
+    el.innerHTML = '<h1><span>時間軸</span><button type="button" class="pause" hidden>暫停（P）</button><button type="button" class="go"></button></h1><div class="track"></div>';
     // 頁面原本的提示框（秒數、走位提示）併進來
     const clock = document.getElementById('clock'), todo = document.getElementById('todo'), hint = document.getElementById('top');
     el.querySelector('h1 span').appendChild(clock); el.appendChild(todo); hint.style.display = 'none';
@@ -243,7 +250,6 @@ body.sim-paused #debuffs.sim-live h1,body.sim-paused #debuffs.sim-live .sim-grip
     panel(el, el.querySelector('h1 span'), { key: 'sim-timeline' });
     const toastEl = document.getElementById('toast'); if (toastEl) toastEl.style.top = 18 + el.offsetHeight + 'px';
     const track = el.querySelector('.track'), btn = el.querySelector('.go');
-    setBtn = el.querySelector('.opt'); setBtn.onclick = () => { setBtn.blur(); document.getElementById('setBtn').click() };
     pauseBtn = el.querySelector('.pause'); pauseBtn.onclick = () => { pauseBtn.blur(); setPause(!paused) };
     let segs = [], end = 1, pick = 0, now = -1, head = null, drag = false;
     const paint = () => {
@@ -258,6 +264,7 @@ body.sim-paused #debuffs.sim-live h1,body.sim-paused #debuffs.sim-live .sim-grip
     track.addEventListener('pointermove', e => { if (drag) choose(e) });
     track.addEventListener('pointerup', () => { drag = false });
     btn.onclick = () => { btn.blur(); setPause(false); go() };
+    applyHide = () => el.classList.toggle('no-track', !!load(HIDE_KEY).on && fighting && !paused);
     return {
       set(list, last) {
         segs = list; end = last; pick = 0; now = -1;
@@ -268,6 +275,7 @@ body.sim-paused #debuffs.sim-live h1,body.sim-paused #debuffs.sim-live .sim-grip
       resume: () => setPause(false),
       update(t) {
         fighting = t !== null; pauseBtn.hidden = !fighting; if (!fighting) setPause(false);
+        applyHide();
         if (!head) return;
         const i = t === null ? -1 : segs.reduce((k, g, j) => t >= g[0] ? j : k, 0);
         if (i !== now) { now = i; paint() }
