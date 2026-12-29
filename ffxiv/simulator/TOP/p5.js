@@ -145,8 +145,8 @@ setup(s){
   // 二傳
   const fd=(n+180)%360,o2=shuffle(ROLES),near=o2[0],farW=o2[1],atk=o2.slice(2,6),idle=o2.slice(6);
   const kind=r=>atk.includes(r)?'attack':idle.includes(r)?'ignore':null;
-  s.deb(near,30,56,'近','#c88a20');s.deb(farW,30,56,'遠','#2f6ad8');
-  for(const r of atk)s.deb(r,30,56,'能1','#c85a20');
+  s.deb(near,30,56,'world_near');s.deb(farW,30,56,'world_far');
+  for(const r of atk)s.deb(r,30,56,'dyn1');
   s.info.push(`近世界 ${near}、遠世界 ${farW}`);
   ROLES.forEach(r=>{s.move(r,28,polar(ROLES.indexOf(r)*45,3));s.tip(r,28,'看潛能量和世界')});
   markWindow(s,T.SIGMA.MARK[0],T.SIGMA.MARK[1],kind,{tip:false});
@@ -212,9 +212,9 @@ setup(s){
   const k3=r=>atk.includes(r)?'attack':monKind[r]||null,why={};
   atk.forEach((r,i)=>why[r]=i<2?'能1':'能1＋麻2');mon.forEach(r=>why[r]=monKind[r]==='ignore'?'能2＋麻2':'能2');
   w1.forEach((r,i)=>why[r]=i?'遠世界':'近世界');
-  mon.forEach(r=>{s.deb(r,25,44,'能2','#c85a20');if(monKind[r]==='ignore')s.deb(r,25,44,'line2')});
-  atk.forEach((r,i)=>{s.deb(r,25,44,'能1','#c85a20');if(i>1)s.deb(r,25,44,'line2')});
-  w1.forEach((r,i)=>{s.deb(r,25,44,'line1');s.deb(r,25,44,i?'遠':'近',i?'#2f6ad8':'#c88a20')});
+  mon.forEach(r=>{s.deb(r,25,44,'dyn2');if(monKind[r]==='ignore')s.deb(r,25,44,'line2')});
+  atk.forEach((r,i)=>{s.deb(r,25,44,'dyn1');if(i>1)s.deb(r,25,44,'line2')});
+  w1.forEach((r,i)=>{s.deb(r,25,44,'line1');s.deb(r,25,44,i?'world_far':'world_near')});
   ROLES.forEach(r=>{s.move(r,24,polar(ROLES.indexOf(r)*45,3));s.tip(r,24,`你是：${why[r]}`)});
   const monSorted=mon.slice().sort((x,y)=>(monKind[x]==='ignore'?0:1)-(monKind[y]==='ignore'?0:1)||PRI.indexOf(x)-PRI.indexOf(y));
   round(T.OMEGA.ROUND3,k3,(r,num)=>{
@@ -225,8 +225,8 @@ setup(s){
   s.at(44.5,()=>{s.marks={}});
   const b=shuffle(ROLES),w2=b.slice(0,2),atk2=b.slice(2,6),ig=b.slice(6),why2={};
   w2.forEach((r,i)=>why2[r]=i?'遠世界':'近世界');atk2.forEach(r=>why2[r]='能2');ig.forEach(r=>why2[r]='能3');
-  atk2.forEach(r=>s.deb(r,45,65,'能2','#c85a20'));ig.forEach(r=>s.deb(r,45,65,'能3','#c85a20'));
-  w2.forEach((r,i)=>{s.deb(r,45,65,'line2');s.deb(r,45,65,i?'遠':'近',i?'#2f6ad8':'#c88a20')});
+  atk2.forEach(r=>s.deb(r,45,65,'dyn2'));ig.forEach(r=>s.deb(r,45,65,'dyn3'));
+  w2.forEach((r,i)=>{s.deb(r,45,65,'line2');s.deb(r,45,65,i?'world_far':'world_near')});
   ROLES.forEach(r=>{s.move(r,44,polar(ROLES.indexOf(r)*45,3));s.tip(r,44,`你是：${why2[r]}`)});
   const k4=r=>atk2.includes(r)?'attack':ig.includes(r)?'ignore':null;
   round(T.OMEGA.ROUND4,k4,(r,num)=>{

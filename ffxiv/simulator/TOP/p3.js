@@ -24,7 +24,7 @@ setup(s){
   const o=shuffle(ROLES),init={};o.forEach((r,i)=>init[r]=i>>1);
   const kindAt=(r,k)=>KIND[(init[r]+k)%4];
   const who=(kd,k)=>byPri(ROLES.filter(r=>kindAt(r,k)===kd));
-  const defRed=rnd(2)===1,defC=defRed?'red':'blue',stC=defRed?'blue':'red',CN={red:'紅',blue:'藍'},COL={red:RED,blue:BLUE},HEX={red:'#d03a3a',blue:'#2f6ad8'};
+  const defRed=rnd(2)===1,defC=defRed?'red':'blue',stC=defRed?'blue':'red',CN={red:'紅',blue:'藍'},COL={red:RED,blue:BLUE},ROT={red:'bug_underflow',blue:'bug_performance'};
   s.info.push(`大圈是${CN[defC]}毒、分攤是${CN[stC]}毒`);
   ROLES.forEach((r,i)=>{s.move(r,0,polar(i*45,3));s.tip(r,0,'看自己的點名')});
   s.cast(T.HW_CAST,5,'omega','Hello, World');
@@ -35,11 +35,11 @@ setup(s){
     const X=[polar(xm-45,CFG.TOWER_POS),polar(xm+45,CFG.TOWER_POS)],Y=[polar(ym-45,CFG.TOWER_POS),polar(ym+45,CFG.TOWER_POS)];
     for(const p of X)s.tele(t0,R,circle(p,CFG.TOWER_R),COL[defC],0.3);for(const p of Y)s.tele(t0,R,circle(p,CFG.TOWER_R),COL[stC],0.3);
     const D=who('def',k),B=who('blue',k),S=who('stack',k),G=who('rg',k);
-    for(const kd of KIND)for(const r of who(kd,k)){// 線：先掛代碼異味，結算後換成回歸方程；分攤（下溢）還沒有圖示
-      if(kd==='def')s.deb(r,t0,R,'smell_overflow');else if(kd==='stack')s.deb(r,t0,R,'分','#c88a20');
+    for(const kd of KIND)for(const r of who(kd,k)){// 線：先掛代碼異味，結算後換成回歸方程；大圈＝上溢、分攤＝同步、紅毒＝下溢、藍毒＝性能
+      if(kd==='def')s.deb(r,t0,R,'bug_overflow');else if(kd==='stack')s.deb(r,t0,R,'bug_sync');
       else{const d=kd==='blue'?'far':'near';s.deb(r,t0,R,'smell_'+d);s.deb(r,R,R+9,'regress_'+d)}s.tip(r,t0,`第 ${k+1} 輪：${KNAME[kd]}`)}
-    D.forEach(r=>{s.deb(r,t0,R+4,CN[defC],HEX[defC])});
-    S.forEach(r=>{s.deb(r,t0,R+5,CN[stC],HEX[stC])});
+    D.forEach(r=>{s.deb(r,t0,R+4,ROT[defC])});
+    S.forEach(r=>{s.deb(r,t0,R+5,ROT[stC])});
     // 本地座標：u＝往大圈塔那側、v＝與它垂直
     const L=(u,v)=>{const f=polar(xm,1),g=polar(xm+90,1);return P(f.x*u+g.x*v,f.z*u+g.z*v)};
     const dSpot=[polar(xm-55,14),polar(xm+55,14)],sSpot=[L(-7.8,-3.9),L(-7.8,3.9)];

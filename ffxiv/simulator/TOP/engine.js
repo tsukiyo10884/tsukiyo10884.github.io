@@ -335,9 +335,11 @@ const icons={};
 // 有遊戲圖示的弱化狀態：deb() 的 label 給圖示檔名；沒有圖示的照給文字
 const ICON={line1:'第一目標',line2:'第二目標',line3:'第三目標',line4:'第四目標',looper:'循環程式',missile:'跟蹤導彈P',
   glitch_mid:'故障：中',glitch_far:'故障：遠',cannon_stack:'狙擊式大功率波動砲',cannon_spread:'狙擊式波動砲',
-  smell_far:'代碼異味：遠',regress_far:'回歸方程：遠',smell_near:'代碼異味：近',regress_near:'回歸方程：近',smell_overflow:'代碼異味：上溢'};
+  smell_far:'代碼異味：遠',regress_far:'回歸方程：遠',smell_near:'代碼異味：近',regress_near:'回歸方程：近',bug_overflow:'嚴重錯誤：上溢',bug_sync:'嚴重錯誤：同步',bug_underflow:'嚴重錯誤：下溢',bug_performance:'嚴重錯誤：性能',
+  world_near:'你好，近處世界',world_far:'你好，遠處世界',dyn1:'潛能量高漲 1 層',dyn2:'潛能量高漲 2 層',dyn3:'潛能量高漲 3 層'};
 function icon(d){const left=d.to>1e8?'':Math.max(0,d.to-S.t).toFixed(0),name=ICON[d.label];
-  if(name)return `<span class="ic" title="${name}"><img src="icons/${d.label}.png" alt="${name}"></span>${left}`;
+  if(name){const n=d.label.startsWith('dyn')?+d.label[3]:0;
+    return `<span class="ic" title="${name}"><img src="icons/${n?'dynamis':d.label}.png" alt="${name}">${n>1?`<b class="stk">${n}</b>`:''}</span>${left}`}
   const k=d.label+d.color;if(!icons[k]){const c=document.createElement('canvas');c.width=48;c.height=56;const g=c.getContext('2d');
   g.fillStyle=d.color;g.fillRect(2,2,44,52);g.strokeStyle='#fff8';g.lineWidth=2;g.strokeRect(3,3,42,50);g.fillStyle='#fff';g.textAlign='center';g.textBaseline='middle';
   const t=d.label.slice(0,2);g.font=`700 ${t.length>1?19:28}px "Noto Sans TC",sans-serif`;g.fillText(t,24,29);icons[k]=c.toDataURL()}
