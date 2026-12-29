@@ -479,7 +479,8 @@ function events(){
   const A=actors,Ad=boss.a,Gr=boss.g;
   // 開場：連線、月環、扇形、分攤
   if(S.t>=T.tether&&S.t<T.donut&&S.t0<T.donut){
-    if(S.holder!=='MT'&&S.holder!=='ST')for(const r of[S.gt,myRole===S.at&&!auto()?S.at:S.gt]){const a=A[r],h=A[S.holder],len=dist(Ad,h),pr=((a.x-Ad.x)*(h.x-Ad.x)+(a.z-Ad.z)*(h.z-Ad.z))/(len||1);
+    // 誰穿過連線誰就接走，線在另一個坦身上也能再接回來
+    for(const r of[S.gt,myRole===S.at&&!auto()?S.at:S.gt]){const a=A[r],h=A[S.holder],len=dist(Ad,h),pr=((a.x-Ad.x)*(h.x-Ad.x)+(a.z-Ad.z)*(h.z-Ad.z))/(len||1);
       if(!S.dead[r]&&pr>0.8&&pr<len-0.3&&segDist(Ad,h,a)<0.8)S.holder=r}
     setLine(prop('tether',()=>makeLine(0xff5040)),Ad,A[S.holder])}
   at('donut',T.donut,()=>{drop('tether');const h=A[S.holder];S.danceDir=angOf(h.x-Ad.x,h.z-Ad.z);
