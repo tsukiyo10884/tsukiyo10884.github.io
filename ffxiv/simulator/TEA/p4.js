@@ -1,6 +1,6 @@
 // 絕亞 P4：終審判決、未來觀測 α、未來觀測 β、神聖大審判與時間干涉
 // 打法照繁中服魚子醬的攻略（BV1DD4y1t7LZ）。
-// 秒數照公開時間軸（cactbot）並終審判決的讀條時間對過繁中服實戰錄影（youtube Otsh-H4K2Kg），範圍大小、地火圈的排法和分身位置是照攻略俯視圖估的。
+// 秒數照公開時間軸（cactbot）並秒數對過繁中服實戰錄影（youtube Otsh-H4K2Kg、-qZuKaJswd8、szQ-iL2zLSk；終審判決只看第一支，時間干涉的籠子沒有影片），範圍大小、地火圈的排法和分身位置是照攻略俯視圖估的。
 'use strict';
 window.TEA_P4 = api => {
   // ===== 估計值：範圍大小（CFG）和時間（T，秒，各階段從 0 起算） =====
@@ -16,9 +16,9 @@ window.TEA_P4 = api => {
   };
   const T = {
     finalWord: {DEBUFF: 4, M1: 7.1, R1: 11.1, MARCH: 12.5, MARCH_END: 16.5, M2: 18.3, R2: 22.3, S1: 33, S2: 40, END: 42},
-    fateA: {SHOW: 9, DEBUFF: 14, ORDER2: 19, HIDE: 24, CAST: 8, BACK: 32, M1: 36.5, R1: 38, HIT: 40, M2: 40.5, R2: 42, END: 44},
-    fateB: {BUFF: 10, SIGHT: 22, DONUT: 28, HIDE: 36, CAST: 10, MARCH: 50, MARCH_END: 54, JUMP: 58, SPREAD: 62, HIT: 67, END: 69},
-    judgment: {J: [0, 22], REVEAL: [4.5, 6, 7.5], BOOM: [11, 13, 15], GRACE: [18, 40], CAGES: 44, CAGE: [58, 61.5, 65, 68.5, 72, 75.5], END: 78},
+    fateA: {SHOW: 10, DEBUFF: 15.5, ORDER2: 21, HIDE: 26, CAST: 8, BACK: 32, M1: 34.5, R1: 36, HIT: 38.5, M2: 40.5, R2: 42, CROSS: 43, END: 47},
+    fateB: {BUFF: 10, SIGHT: 29.5, DONUT: 31, HIDE: 37, CAST: 10, MARCH: 47.5, MARCH_END: 51.5, JUMP: 54.5, SPREAD: 61, HIT: 66, END: 70},
+    judgment: {J: [0, 22], REVEAL: [6.4, 8.4, 10.4], BOOM: [14.2, 16.4, 18.4], GRACE: [20, 42], CAGES: 44, CAGE: [58, 61.5, 65, 68.5, 72, 75.5], END: 78},
   };
   const {ROLES, TH, DPS, actors: A, THREE, scene, flash, fail, wipe, at, alive, within, prop, drop, at2, circle, groundMesh,
     dist, P, shuffle, pick, polar, al, auto, angOf, cross} = api;
@@ -227,7 +227,7 @@ window.TEA_P4 = api => {
     id: 'p4b', label: 'P4 未來觀測 α（一測）', strat: '魚子醬野隊打法', floor: 'p4', end: FA.END,
     segs: [[0, '預習'], [FA.HIDE, '就位'], [FA.M1 - 1, '執行']],
     enemies: P4ENEMY,
-    casts: [[0, 4, '未來觀測α', 'al'], [FA.CAST, 20, '未來確定α', 'al']],
+    casts: [[0, 4, '未來觀測α', 'al'], [FA.CAST, 22, '未來確定α', 'al']],
     setup() {
       const a = shuffle(ROLES);
       const kind = Object.fromEntries(a.map((r, i) => [r, i === 0 ? 'big' : i === 1 ? 'share' : i < 5 ? 'bolt' : 'none']));
@@ -261,7 +261,7 @@ window.TEA_P4 = api => {
       const s = S(), t = s.t;
       boss();
       track();
-      if ((t >= FA.SHOW && t < FA.HIDE) || (t >= FA.BACK && t < FA.HIT + 1)) CLONES.forEach((d, i) => clone('clone' + i, d));
+      if ((t >= FA.SHOW && t < FA.HIDE) || (t >= FA.BACK && t < FA.CROSS + 1)) CLONES.forEach((d, i) => clone('clone' + i, d));
       else CLONES.forEach((_, i) => drop('clone' + i));
       // 預習：分身依序演出第一次命令 → 自己的點名（同時分身放雷射）→ 第二次命令
       if (t >= FA.SHOW && t < FA.HIDE) ghost(t < FA.DEBUFF ? s.o[0] : t < FA.ORDER2 ? null : s.o[1]); else drop('ghost');
@@ -275,8 +275,6 @@ window.TEA_P4 = api => {
       judgeOrder('o1', s.o[0], FA.M1, FA.R1);
       judgeOrder('o2', s.o[1], FA.M2, FA.R2);
       at('hit', FA.HIT, () => {
-        firing(s).forEach(d => cross(polar(d, R * 1.14), d * D2R, CFG.CLONE_HW));
-        for (const r of alive()) if (firing(s).some(d => inCross(A[r], d))) fail(r, '被分身的十字雷射打到');
         const by = k => ROLES.filter(r => s.kind[r] === k);
         const big = by('big')[0], share = by('share')[0];
         blast(A[big], CFG.BIG_R, 0xffa030); blast(A[share], CFG.SHARE_R, 0x3fd0c0);
@@ -288,6 +286,10 @@ window.TEA_P4 = api => {
           if (dist(A[r], A[share]) < CFG.SHARE_R) fail(r, '帶電跑進分攤圈');
           for (const o of within(A[r], CFG.BOLT_GAP)) if (o !== r) fail(o, `和 ${r} 的電重疊`);
         }
+      });
+      at('cross', FA.CROSS, () => {
+        firing(s).forEach(d => cross(polar(d, R * 1.14), d * D2R, CFG.CLONE_HW));
+        for (const r of alive()) if (firing(s).some(d => inCross(A[r], d))) fail(r, '被分身的十字雷射打到');
       });
     },
     summary() {
