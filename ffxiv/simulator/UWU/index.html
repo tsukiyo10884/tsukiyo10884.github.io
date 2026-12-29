@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>絕神兵模擬器</title>
+<meta name="description" content="FF14 絕神兵破壊作戦（UWU）走位機制練習（新ミント式）">
+<style>
+:root{color-scheme:dark;--bg:#0d0b0a;--ink:#f3ece4;--panel:rgba(18,14,12,.82);--line:rgba(255,190,120,.25);--acc:#ff7a2f;--ok:#7be38b;--bad:#ff5a5a}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font:14px/1.45 "Noto Sans TC",system-ui,sans-serif}
+#c{position:fixed;inset:0;display:block}
+.p{position:fixed;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+button,select{font:inherit;color:var(--ink);background:#2a201b;border:1px solid var(--line);border-radius:8px;padding:6px 10px;min-height:36px;cursor:pointer}
+button:hover{background:#3a2b22}button:focus-visible,select:focus-visible{outline:2px solid var(--acc)}
+h1{font-size:16px;margin:0 0 6px}
+#top{top:10px;left:50%;transform:translateX(-50%);min-width:340px;text-align:center}
+.bar{height:8px;background:#000a;border-radius:4px;overflow:hidden;margin-top:4px}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ffb066,#ff6a2a)}
+#clock{font-size:12px;opacity:.7}
+.drag{cursor:move;user-select:none;touch-action:none}
+#todo{margin-top:4px;color:#ffd35a;font-weight:700;min-height:1.45em}
+#party .r>span:last-child{display:flex;gap:6px;align-items:center}
+.ic{display:inline-flex;align-items:center;gap:2px;font-size:12px}.ic img{height:24px;width:auto}
+#side{top:10px;right:10px;width:240px;display:grid;gap:8px;max-height:calc(100vh - 20px);overflow:auto}
+#side label{display:grid;gap:3px;font-size:13px}
+#side small{opacity:.7;font-size:12px}
+#shead{display:flex;justify-content:space-between;align-items:center;margin:0}
+#smin{min-height:28px;padding:0 10px;line-height:1}
+#side.min>:not(#shead){display:none!important}
+#side.min{width:auto;gap:0}
+.chk{display:flex!important;align-items:center;gap:6px}
+#bar{bottom:12px;left:50%;transform:translateX(-50%);display:flex;gap:10px;align-items:flex-end}
+.sk{position:relative;width:78px;height:60px;border-radius:10px;border:1px solid var(--line);background:#2a201b;display:grid;place-items:center;font-size:12px;overflow:hidden}
+.sk b{position:absolute;top:2px;left:4px;font-size:10px;opacity:.85}
+.sk .cdt{position:absolute;inset:0;display:grid;place-items:center;font-size:18px;font-weight:700}
+.sk .cd{position:absolute;inset:auto 0 0 0;background:#000b;height:0}
+#mycast{display:none;position:absolute;bottom:calc(100% + 6px);left:0;width:200px;font-size:12px;text-shadow:0 1px 2px #000}
+#mycast .tr{position:relative;height:10px;border-radius:5px;background:#000a;border:1px solid var(--line);overflow:hidden}
+#mycastbar{height:100%;width:0;background:#ffd080}
+#buffs{display:flex;gap:6px;align-items:center;flex-wrap:wrap;max-width:320px}
+.bf{font-size:12px;padding:3px 7px;border-radius:6px;background:#ffffff18}
+.keys{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px;align-items:center;font-size:13px}
+.keys button.wait{outline:2px solid var(--acc);background:#4a3222}
+#side input[type=number]{font:inherit;color:var(--ink);background:#2a201b;border:1px solid var(--line);border-radius:8px;padding:6px 10px}
+#toast{top:118px;left:50%;transform:translateX(-50%);display:none;font-weight:700;font-size:16px;border-color:var(--bad);color:#ffd0d0;white-space:nowrap}
+#result{top:50%;left:50%;transform:translate(-50%,-50%);display:none;width:min(480px,90vw);max-height:80vh;overflow:auto;text-align:center}
+#result h2{margin:0 0 8px;font-size:26px}
+#result ul{text-align:left;padding-left:18px}
+#guide{top:50%;left:50%;transform:translate(-50%,-50%);display:none;width:min(560px,92vw);max-height:82vh;overflow:auto;background:rgba(18,14,12,.97);z-index:5}
+#guide h3{margin:14px 0 4px;font-size:15px;color:#ffb066}#guide a{color:#7fc4ff}
+#guide ul{margin:0;padding-left:20px;line-height:1.8}
+.sk.off{opacity:.35}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="top" class="p"><div id="clock"></div><div id="todo">按「開始」</div></div>
+<div id="party" class="p sim-list"><h1 class="drag" title="拖曳可移動">小隊 <small style="opacity:.5;font-weight:400">（可拖曳）</small></h1><div id="plist"></div></div>
+<div id="enemy" class="p sim-list"><h1 class="drag" title="拖曳可移動">敵對列表 <small style="opacity:.5;font-weight:400">（可拖曳）</small></h1><div id="elist"></div></div>
+<div id="side" class="p">
+  <h1 id="shead"><span>絕神兵・練習設定</span><button id="smin" type="button" title="最小化／展開">–</button></h1>
+  <label>階段 <select id="phase">
+    <option value="p1">P1 迦樓羅</option><option value="p2">P2 伊弗利特</option><option value="p3">P3 泰坦</option><option value="p4">P4 追擊・爆擊</option><option value="p5">P5 亂擊～時間到</option></select></label>
+  <label>跑法 <select id="strat"><option value="minto">新ミント（新 minto）</option></select></label>
+  <label>模式 <select id="mode"><option value="play">練習</option><option value="demo">示範（全部電腦跑）</option></select></label>
+  <label>我的職責 <select id="role"></select></label>
+  <label>速度 <select id="speed"><option value="1">正常</option><option value="0.75">0.75 倍</option><option value="0.5">0.5 倍</option></select></label>
+  <label class="chk"><input type="checkbox" id="hint" checked> 顯示提示（關掉就自己跑）</label>
+  <button id="go" type="button">開始（R）</button>
+  <label>GCD（秒）<input type="number" id="gcd" min="1.5" max="3.5" step="0.01" value="2.5"></label>
+  <div class="keys"><span>疾跑</span><button id="kbsprint" type="button">1</button><span>防擊退</span><button id="kbarms" type="button">2</button><span>攻擊</span><button id="kbatk" type="button">3</button><span>極限技 LB</span><button id="kbintr" type="button">4</button></div>
+  <small id="kbhelp"></small>
+  <small id="note">只練走位、防擊退和坦克 LB 時機：傷害、補血、減傷、無敵、打王進度不模擬。範圍大小與多數時間點是估計值（見打法說明）。</small>
+  <button id="guideBtn" type="button">打法說明</button>
+</div>
+<div id="bar" class="p">
+  <div class="sk" id="sk1"><b id="lbsprint">1</b>疾跑<div class="cd"></div><div class="cdt"></div></div>
+  <div class="sk" id="sk2"><b id="lbarms">2</b>防擊退<div class="cd"></div><div class="cdt"></div></div>
+  <div class="sk" id="sk3"><b id="lbatk">3</b>攻擊<div class="cd"></div><div class="cdt"></div></div>
+  <div class="sk" id="sk4"><b id="lbintr">4</b>極限技 LB<div class="cd"></div><div class="cdt"></div></div>
+  <div id="mycast"><span>詠唱</span><div class="tr"><div id="mycastbar"></div></div></div>
+  <div id="buffs"></div>
+</div>
+<div id="guide" class="p">
+  <button id="gClose" type="button">關閉（Esc）</button>
+  <div id="gtext"></div>
+  <div id="gLinks">
+  <h3>攻略連結</h3>
+  <ul>
+    <li><a href="https://kazenoyume.github.io/ultimates/uwu-minto/" target="_blank" rel="noopener">新ミント 圖解（繁中，站位與時間的主要參考）</a></li>
+    <li><a href="https://github.com/quisquous/cactbot/blob/main/ui/raidboss/data/04-sb/ultimate/ultima_weapon_ultimate.txt" target="_blank" rel="noopener">cactbot 時間軸</a></li>
+    <li><a href="https://github.com/awgil/ffxiv_bossmod/tree/master/BossMod/Modules/Stormblood/Ultimate/UWU" target="_blank" rel="noopener">BossMod 機制模組</a></li>
+    <li><a href="https://eorzea-weather.com/raid/uwu-ultima" target="_blank" rel="noopener">eorzea-weather：新ミント時間軸解說</a></li>
+    <li><a href="https://www.youtube.com/watch?v=2b_lrJcMbf0" target="_blank" rel="noopener">驗證用實機影片：新みんとっと H1 視角全破（奏音おんぷ）</a></li>
+  </ul>
+  </div>
+</div>
+<div id="toast" class="p"></div>
+<div id="result" class="p"><h2 id="rTitle"></h2><ul id="rList"></ul><button id="again" type="button">再來一次（R）</button></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="../common.js?v=13"></script>
+<script src="engine.js?v=13"></script>
+<script src="models.js?v=13"></script>
+<script src="p1.js?v=13"></script>
+<script src="p2.js?v=13"></script>
+<script src="p3.js?v=13"></script>
+<script src="p4.js?v=13"></script>
+<script src="p5.js?v=13"></script>
+<script src="main.js?v=13"></script>
+</body>
+</html>
