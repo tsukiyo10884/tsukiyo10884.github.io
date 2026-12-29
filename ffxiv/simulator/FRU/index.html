@@ -137,7 +137,7 @@ h1{font-size:16px;margin:0 0 6px}
 'use strict';
 // ===== 可調參數（範圍大小為估計值，之後依實測校正）=====
 const CFG={R:20,SPEED:6,SPRINT:1.3,SPRINT_DUR:10,SPRINT_CD:60,ATK_CD:2.5,ARMS_DUR:6,ARMS_CD:120,ATK_LOCK:1,CAST_T:1.5,SLIDE:0.5,QUEUE:0.5,
-  MARK_R:9,SLIDE_LEN:31,SLIDE_SPD:24};
+  MARK_R:9.9,SLIDE_LEN:31,SLIDE_SPD:24};
 const ROLES=['MT','ST','H1','H2','D1','D2','D3','D4'],TH=['MT','ST','H1','H2'],DPS=['D1','D2','D3','D4'];
 const CAST_ROLES=['H1','H2','D4'];
 const RCOL={T:0x3d7bff,H:0x3fbf5a,D:0xe04848};
@@ -176,16 +176,55 @@ function textSprite(txt,col,sx,sy){const sp=new THREE.Sprite(new THREE.SpriteMat
   g.lineWidth=14;g.strokeStyle='#000c';g.strokeText(txt,256,68);g.fillStyle=col;g.fillText(txt,256,68)}),transparent:true,depthTest:false}));
   sp.scale.set(sx*2,sy,1);sp.renderOrder=10;return sp}
 
-// 地板：自己設計的簡單場地，保留站位要用的圓圈、八方線和刻度
-function floorTex(bg,line,hi){return canvasTex(1024,1024,g=>{const c=512,R=500;
-  g.translate(c,c);g.fillStyle=bg;g.beginPath();g.arc(0,0,R,0,7);g.fill();
-  g.strokeStyle=line;g.lineWidth=2;g.globalAlpha=.35;for(let v=-R;v<=R;v+=R/8){const h=Math.sqrt(R*R-v*v);g.beginPath();g.moveTo(v,-h);g.lineTo(v,h);g.moveTo(-h,v);g.lineTo(h,v);g.stroke()}
-  g.globalAlpha=1;g.lineWidth=4;for(const k of[.2,.45,.7,.85]){g.beginPath();g.arc(0,0,R*k,0,7);g.stroke()}
-  for(let i=0;i<8;i++){const a=i*Math.PI/4;g.lineWidth=i%2?3:6;g.beginPath();g.moveTo(Math.sin(a)*R*.2,-Math.cos(a)*R*.2);g.lineTo(Math.sin(a)*R,-Math.cos(a)*R);g.stroke()}
-  g.strokeStyle=hi;g.lineWidth=5;for(let i=0;i<32;i++){const a=i*Math.PI/16,r=i%4?R*.94:R*.9;g.beginPath();g.moveTo(Math.sin(a)*r,-Math.cos(a)*r);g.lineTo(Math.sin(a)*R,-Math.cos(a)*R);g.stroke()}
-  g.lineWidth=14;g.beginPath();g.arc(0,0,R-7,0,7);g.stroke()})}
-const FLOORS={p1:floorTex('#3b3b46','#8b8ba0','#d8b25a'),p2:floorTex('#1c4a78','#7fb4e0','#dff2ff'),p3:floorTex('#221d52','#6d64c0','#c9bfff'),
-  p4:floorTex('#122f4a','#4d86b0','#d0c0ff'),p5:floorTex('#4a3320','#a8805a','#ffe2a8')};
+// 地板照遊戲俯視圖手描（R=500px 對應場地半徑 20）
+function floorTex(draw){return canvasTex(1024,1024,g=>{const R=500;g.translate(512,512);g.save();g.beginPath();g.arc(0,0,R,0,7);g.clip();draw(g,R);g.restore()})}
+const disc=(g,r,fill)=>{g.fillStyle=fill;g.beginPath();g.arc(0,0,r,0,7);g.fill()};
+const ring=(g,r,w,col,x=0,y=0)=>{g.strokeStyle=col;g.lineWidth=w;g.beginPath();g.arc(x,y,r,0,7);g.stroke()};
+const seg=(g,a,r0,r1,w,col,off=0)=>{const s=Math.sin(a),c=-Math.cos(a);g.strokeStyle=col;g.lineWidth=w;g.beginPath();g.moveTo(s*r0-c*off,c*r0+s*off);g.lineTo(s*r1-c*off,c*r1+s*off);g.stroke()};
+// P1：中央浮雕圓盤、淺色石磚環、八向放射線、外圈菱格
+function floorP1(g,R){const T=Math.PI*2;
+  disc(g,R,'#2c2d35');
+  disc(g,R*.9,'#4a443c');                                            // 菱格帶
+  g.save();g.beginPath();g.arc(0,0,R*.9,0,7);g.arc(0,0,R*.8,0,7,true);g.clip();
+  for(let i=0;i<96;i++){const a=i*T/96;for(const k of[1,-1]){g.strokeStyle='#a89572';g.lineWidth=2.5;g.beginPath();g.moveTo(Math.sin(a)*R*.8,-Math.cos(a)*R*.8);g.lineTo(Math.sin(a+k*T/40)*R*.9,-Math.cos(a+k*T/40)*R*.9);g.stroke()}}g.restore();
+  disc(g,R*.8,'#8d816d');disc(g,R*.71,'#463f37');disc(g,R*.66,'#a2957f');
+  for(const [r0,r1,n] of[[.49,.545,56],[.545,.60,64],[.60,.66,72],[.71,.80,88]])for(let i=0;i<n;i++)seg(g,(i+(r0*100%2)/2)*T/n,R*r0,R*r1,2,'#4b4338');
+  for(const r of[.545,.60,.66,.685,.71,.755,.80,.90,.935,.97])ring(g,R*r,r>.9?5:3,r>.9?'#8b8577':'#3a332b');
+  for(let i=0;i<64;i++)seg(g,i*T/64,R*.9,R,3,'#55525a');
+  disc(g,R*.49,'#4c453d');for(let i=0;i<64;i++)seg(g,i*T/64,R*.45,R*.485,13,'#776d5f'); // 齒狀邊
+  disc(g,R*.45,'#655c52');ring(g,R*.45,6,'#2f2a25');ring(g,R*.40,3,'#8a7f6e');ring(g,R*.22,3,'#4a423a');
+  g.strokeStyle='#3f3831';g.lineCap='round';                          // 浮雕（樹狀紋）
+  const branch=(x,y,a,len,d)=>{const nx=x+Math.sin(a)*len,ny=y-Math.cos(a)*len;g.lineWidth=d*2.4;g.beginPath();g.moveTo(x,y);g.quadraticCurveTo(x+Math.sin(a-.4)*len*.6,y-Math.cos(a-.4)*len*.6,nx,ny);g.stroke();if(d>1){branch(nx,ny,a-.6,len*.72,d-1);branch(nx,ny,a+.6,len*.72,d-1)}};
+  for(const a of[-.55,0,.55])branch(0,R*.1,a,R*.15,4);branch(0,R*.1,Math.PI,R*.14,3);
+  for(let i=0;i<8;i++){const a=i*T/8;for(const off of[-13,0,13]){seg(g,a,R*.49,R*.9,off?3:6,'#2e2822',off)}seg(g,a,R*.9,R,8,'#7d786c')}}
+// P2：藍色冰面、中央八角雪花、兩道細圓
+function floorP2(g,R){const T=Math.PI*2,gr=g.createRadialGradient(0,0,0,0,0,R);gr.addColorStop(0,'#33409a');gr.addColorStop(.5,'#2450ae');gr.addColorStop(1,'#2b63bd');
+  disc(g,R,gr);
+  for(let i=0;i<900;i++){const a=(i*2.399)%T,r=R*Math.sqrt((i+.5)/900);g.fillStyle=i%3?'#ffffff0d':'#0a1a600f';g.beginPath();g.arc(Math.sin(a)*r,Math.cos(a)*r,6+i%11,0,7);g.fill()}
+  ring(g,R*.80,5,'#10195a');ring(g,R*.42,8,'#121a58');ring(g,R*.80-9,2,'#7fb2ee');ring(g,R*.42-11,2,'#7fb2ee');ring(g,R*.99,14,'#6fa8e855');
+  const chevron=(a,r,w,len,col,lw)=>{const s=Math.sin(a),c=-Math.cos(a);g.strokeStyle=col;g.lineWidth=lw;g.beginPath();g.moveTo(s*(r-len)-c*w,c*(r-len)+s*w);g.lineTo(s*r,c*r);g.lineTo(s*(r-len)+c*w,c*(r-len)-s*w);g.stroke()};
+  for(let i=0;i<8;i++){const a=i*T/8,dark=i%2?'#181c62':'#1b2474';
+    seg(g,a,0,R*.40,9,dark);for(const [r,w] of[[.17,26],[.27,34],[.36,22]])chevron(a,R*r,w,R*.06,dark,7);
+    chevron(a,R*.30,R*.075,R*.16,'#2a2f86',5);
+    seg(g,a,R*.44,R*.93,4,'#7fb6f0');for(const [r,w] of[[.55,30],[.66,40],[.89,30]])chevron(a,R*r,w,R*.055,'#8cc4f7',5);
+    for(const off of[-30,30])seg(g,a,R*.50,R*.62,3,'#5d93e0',off)}
+  g.strokeStyle='#161a5c';g.lineWidth=5;for(let i=0;i<8;i++){const a=(i+.5)*T/8;g.beginPath();g.moveTo(Math.sin(a-.39)*R*.2,-Math.cos(a-.39)*R*.2);g.lineTo(Math.sin(a)*R*.1,-Math.cos(a)*R*.1);g.lineTo(Math.sin(a+.39)*R*.2,-Math.cos(a+.39)*R*.2);g.stroke()}}
+// P3／P4：深藍底、方格、以場邊六點為圓心的相交大圓
+function floorP3(g,R){const T=Math.PI*2;disc(g,R,'#191a55');
+  for(let v=-6;v<=6;v++){const p=v*R/6,h=Math.sqrt(Math.max(0,R*R-p*p));g.strokeStyle='#4a4fa055';g.lineWidth=7;g.beginPath();g.moveTo(p,-h);g.lineTo(p,h);g.moveTo(-h,p);g.lineTo(h,p);g.stroke()}
+  for(let x=-6;x<6;x++)for(let y=-6;y<6;y++){const cx=(x+.5)*R/6,cy=(y+.5)*R/6;ring(g,R/14,3,'#0d0e3888',cx,cy);ring(g,R/24,2,'#4c52a844',cx,cy)}
+  for(let i=0;i<6;i++){const a=i*T/6,x=Math.sin(a)*R,y=-Math.cos(a)*R;ring(g,R,9,'#6f5ab855',x,y);ring(g,R,3,'#b49ae0aa',x,y)}
+  for(const r of[.14,.27,.36])ring(g,R*r,4,'#6d63b877');for(let i=0;i<24;i++)seg(g,i*T/24,R*.14,R*.36,2,'#7a70c455');
+  ring(g,R*.995,10,'#05061c')}
+// P5：棕色底、方格、圓形花紋、中央放射紋
+function floorP5(g,R){const T=Math.PI*2;disc(g,R,'#4a2c1f');
+  for(let x=-6;x<6;x++)for(let y=-6;y<6;y++){g.fillStyle=(x+y)&1?'#00000018':'#ffffff08';g.fillRect(x*R/6,y*R/6,R/6,R/6);ring(g,R/13,3,'#8a634455',(x+.5)*R/6,(y+.5)*R/6)}
+  for(let v=-6;v<=6;v++){const p=v*R/6,h=Math.sqrt(Math.max(0,R*R-p*p));g.strokeStyle='#8a6344aa';g.lineWidth=2;g.beginPath();g.moveTo(p,-h);g.lineTo(p,h);g.moveTo(-h,p);g.lineTo(h,p);g.stroke()}
+  for(let i=0;i<6;i++){const a=i*T/6;ring(g,R*.22,3,'#b4875a88',Math.sin(a)*R*.22,-Math.cos(a)*R*.22)}
+  for(const r of[.22,.44,.5])ring(g,R*r,4,'#b4875a99');for(let i=0;i<16;i++)seg(g,i*T/16,R*.1,R*.44,3,'#a8794f88');
+  for(let i=0;i<48;i++)seg(g,i*T/48,R*.44,R*.5,3,'#a8794f88');ring(g,R*.99,12,'#d8b070')}
+const P3F=floorTex(floorP3);
+const FLOORS={p1:floorTex(floorP1),p2:floorTex(floorP2),p3:P3F,p4:P3F,p5:floorTex(floorP5)};
 const floorTop=new THREE.Mesh(new THREE.CircleGeometry(CFG.R,96),new THREE.MeshBasicMaterial({map:FLOORS.p1}));floorTop.rotation.x=-Math.PI/2;scene.add(floorTop);
 {const m=new THREE.Mesh(new THREE.CylinderGeometry(CFG.R+.4,CFG.R-1,2,96,1,true),new THREE.MeshLambertMaterial({color:0x2a2636,side:THREE.DoubleSide}));m.position.y=-1.02;scene.add(m)}
 for(const [t,deg] of[['A',0],['1',45],['B',90],['2',135],['C',180],['3',225],['D',270],['4',315]]){const p=polar(deg,CFG.MARK_R);scene.add(SIM.marker(t,p.x,p.z))}
@@ -546,22 +585,24 @@ function setupP2(){
   const white=pick([0,45,90,135,180,225,270,315]);
   const r1=mod(white+pick([45,90,135,180,225]),360),reds=[r1,mod(r1+90,360)].map(d=>d===white?mod(d+180,360):d);
   note(`鏡中奇遇：白鏡 ${dirName(white)}，紅鏡 ${reds.map(dirName).join('、')}`);
-  const mP=d=>polar(d,19.5),bossP=polar(white+180,8),melee=['MT','ST','D1','D2'],isM=r=>melee.includes(r);
+  const mP=d=>polar(d,19),bossP=polar(white+180,8),melee=['MT','ST','D1','D2'],isM=r=>melee.includes(r);
   cast(86,3,'鏡中奇遇');
   obj(89,120,()=>mk(makeHourglass(0x60a0ff,'白鏡'),mP(white)));
   for(const d of reds)obj(89,120,()=>mk(makeHourglass(0xff5060,'紅鏡'),mP(d)));
   bmove(94,'boss',bossP);
-  const fan={MT:-60,ST:-20,D1:20,D2:60,H1:-60,H2:-20,D3:20,D4:60};
-  const around=(src,face,r)=>{const q=polar(face+fan[r],3);return P(src.x+q.x,src.z+q.z)};
-  go(ROLES,92,r=>isM(r)?around(bossP,white,r):around(mP(white),white+180,r));
-  tip(ROLES,92,r=>isM(r)?`近戰組：王在白鏡（${dirName(white)}）對面，王腳下誘導`:`遠程組：到白鏡（${dirName(white)}）腳下誘導`);
+  // 扇形很長：王身邊的人背對鏡子散，鏡子腳下的人貼著場邊左右散（角度相對「朝場中」）
+  const fanB={MT:-60,ST:-20,D1:20,D2:60},fanM={MT:-105,ST:-75,D1:75,D2:105,H1:-105,H2:-75,D3:75,D4:105};
+  const at3=(src,deg)=>{const q=polar(deg,3);return P(src.x+q.x,src.z+q.z)};
+  const byBoss=r=>at3(bossP,white+180+fanB[r]),byMirror=(d,r)=>at3(mP(d),d+180+fanM[r]);
+  go(ROLES,92,r=>isM(r)?byBoss(r):byMirror(white,r));
+  tip(ROLES,92,r=>isM(r)?`近戰組：王在白鏡（${dirName(white)}）對面，站王背對鏡子那側誘導`:`遠程組：到白鏡（${dirName(white)}）腳下，貼場邊左右散`);
   cast(99,4,'鐮形迴旋踢');
-  const scythe=(t,src)=>{aoe(t,N(src,4.5,20),'被月環打到',{col:0x90d0ff});cones(t+.05,src,()=>nearest(src,4),16,'吃到別人的扇形',{len:14})};
+  const scythe=(t,src)=>{aoe(t,N(src,4.5,20),'被月環打到',{col:0x90d0ff});cones(t+.05,src,()=>nearest(src,4),16,'吃到別人的扇形',{len:45})};
   scythe(103.1,bossP);scythe(103.1,mP(white));
   const gap=(x,y)=>Math.min(mod(x-y,360),mod(y-x,360));
   const best=(from)=>reds.slice().sort((x,y)=>gap(x,from)-gap(y,from)||mod(x-from,360)-mod(y-from,360))[0];
   const rR=best(white),rM=reds.find(d=>d!==rR);
-  go(ROLES,103.5,r=>around(mP(isM(r)?rM:rR),(isM(r)?rM:rR)+180,r));
+  go(ROLES,103.5,r=>byMirror(isM(r)?rM:rR,r));
   tip(ROLES,103.5,r=>`往紅鏡：${isM(r)?'近戰':'遠程'}組去 ${dirName(isM(r)?rM:rR)}`);
   for(const d of reds)scythe(113.2,mP(d));
   // 強放逐
