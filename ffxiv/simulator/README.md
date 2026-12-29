@@ -161,6 +161,15 @@
   - 只看一支：其他一運讀條、終審判決讀條
   - 估計值：一運劍的判定與真心出現時間、二運後續飛機／末世宣言／踩塔（整體平移）、時間干涉的籠子落下時間（通關影片都在籠子落下前打完）、未來觀測的預習段與行動／靜止判定（抽格看不準確切瞬間），以及多數範圍大小和站位距離
   - 沒有手動玩過，只跑過電腦自動測試
+- `UCOB`：2026-12-29 加入，Tuufless 和 minto 兩套跑法。
+  - 影片（繁中服通關）：minto <https://www.youtube.com/watch?v=OjwnrgXKsGE>、<https://www.youtube.com/watch?v=_Vf3AxZdHTc>；Tuufless <https://www.youtube.com/watch?v=KFDEme2dyE4>、<https://www.youtube.com/watch?v=CXKkgoIZ7mw>
+  - 有核對：第七靈災的坦克 LB3（四支）、群龍的 LB3（一支）、Tuufless 場地標記（兩支的小地圖）。Tuufless 的 P2 五龍俯衝照 <https://www.bilibili.com/video/BV14q4y1876F>
+  - 和影片不同：minto 的 P2 五龍俯衝開坦克 LB3（照みんとっと的解說和使用者決定），兩支 minto 通關影片在這裡都沒開
+  - 沒核對到：其他機制的出現順序、時間、範圍、預兆特效和動畫；場地地板沒照俯視圖手描
+  - 估計值：多數範圍大小、移動距離、黑球速度、核爆地板走法、LB 時間窗。BossMod 的連鎖閃電、黑球爆炸、白翼範圍和冰龍點人方式跟目前的值不同，還沒改
+  - Tuufless P2 逆放放不了的小龍排列，替代引導點是程式自訂的規則
+  - 圖示：雷點名、火屬性耐性降低、魔力過敏症借用 TEA／P8S 的圖，寒冰是文字，待使用者提供
+  - 沒有手動玩過，也沒有從每個時間軸段落開打，只跑過電腦自動測試
 
 ## 核對來源（2026-12-29）
 
