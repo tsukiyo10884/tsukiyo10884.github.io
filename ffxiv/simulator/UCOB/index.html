@@ -1,0 +1,1195 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>絕巴哈模擬器</title>
+<meta name="description" content="FF14 絕巴哈姆特 P1～P5 走位機制練習（Tuufless／minto 兩套打法）">
+<style>
+:root{color-scheme:dark;--bg:#0d0b0a;--ink:#f3ece4;--panel:rgba(18,14,12,.82);--line:rgba(255,190,120,.25);--acc:#ff7a2f;--ok:#7be38b;--bad:#ff5a5a}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font:14px/1.45 "Noto Sans TC",system-ui,sans-serif}
+#c{position:fixed;inset:0;display:block}
+.p{position:fixed;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+button,select{font:inherit;color:var(--ink);background:#2a201b;border:1px solid var(--line);border-radius:8px;padding:6px 10px;min-height:36px;cursor:pointer}
+button:hover{background:#3a2b22}button:focus-visible,select:focus-visible{outline:2px solid var(--acc)}
+h1{font-size:16px;margin:0 0 6px}
+#top{top:10px;left:50%;transform:translateX(-50%);min-width:340px;text-align:center}
+.bar{height:8px;background:#000a;border-radius:4px;overflow:hidden;margin-top:4px}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ffb066,#ff6a2a)}
+#clock{font-size:12px;opacity:.7}
+.drag{cursor:move;user-select:none;touch-action:none}
+#todo{margin-top:4px;color:#ffd35a;font-weight:700;min-height:1.45em}
+#party .r>span:last-child{display:flex;gap:6px;align-items:center}
+.ic{display:inline-flex;align-items:center;gap:2px;font-size:12px}.ic img{height:24px;width:auto}
+#side{top:10px;right:10px;width:240px;display:grid;gap:8px;max-height:calc(100vh - 20px);overflow:auto}
+#side label{display:grid;gap:3px;font-size:13px}
+#side small{opacity:.7;font-size:12px}
+#shead{display:flex;justify-content:space-between;align-items:center;margin:0}
+#smin{min-height:28px;padding:0 10px;line-height:1}
+#side.min>:not(#shead){display:none!important}
+#side.min{width:auto;gap:0}
+.chk{display:flex!important;align-items:center;gap:6px}
+#bar{bottom:12px;left:50%;transform:translateX(-50%);display:flex;gap:10px;align-items:flex-end}
+.sk{position:relative;width:78px;height:60px;border-radius:10px;border:1px solid var(--line);background:#2a201b;display:grid;place-items:center;font-size:12px;overflow:hidden}
+.sk b{position:absolute;top:2px;left:4px;font-size:10px;opacity:.85}
+.sk .cdt{position:absolute;inset:0;display:grid;place-items:center;font-size:18px;font-weight:700}
+.sk .cd{position:absolute;inset:auto 0 0 0;background:#000b;height:0}
+#mycast{display:none;position:absolute;bottom:calc(100% + 6px);left:0;width:200px;font-size:12px;text-shadow:0 1px 2px #000}
+#mycast .tr{position:relative;height:10px;border-radius:5px;background:#000a;border:1px solid var(--line);overflow:hidden}
+#mycastbar{height:100%;width:0;background:#ffd080}
+#buffs{display:flex;gap:6px;align-items:center;flex-wrap:wrap;max-width:320px}
+.bf{font-size:12px;padding:3px 7px;border-radius:6px;background:#ffffff18}
+.keys{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px;align-items:center;font-size:13px}
+.keys button.wait{outline:2px solid var(--acc);background:#4a3222}
+#side input[type=number]{font:inherit;color:var(--ink);background:#2a201b;border:1px solid var(--line);border-radius:8px;padding:6px 10px}
+#toast{top:118px;left:50%;transform:translateX(-50%);display:none;font-weight:700;font-size:16px;border-color:var(--bad);color:#ffd0d0;white-space:nowrap}
+#result{top:50%;left:50%;transform:translate(-50%,-50%);display:none;width:min(480px,90vw);max-height:80vh;overflow:auto;text-align:center}
+#result h2{margin:0 0 8px;font-size:26px}
+#result ul{text-align:left;padding-left:18px}
+#guide{top:50%;left:50%;transform:translate(-50%,-50%);display:none;width:min(560px,92vw);max-height:82vh;overflow:auto;background:rgba(18,14,12,.97);z-index:5}
+#guide h3{margin:14px 0 4px;font-size:15px;color:#ffb066}
+#guide ul{margin:0;padding-left:20px;line-height:1.8}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="top" class="p"><div id="clock"></div><div id="todo">按「開始」</div></div>
+<div id="party" class="p sim-list"><h1 class="drag" title="拖曳可移動">小隊 <small style="opacity:.5;font-weight:400">（可拖曳）</small></h1><div id="plist"></div></div>
+<div id="enemy" class="p sim-list"><h1 class="drag" title="拖曳可移動">敵對列表 <small style="opacity:.5;font-weight:400">（可拖曳）</small></h1><div id="elist"></div></div>
+<div id="side" class="p">
+  <h1 id="shead"><span>絕巴哈・練習設定</span><button id="smin" type="button" title="最小化／展開">–</button></h1>
+  <label>階段 <select id="phase">
+    <option value="p1">P1 雙塔尼亞</option><option value="p2">P2 奈爾</option><option value="p3">P3 至尊巴哈姆特</option><option value="p4">P4 雙體</option><option value="p5">P5 黃金巴哈姆特</option></select></label>
+  <label>跑法 <select id="strat"><option value="tuu">Tuufless（2 補 4 DPS）</option><option value="minto">minto（3 補 3 DPS）</option></select></label>
+  <label>模式 <select id="mode"><option value="play">練習</option><option value="demo">示範（全部電腦跑）</option></select></label>
+  <label>我的職責 <select id="role"></select></label>
+  <label>速度 <select id="speed"><option value="1">正常</option><option value="0.75">0.75 倍</option><option value="0.5">0.5 倍</option></select></label>
+  <label class="chk"><input type="checkbox" id="hint" checked> 顯示提示（關掉就自己跑）</label>
+  <button id="go" type="button">開始（R）</button>
+  <label>GCD（秒）<input type="number" id="gcd" min="1.5" max="3.5" step="0.01" value="2.5"></label>
+  <div class="keys"><span>疾跑</span><button id="kbsprint" type="button">1</button><span>防擊退</span><button id="kbarms" type="button">2</button><span>攻擊</span><button id="kbatk" type="button">3</button></div>
+  <small id="kbhelp"></small>
+  <small id="note">只練走位：傷害、補血、減傷、坦克無敵與 LB 不模擬。範圍大小與部分時間點是估計值（見打法說明）。</small>
+  <button id="guideBtn" type="button">打法說明</button>
+</div>
+<div id="bar" class="p">
+  <div class="sk" id="sk1"><b id="lbsprint">1</b>疾跑<div class="cd"></div><div class="cdt"></div></div>
+  <div class="sk" id="sk2"><b id="lbarms">2</b>防擊退<div class="cd"></div><div class="cdt"></div></div>
+  <div class="sk" id="sk3"><b id="lbatk">3</b>攻擊<div class="cd"></div><div class="cdt"></div></div>
+  <div id="mycast"><span>詠唱</span><div class="tr"><div id="mycastbar"></div></div></div>
+  <div id="buffs"></div>
+</div>
+<div id="guide" class="p">
+  <button id="gClose" type="button">關閉（Esc）</button>
+  <div id="gtext"></div>
+</div>
+<div id="toast" class="p"></div>
+<div id="result" class="p"><h2 id="rTitle"></h2><ul id="rList"></ul><button id="again" type="button">再來一次（R）</button></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="../common.js?v=20261229e"></script>
+<script>
+{
+// ===== 可調參數（範圍大小與部分時間為估計值）=====
+const CFG={
+  R:22,SPEED:6,SPRINT:1.3,SPRINT_DUR:10,SPRINT_CD:60,ATK_CD:2.5,
+  ARMS_DUR:6,ARMS_CD:120,ATK_LOCK:1,CAST_T:1.5,SLIDE:0.5,QUEUE:0.5,
+  LINK_R:3.4,STACK_R:4,TOWER_R:3,DYN_IN:6,DYN_OUT:22,CHARIOT_R:8.6,CONE_HALF:45,SHAKER_HALF:45,
+  LIQUID_R:5,TWIST_R:1.1,ORB_SPEED:4.5,ORB_R:6
+};
+const $=id=>document.getElementById(id);
+const AUTO=location.hash==='#auto';
+const D2R=Math.PI/180;
+const P=(x,z)=>({x,z});
+const polar=(deg,r)=>P(Math.sin(deg*D2R)*r,-Math.cos(deg*D2R)*r); // 0＝北，順時針
+const angOf=(x,z)=>{let a=Math.atan2(x,-z);return a<0?a+2*Math.PI:a};
+const degOf=p=>angOf(p.x,p.z)/D2R;
+const angDiff=(a,b)=>{let d=Math.abs(a-b)%(2*Math.PI);return d>Math.PI?2*Math.PI-d:d};
+const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
+const rot=(p,deg)=>{const c=Math.cos(deg*D2R),s=Math.sin(deg*D2R);return P(p.x*c-p.z*s,p.x*s+p.z*c)}; // 順時針轉
+const add=(a,b)=>P(a.x+b.x,a.z+b.z);
+const toward=(a,b,d)=>{const l=dist(a,b)||1;return P(a.x+(b.x-a.x)/l*d,a.z+(b.z-a.z)/l*d)};
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const pick=a=>a[Math.random()*a.length|0];
+const clampR=(p,r=CFG.R-0.8)=>{const d=Math.hypot(p.x,p.z);return d>r?P(p.x*r/d,p.z*r/d):p};
+const lineDist=(a,b,p)=>{const dx=b.x-a.x,dz=b.z-a.z,l=Math.hypot(dx,dz)||1;return Math.abs((p.x-a.x)*dz-(p.z-a.z)*dx)/l};
+
+// ===== 打法：職位組成不同，名單和分組都跟著換 =====
+const STRATS={
+  tuu:{name:'Tuufless',roles:['MT','ST','H1','H2','D1','D2','D3','D4']},
+  minto:{name:'minto（3 補）',roles:['MT','ST','H1','H2','H3','D1','D2','D3']}
+};
+const ALL_ROLES=['MT','ST','H1','H2','H3','D1','D2','D3','D4'];
+const RCOL={M:0x3d7bff,S:0x3d7bff,H:0x3fbf5a,D:0xe04848};
+let ROLES=STRATS.tuu.roles,stratKey='tuu';
+const isTank=r=>r==='MT'||r==='ST';
+const isHeal=r=>r[0]==='H';
+const isDPS=r=>r[0]==='D';
+// 詠唱職業：補師；法系 DPS 在兩套打法裡代號不同
+const casts=r=>isHeal(r)||(stratKey==='tuu'?r==='D4':r==='D2');
+
+// ===== Three.js 場景 =====
+const canvas=$('c');
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+const scene=new THREE.Scene();
+const camera=new THREE.PerspectiveCamera(55,1,0.5,10000);
+scene.add(new THREE.HemisphereLight(0xfff0d0,0x33281a,0.95));
+const sun=new THREE.DirectionalLight(0xffffff,0.6);sun.position.set(10,30,15);scene.add(sun);
+function resize(){renderer.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()}
+addEventListener('resize',resize);resize();
+
+function canvasTex(w,h,draw){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'));const t=new THREE.CanvasTexture(c);t.anisotropy=8;return t}
+// 地板照遊戲俯視圖手描：P1／P4 是土褐色的岩盤，P2 是灰黑的網紋石盤，P3 是藍色放射晶面，P5 是金紅
+function floorTex(o){return canvasTex(2048,2048,g=>{g.translate(1024,1024);g.scale(1024/100,1024/100);
+  const TAU=Math.PI*2,disc=(r,c)=>{g.fillStyle=c;g.beginPath();g.arc(0,0,r,0,TAU);g.fill()},ring=(r,w,c)=>{g.strokeStyle=c;g.lineWidth=w;g.beginPath();g.arc(0,0,r,0,TAU);g.stroke()};
+  const ray=(a,r0,r1,w,c)=>{g.strokeStyle=c;g.lineWidth=w;g.beginPath();g.moveTo(Math.cos(a)*r0,Math.sin(a)*r0);g.lineTo(Math.cos(a)*r1,Math.sin(a)*r1);g.stroke()};
+  disc(100,o.base);
+  if(o.crystal)for(let i=0;i<72;i++){const a=i*TAU/72,r0=14+(i*37%23),r1=70+(i*53%28);g.fillStyle=i%2?o.a:o.b;g.beginPath();g.moveTo(Math.cos(a)*r0,Math.sin(a)*r0);g.lineTo(Math.cos(a-0.05)*r1,Math.sin(a-0.05)*r1);g.lineTo(Math.cos(a+0.05)*r1,Math.sin(a+0.05)*r1);g.fill()}
+  if(o.grid){g.save();g.beginPath();g.arc(0,0,94,0,TAU);g.clip();for(let v=-100;v<=100;v+=4.2){g.strokeStyle=o.a;g.lineWidth=.7;g.beginPath();g.moveTo(v,-100);g.lineTo(v,100);g.moveTo(-100,v);g.lineTo(100,v);g.stroke()}g.restore()}
+  if(o.spokes)for(let i=0;i<o.spokes;i++)ray(i*TAU/o.spokes,30,92,1.3,o.b);
+  for(const[r,w]of o.rings)ring(r,w,o.line);
+  for(let i=0;i<2600;i++){const a=Math.random()*TAU,d=Math.sqrt(Math.random())*96;g.fillStyle=i%2?'rgba(255,240,200,.07)':'rgba(0,0,0,.16)';g.beginPath();g.arc(Math.cos(a)*d,Math.sin(a)*d,.3+Math.random()*1.3,0,TAU);g.fill()}
+  ring(98.5,2,o.rim)})}
+const FLOORS={
+  p1:floorTex({base:'#5a4127',a:'#6d5334',b:'#4a341f',line:'#3a2816',rim:'#c9a86a',rings:[[62,1.4],[92,2.4],[30,1]],spokes:16}),
+  p2:floorTex({base:'#34302b',a:'#48423a',b:'#2a2622',line:'#1b1815',rim:'#9a917f',grid:true,rings:[[55,1.6],[94,3]]}),
+  p3:floorTex({base:'#16324e',a:'#24567e',b:'#1c4265',line:'#6fc4e8',rim:'#f1d28a',crystal:true,rings:[[12,1],[96,1.6]]}),
+  p5:floorTex({base:'#5a2414',a:'#8a4420',b:'#6d3018',line:'#e8b24a',rim:'#ffe19a',crystal:true,rings:[[12,1.2],[40,.8],[96,2]]})};
+FLOORS.p4=FLOORS.p1;
+const floorTop=new THREE.Mesh(new THREE.CircleGeometry(CFG.R,128),new THREE.MeshBasicMaterial({map:FLOORS.p1}));floorTop.rotation.x=-Math.PI/2;scene.add(floorTop);
+{const side=new THREE.Mesh(new THREE.CylinderGeometry(CFG.R,CFG.R,3,96,1,true),new THREE.MeshLambertMaterial({color:0x2c2418}));side.position.y=-1.5;scene.add(side);
+ const rim=new THREE.Mesh(new THREE.TorusGeometry(CFG.R,0.14,8,128),new THREE.MeshBasicMaterial({color:0xcfa85a}));rim.rotation.x=-Math.PI/2;scene.add(rim)}
+const SKY={p1:0x2b2018,p2:0x191a1e,p3:0x3a1c12,p4:0x2b2018,p5:0x6a3a14};
+
+function textSprite(txt,col,sx,sy){const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:canvasTex(256,128,g=>{
+  g.font='700 76px "Noto Sans TC",system-ui,sans-serif';g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';
+  g.lineWidth=16;g.strokeStyle='#000c';g.strokeText(txt,128,68);g.fillStyle=col;g.fillText(txt,128,68)}),transparent:true,depthTest:false}));
+  sp.scale.set(sx,sy,1);sp.renderOrder=10;return sp}
+
+// 場地標記（樣式和其他模擬器共用）
+const MARKS={tuu:{1:P(-9,-5),2:P(9,-5),3:P(0,10.5)},
+  minto:{A:P(0,-8),B:P(18.5,-6.5),C:P(-7,18.5),1:P(-9,-5),2:P(9,-5),3:P(0,10.5),4:P(0,0)}};
+const markGroup=new THREE.Group();scene.add(markGroup);
+function setMarks(k){while(markGroup.children.length)markGroup.remove(markGroup.children[0]);for(const[t,p]of Object.entries(MARKS[k]))markGroup.add(SIM.marker(t,p.x,p.z))}
+const LINKS=[P(-9,-5),P(9,-5),P(0,10.5)]; // 拘束器位置＝1、2、3 號場標
+
+// ===== 王與龍（簡化模型）=====
+function makeDragon(col,scale,ringR){const g=new THREE.Group(),model=new THREE.Group();model.scale.setScalar(scale);g.add(model);
+  const m=new THREE.MeshLambertMaterial({color:col,emissive:col,emissiveIntensity:.2,side:THREE.DoubleSide});
+  const part=(geo,x,y,z,rx=0,rz=0)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.rotation.set(rx,0,rz);model.add(o);return o};
+  part(new THREE.SphereGeometry(1.1,14,10),0,2.6,0).scale.set(1,0.9,1.5);
+  part(new THREE.CylinderGeometry(0.35,0.55,2,10),0,3.6,1.4,0.7);part(new THREE.ConeGeometry(0.55,1.5,8),0,4.6,2.4,Math.PI/2);
+  part(new THREE.ConeGeometry(0.5,3,8),0,2.2,-2.4,-Math.PI/2-0.2);
+  for(const s of[-1,1]){part(new THREE.CylinderGeometry(0.25,0.3,1.8,8),s*0.8,0.9,0.3);
+    const sh=new THREE.Shape();sh.moveTo(0,0);sh.lineTo(3.6,2.2);sh.lineTo(3,0.4);sh.lineTo(4.2,-0.2);sh.lineTo(2.2,-0.6);sh.lineTo(2.6,-1.6);sh.lineTo(0.3,-0.9);
+    const w=part(new THREE.ExtrudeGeometry(sh,{depth:.12,bevelEnabled:false}),s*0.8,3.2,-0.2);w.scale.x=s;w.rotation.y=s*0.35}
+  if(ringR){const ring=new THREE.Mesh(new THREE.RingGeometry(ringR,ringR+0.22,48,1,0.75*Math.PI,1.5*Math.PI),new THREE.MeshBasicMaterial({color:col,side:THREE.DoubleSide}));ring.rotation.x=-Math.PI/2;ring.position.y=0.05;g.add(ring)}
+  g.visible=false;scene.add(g);return g}
+const BOSS_DEF={tw:['雙塔尼亞',0x6aa0b8,1,3.2],nael:['奈爾‧神‧達納斯',0x9a4fc0,0.85,2.6],bah:['至尊巴哈姆特',0x7a1f1f,1.5,4.6],gold:['黃金巴哈姆特',0xe0a830,1.7,5.2]};
+const BOSS={};
+for(const[id,[name,col,sc,rr]]of Object.entries(BOSS_DEF))BOSS[id]={id,name,g:makeDragon(col,sc,rr),x:0,z:0,face:0,on:false,target:true};
+const WYRM_COL=[0xd85030,0x60b0ff,0xc060ff,0x605080,0xe8d060];
+const wyrms=WYRM_COL.map(c=>makeDragon(c,0.6,0));
+
+// ===== 人物 =====
+function makeHuman(col,label){
+  const g=new THREE.Group(),mat=new THREE.MeshLambertMaterial({color:col}),skin=new THREE.MeshLambertMaterial({color:0xe9c9a8});
+  const torso=new THREE.Mesh(new THREE.CylinderGeometry(0.3,0.24,0.8,10),mat);torso.position.y=1.15;g.add(torso);
+  const head=new THREE.Mesh(new THREE.SphereGeometry(0.21,12,10),skin);head.position.y=1.76;g.add(head);
+  const nose=new THREE.Mesh(new THREE.BoxGeometry(0.08,0.06,0.1),skin);nose.position.set(0,1.74,0.21);g.add(nose);
+  const limb=(x,y,len,r,m)=>{const p=new THREE.Group();p.position.set(x,y,0);const l=new THREE.Mesh(new THREE.CylinderGeometry(r,r*0.85,len,8),m);l.position.y=-len/2;p.add(l);g.add(p);return p};
+  const legL=limb(-0.13,0.76,0.76,0.1,mat),legR=limb(0.13,0.76,0.76,0.1,mat);
+  const armL=limb(-0.38,1.5,0.66,0.07,skin),armR=limb(0.38,1.5,0.66,0.07,skin);
+  const sp=textSprite(label,'#fff',1.5,0.75);sp.position.y=2.4;g.add(sp);
+  const mk=new THREE.Sprite(new THREE.SpriteMaterial({transparent:true,depthTest:false}));mk.scale.set(1.3,1.3,1);mk.position.y=3.5;mk.visible=false;mk.renderOrder=12;g.add(mk);
+  scene.add(g);return {g,legL,legR,armL,armR,mat,mk}
+}
+// 頭上的點名標記
+const headTex={};
+function headMark(kind){return headTex[kind]||(headTex[kind]=canvasTex(128,128,g=>{
+  const M={fire:['#ff7a2a','火'],nael:['#ffd83a','衝'],dive:['#4be06a','衝'],bdive:['#ff4a4a','衝'],hatch:['#c070ff','球'],shaker:['#d8b060','扇'],stack:['#ffffff','分'],thunder:['#d870ff','雷']}[kind];
+  g.beginPath();g.moveTo(64,118);g.lineTo(14,42);g.lineTo(40,10);g.lineTo(88,10);g.lineTo(114,42);g.closePath();g.fillStyle='#000a';g.fill();g.lineWidth=9;g.strokeStyle=M[0];g.stroke();
+  g.fillStyle=M[0];g.font='700 58px "Noto Sans TC",sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(M[1],64,54)}))}
+
+// ===== 地面範圍 =====
+function groundMesh(geo,col,op){const m=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:op,side:THREE.DoubleSide,depthWrite:false}));m.rotation.x=-Math.PI/2;const g=new THREE.Group();g.add(m);g.position.y=0.07;scene.add(g);return g}
+const circleGeo=r=>new THREE.CircleGeometry(r,48);
+const ringGeo=(a,b)=>new THREE.RingGeometry(a,b,64);
+const coneGeo=(len,half)=>new THREE.CircleGeometry(len,32,Math.PI/2-half*D2R,2*half*D2R);
+const bandGeo=(hw,len=60)=>new THREE.PlaneGeometry(hw*2,len);
+const flashes=[],props={};
+function flash(geo,col,x,z,th=0,life=0.7,op=0.5){const g=groundMesh(geo,col,op);g.position.x=x;g.position.z=z;g.rotation.y=-th;flashes.push({g,life,max:life,op})}
+function prop(key,make){drop(key);return props[key]=make()}
+function drop(key){if(props[key]){scene.remove(props[key]);delete props[key]}}
+function place(o,p){o.position.x=p.x;o.position.z=p.z;return o}
+const tele=(key,geo,col,op,p,th=0)=>{const o=place(prop(key,()=>groundMesh(geo,col,op)),p);o.rotation.y=-th;return o};
+function makeTower(r){const g=new THREE.Group(),ring=new THREE.Mesh(ringGeo(r-0.25,r),new THREE.MeshBasicMaterial({color:0xfff0a0,side:THREE.DoubleSide}));ring.rotation.x=-Math.PI/2;ring.position.y=0.09;g.add(ring);
+  const beam=new THREE.Mesh(new THREE.CylinderGeometry(r*0.55,r*0.55,7,20,1,true),new THREE.MeshBasicMaterial({color:0xffd860,transparent:true,opacity:.28,side:THREE.DoubleSide,depthWrite:false}));beam.position.y=3.5;g.add(beam);scene.add(g);return g}
+function makeOrb(){const g=new THREE.Group(),m=new THREE.Mesh(new THREE.SphereGeometry(0.8,16,12),new THREE.MeshBasicMaterial({color:0x2a0a40}));m.position.y=1.2;g.add(m);
+  const h=new THREE.Mesh(new THREE.SphereGeometry(1.15,16,12),new THREE.MeshBasicMaterial({color:0xb060ff,transparent:true,opacity:.35,depthWrite:false}));h.position.y=1.2;g.add(h);scene.add(g);return g}
+function tetherLine(key,a,b,col){const o=prop(key,()=>{const m=new THREE.Mesh(new THREE.CylinderGeometry(0.09,0.09,1,8),new THREE.MeshBasicMaterial({color:col}));scene.add(m);return m});
+  const va=new THREE.Vector3(a.x,1.8,a.z),vb=new THREE.Vector3(b.x,1.2,b.z),d=vb.clone().sub(va),l=d.length()||0.01;o.scale.y=l;o.position.copy(va).addScaledVector(d,0.5);o.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize())}
+
+// ===== 共用狀態 =====
+let S=null,running=false,timeScale=1,myRole='H1';
+const actors={};
+for(const r of ALL_ROLES)actors[r]={role:r,...makeHuman(RCOL[r[0]],r),x:0,z:0,face:0,walk:0,jump:0};
+const hintMk=groundMesh(new THREE.RingGeometry(0.5,0.8,32),0xffd35a,0.9);hintMk.visible=false;
+const myRing=groundMesh(new THREE.RingGeometry(0.9,1.05,32),0xffd35a,0.9);
+const auto=()=>AUTO||!!(S&&(S.demo||S.skip));
+
+let toastT=0;function toast(m){const e=$('toast');e.textContent=m;e.style.display='block';toastT=3}
+const stamp=m=>`${S.t.toFixed(0)} 秒：${m}`;
+function fail(r,msg){if(S.dead[r])return;S.dead[r]=true;actors[r].mat.color.set(0x555555);const me=r===myRole&&!S.demo,m=stamp(me?msg:`${r} ${msg}`);S.log.push(m);if(me||S.demo){S.fails.push(m);toast(msg)}}
+function wipe(msg){if(S.wiped)return;S.wiped=true;const m=stamp(msg);S.fails.push(m);S.log.push(m);toast(msg)}
+const alive=()=>ROLES.filter(r=>!S.dead[r]);
+const within=(p,r)=>alive().filter(o=>dist(actors[o],p)<=r);
+
+// ===== 腳本工具 =====
+// 事件、走位點、提示、讀條都在開場排好；隨機分配也在開場決定
+function E(t,fn){const e={t,fn},l=S.ev;let i=l.length;while(i>S.evi&&l[i-1].t>t)i--;l.splice(i,0,e)}
+const list=who=>who==='all'?ROLES:Array.isArray(who)?who:[who];
+function W(t,who,pos){for(const r of list(who)){const l=S.way[r];if(!l)continue;const v=typeof pos==='function'?pos:pos;let i=l.length;while(i&&l[i-1][0]>t)i--;l.splice(i,0,[t,v])}}
+function each(t,fn){for(const r of ROLES){const p=fn(r);if(p)W(t,r,p)}}
+function TIP(t,who,txt){for(const r of list(who)){const l=S.tips[r];if(!l)continue;let i=l.length;while(i&&l[i-1][0]>t)i--;l.splice(i,0,[t,txt])}}
+function CAST(t,dur,boss,name){S.casts.push([t,dur,boss,name])}
+const last=(l,t)=>{let v=null;for(const[k,x]of l){if(k>t)break;v=x}return v};
+function goal(r,t=S.t){const h=S.hold&&S.hold[r];if(h&&h.on())return typeof h.p==='function'?h.p():h.p;const v=last(S.way[r],t);return typeof v==='function'?v(r):v||actors[r]}
+const tip=(r,t=S.t)=>last(S.tips[r],t)||'';
+// 王
+function BS(t,id,p,o={}){E(t,()=>{const b=BOSS[id];if(p===null){b.on=false;return}const q=typeof p==='function'?p():p;b.x=q.x;b.z=q.z;b.on=true;b.target=o.target!==false;if(o.face!==undefined)b.face=o.face*D2R})}
+const faceTo=(id,p)=>{const b=BOSS[id];b.face=angOf(p.x-b.x,p.z-b.z)};
+// 頭上標記
+function HM(t,dur,r,kind){E(t,()=>{S.head[r]={kind,end:t+dur}})}
+// debuff
+const DEB={doom:['死','死亡宣告','#5a1030'],thunder:['thunder','雷點名','img'],fire:['firedown','火屬性耐性降低','img'],ice:['冰','寒冰（要吃火解除）','#1c5a8a'],hyper:['magicvuln','魔力過敏症','img']};
+function debuff(r,k,dur){S.deb[r]=S.deb[r].filter(d=>d.k!==k);S.deb[r].push({k,end:S.t+dur})}
+const has=(r,k)=>S.deb[r].some(d=>d.k===k);
+const undeb=(r,k)=>S.deb[r]=S.deb[r].filter(d=>d.k!==k);
+
+// ===== 判定 =====
+function hitCircle(p,r,msg,{except=[],col=0xff5030,show=true}={}){if(show)flash(circleGeo(r),col,p.x,p.z);for(const o of within(p,r))if(!except.includes(o))fail(o,msg)}
+function hitRing(p,a,b,msg){flash(ringGeo(a,b),0x8090ff,p.x,p.z);for(const o of alive()){const d=dist(actors[o],p);if(d>a&&d<b)fail(o,msg)}}
+function hitCone(p,dir,half,len,msg,except=[]){flash(coneGeo(len,half),0xff7030,p.x,p.z,dir);for(const o of alive()){if(except.includes(o))continue;const a=actors[o],d=dist(a,p);if(d<len&&(d<0.8||angDiff(angOf(a.x-p.x,a.z-p.z),dir)<half*D2R))fail(o,msg)}}
+function hitLine(a,b,hw,msg){const th=angOf(b.x-a.x,b.z-a.z);flash(bandGeo(hw),0xffa030,a.x+Math.sin(th)*22,a.z-Math.cos(th)*22,th,0.8);for(const o of alive())if(lineDist(a,b,actors[o])<hw)fail(o,msg)}
+function stackOn(r,need,msg,rad=CFG.STACK_R){const a=actors[r];flash(circleGeo(rad),0x60c0ff,a.x,a.z);const n=within(a,rad);if(n.length<Math.min(need,alive().length))wipe(`${msg}只有 ${n.length} 人分攤（要 ${need} 人） → 全滅`);return n}
+// 範圍先出現、稍後判定
+function AOE(t,delay,pos,r,msg,{col=0xff5030,except=[]}={}){const key='aoe'+(S.uid++);
+  E(t-delay,()=>{const p=typeof pos==='function'?pos():pos;S.tmp[key]=P(p.x,p.z);tele(key,circleGeo(r),col,0.22,p)});
+  E(t,()=>{drop(key);hitCircle(S.tmp[key],r,msg,{except,col})})}
+// 場上持續的危險區
+function puddle(p,r,from,until,msg,col=0xff6a10){const key='pd'+(S.uid++);tele(key,circleGeo(r),col,0.3,p);S.puddles.push({x:p.x,z:p.z,r,from,until,msg,key})}
+// 旋風：讀條完的瞬間出現在每個人腳下，離開就沒事
+function twisters(t){E(t,()=>{S.tw=alive().map(r=>P(actors[r].x,actors[r].z))});
+  E(t+0.7,()=>S.tw.forEach(p=>{const key='tw'+(S.uid++);const o=place(prop(key,()=>{const m=new THREE.Mesh(new THREE.CylinderGeometry(1,0.4,3,12,1,true),new THREE.MeshBasicMaterial({color:0x9fe8ff,transparent:true,opacity:.6,side:THREE.DoubleSide,depthWrite:false}));m.position.y=1.5;const g=new THREE.Group();g.add(m);scene.add(g);return g}),p);S.puddles.push({x:p.x,z:p.z,r:CFG.TWIST_R,from:S.t,until:S.t+1.5,msg:'碰到旋風',key})}))}
+// 旋風讀條完要離開原地：朝指定方向走幾步
+function stepAway(t,who,d=3,dirFn){for(const r of list(who))E(t,()=>{const a=actors[r],q=dirFn?dirFn(r,a):toward(a,P(0,0),d);W(S.t,r,clampR(q))})}
+// 塔
+function tower(tShow,tHit,p,msg,{need=1,r=CFG.TOWER_R}={}){const key='tower'+(S.uid++);
+  E(tShow,()=>place(prop(key,()=>makeTower(r)),p));
+  E(tHit,()=>{drop(key);flash(circleGeo(r),0xffe080,p.x,p.z);const n=within(p,r);if(n.length<need)wipe(`${msg} → 全滅`)})}
+
+// ===== 移動 =====
+const keys={};
+function moveActor(a,vx,vz,dt,moving){a.x+=vx*dt;a.z+=vz*dt;if(moving){a.face=angOf(vx,vz);a.walk+=dt*10}else a.walk*=0.8}
+function botMove(r,dt){const a=actors[r],p=goal(r),dx=p.x-a.x,dz=p.z-a.z,l=Math.hypot(dx,dz);
+  if(l<=0.15){moveActor(a,0,0,dt,false);return}
+  const sp=Math.min(CFG.SPEED*(l>6?CFG.SPRINT:1),l/dt);moveActor(a,dx/l*sp,dz/l*sp,dt,true)}
+function knockback(from,d){for(const r of alive()){const a=actors[r];if(r===myRole&&S.armsT>0&&!auto())continue;
+  const t=angOf(a.x-from.x,a.z-from.z),q=clampR(P(a.x+Math.sin(t)*d,a.z-Math.cos(t)*d),CFG.R-0.5);a.x=q.x;a.z=q.z}}
+
+function step(dt){
+  S.t+=dt;
+  for(const k of['sprintT','sprintCD','armsT','armsCD','atkCD','lockT'])S[k]=Math.max(0,S[k]-dt);
+  runQueue();
+  const px0=actors[myRole].x,pz0=actors[myRole].z;
+  for(const r of ROLES){const a=actors[r];
+    if(S.dead[r]&&!auto()){a.walk=0;continue}
+    if(r===myRole&&!auto()){
+      let f=(keys.KeyW?1:0)-(keys.KeyS?1:0),s=(keys.KeyD?1:0)-(keys.KeyA?1:0);if(!f&&!s&&pad){f=-pad.ly;s=pad.lx}
+      const fx=-Math.sin(cam.yaw),fz=-Math.cos(cam.yaw),rx=-fz,rz=fx;
+      const vx=fx*f+rx*s,vz=fz*f+rz*s,l=Math.hypot(vx,vz),sp=CFG.SPEED*(S.sprintT>0?CFG.SPRINT:1);
+      if(l>0)moveActor(a,vx/l*sp,vz/l*sp,dt,true);else moveActor(a,0,0,dt,false);
+    }else if(!S.dead[r])botMove(r,dt);
+  }
+  for(const r of ROLES){const a=actors[r],d=Math.hypot(a.x,a.z);if(d>CFG.R-0.3){a.x*=(CFG.R-0.3)/d;a.z*=(CFG.R-0.3)/d}}
+  castStep(dt,px0,pz0);
+  while(S.evi<S.ev.length&&S.ev[S.evi].t<=S.t){S.ev[S.evi++].fn();if(S.wiped)break}
+  for(const f of S.live)f(dt);
+  for(let i=S.puddles.length-1;i>=0;i--){const q=S.puddles[i];if(S.t>q.until){drop(q.key);S.puddles.splice(i,1);continue}
+    if(S.t>=q.from)for(const r of alive())if(dist(q,actors[r])<q.r-0.3)fail(r,q.msg)}
+  for(const r of ROLES){S.deb[r]=S.deb[r].filter(d=>{if(S.t<d.end)return true;if(d.k==='doom'&&!S.dead[r])fail(r,'死亡宣告沒解掉（要踩白圈）');return false});
+    if(S.head[r]&&S.t>S.head[r].end)delete S.head[r]}
+  if(!alive().length)wipe('全員倒地 → 全滅');
+  if(S.wiped||S.t>=S.len)finish();
+}
+
+// ===== 流程 =====
+function cleanup(){for(const k in props)drop(k);flashes.splice(0).forEach(f=>scene.remove(f.g));wyrms.forEach(w=>w.visible=false);for(const b of Object.values(BOSS)){b.on=false;b.g.visible=false}}
+function reset(){
+  for(const r of ALL_ROLES){const a=actors[r];a.g.visible=ROLES.includes(r);a.mat.color.set(RCOL[r[0]]);a.mk.visible=false;a.walk=0;a.jump=0}
+  ROLES.forEach((r,i)=>{const a=actors[r];a.x=(i-3.5)*1.6;a.z=6;a.face=0})}
+function newState(){const o=()=>Object.fromEntries(ROLES.map(r=>[r,[]]));
+  return {t:0,fails:[],log:[],dead:{},ev:[],evi:0,way:o(),tips:o(),deb:o(),casts:[],puddles:[],live:[],head:{},tmp:{},uid:0,info:[],tank:'MT',
+    sprintT:0,sprintCD:0,armsT:0,armsCD:0,atkCD:0,lockT:0,cast:null,atkDone:0,atkN:0,atkInt:0}}
+function start(){
+  tl.resume();
+  for(const k in keys)keys[k]=false;
+  $('side').classList.add('min');$('smin').textContent='+';
+  cleanup();const dm=$('mode').value==='demo';if(dm!==demo.on)demo.set(dm);myRole=demo.role||$('role').value;reset();
+  S=newState();S.demo=dm;S.phase=$('phase').value;
+  const ph=PHASES[S.phase];S.len=ph.len;ph.build(stratKey==='minto');
+  ROLES.forEach(r=>{const p=goal(r,0),a=actors[r];a.x=p.x;a.z=p.z;a.face=angOf(-a.x,-a.z)});
+  step(0.001);
+  if(AUTO){window.S=S;window.A=actors}
+  running=true;$('result').style.display='none';$('guide').style.display='none';
+  const from=tl.from();if(from>S.t){S.skip=true;while(running&&S.t<from)step(1/30);S.skip=false; // 快轉到時間軸選的段落，這段由電腦代打
+    flashes.splice(0).forEach(f=>scene.remove(f.g));$('toast').style.display='none';S.sprintCD=S.armsCD=S.atkCD=S.lockT=0;S.cast=null}}
+function finish(){running=false;
+  const ok=!S.fails.length;$('rTitle').textContent=S.demo&&ok?'示範結束':ok?'成功！':'失敗';$('rTitle').style.color=ok?'var(--ok)':'var(--bad)';
+  const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;');
+  $('rList').innerHTML=(ok?(S.demo?[]:['走位全部正確。']):S.fails.slice(0,12)).concat(S.info.length?'本次：'+S.info.join('、'):[],S.demo?[]:casts(myRole)?`攻擊：按下 ${S.atkN} 次（詠唱完成 ${S.atkDone}、中斷 ${S.atkInt}）`:`攻擊：按下 ${S.atkN} 次`).map(s=>`<li>${esc(s)}</li>`).join('');
+  $('result').style.display='block'}
+
+// ===== 輸入 =====
+const cam={yaw:0,pitch:0.95,dist:28};
+SIM.view(cam);
+let drag=null;
+canvas.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY};canvas.setPointerCapture(e.pointerId)});
+canvas.addEventListener('pointermove',e=>{if(!drag)return;cam.yaw-=(e.clientX-drag.x)*0.006;cam.pitch=Math.min(1.5,Math.max(0.12,cam.pitch+(e.clientY-drag.y)*0.005));drag={x:e.clientX,y:e.clientY}});
+canvas.addEventListener('pointerup',()=>drag=null);
+canvas.addEventListener('contextmenu',e=>e.preventDefault());
+canvas.addEventListener('wheel',e=>{e.preventDefault();cam.dist=Math.max(6,cam.dist+e.deltaY*0.02)},{passive:false});
+let binds={sprint:{code:'Digit1',label:'1',pad:SIM.PAD_DEFAULT.sprint},arms:{code:'Digit2',label:'2',pad:SIM.PAD_DEFAULT.arms},atk:{code:'Digit3',label:'3',pad:SIM.PAD_DEFAULT.atk}},waiting=null,gcd=CFG.ATK_CD,pad=null;
+const BK=['sprint','arms','atk'],MODS=['ControlLeft','ControlRight','AltLeft','AltRight','ShiftLeft','ShiftRight','MetaLeft','MetaRight','OSLeft','OSRight'];
+try{const v=JSON.parse(localStorage.getItem('p8s-binds'));for(const k of BK)if(v&&v[k]&&v[k].code)binds[k]={pad:binds[k].pad,...v[k]}}catch(e){}
+const same=(a,b)=>a.code===b.code&&!!a.ctrl===!!b.ctrl&&!!a.alt===!!b.alt&&!!a.shift===!!b.shift;
+const combo=e=>({code:e.code,ctrl:e.ctrlKey,alt:e.altKey,shift:e.shiftKey,label:(e.ctrlKey?'Ctrl+':'')+(e.altKey?'Alt+':'')+(e.shiftKey?'Shift+':'')+(e.code.startsWith('Digit')?e.code.slice(5):e.code.startsWith('Key')?e.code.slice(3):e.code)});
+const HELP='點按鈕後按鍵盤或搖桿即可改鍵，可搭組合鍵；Esc 取消。';
+function renderBinds(){for(const k of BK){$('kb'+k).textContent=waiting===k?'請按鍵…':`${binds[k].label}／${SIM.padLabel(binds[k].pad)}`;$('kb'+k).classList.toggle('wait',waiting===k);$('lb'+k).textContent=`${binds[k].label}・${SIM.padLabel(binds[k].pad)}`}}
+const saveBinds=()=>{try{localStorage.setItem('p8s-binds',JSON.stringify(binds))}catch(err){}};
+for(const k of BK)$('kb'+k).onclick=e=>{e.currentTarget.blur();waiting=waiting===k?null:k;renderBinds()};
+$('kbhelp').textContent=HELP;renderBinds();
+const setGcd=v=>{const x=parseFloat(v);if(x>0)gcd=Math.min(3.5,Math.max(1.5,x));$('gcd').value=gcd.toFixed(2)};
+try{setGcd(localStorage.getItem('p8s-gcd'))}catch(e){}
+$('gcd').onchange=e=>{setGcd(e.target.value);try{localStorage.setItem('p8s-gcd',gcd)}catch(err){}};
+
+function useSprint(){S.sprintT=CFG.SPRINT_DUR;S.sprintCD=CFG.SPRINT_CD}
+function useArms(){S.armsT=CFG.ARMS_DUR;S.armsCD=CFG.ARMS_CD}
+const targets=()=>Object.values(BOSS).filter(b=>b.on&&b.target);
+function useAtk(){const l=targets();if(!l.length){toast('目前沒有可以選中的目標');return}
+  S.atkN++;S.atkCD=S.atkMax=gcd;S.lockT=CFG.ATK_LOCK;
+  const a=actors[myRole],tgt=l[SIM.target()]||l[0];a.face=angOf(tgt.x-a.x,tgt.z-a.z);
+  if(casts(myRole))S.cast={t:0,len:gcd*CFG.CAST_T/CFG.ATK_CD};else S.atkDone++}
+function castStep(dt,px,pz){if(!S.cast)return;const a=actors[myRole],moved=Math.hypot(a.x-px,a.z-pz)>1e-4||a.jump>0,t0=S.cast.t;S.cast.t+=dt;
+  if(S.dead[myRole]||(moved&&t0<S.cast.len-CFG.SLIDE)){S.cast=null;S.atkCD=0;S.lockT=0;S.atkInt++;toast('詠唱中斷（最後 0.5 秒前不能移動）')}
+  else if(S.cast.t>=S.cast.len){S.cast=null;S.atkDone++}}
+function runQueue(){
+  if(S.dead[myRole]){S.qAtk=S.qSprint=S.qArms=false;return}
+  if(S.qAtk&&S.atkCD<=0&&!S.cast){S.qAtk=false;useAtk()}
+  if(S.qSprint&&S.sprintCD<=0&&S.lockT<=0){S.qSprint=false;useSprint()}
+  if(S.qArms&&S.armsCD<=0&&S.lockT<=0){S.qArms=false;useArms()}}
+
+addEventListener('keydown',e=>{
+  if(waiting){e.preventDefault();
+    if(e.code==='Escape'){waiting=null;renderBinds();return}
+    if(MODS.includes(e.code)||e.metaKey)return;
+    const c=combo(e);
+    if(!c.ctrl&&!c.alt&&!c.shift&&['KeyW','KeyA','KeyS','KeyD','KeyR','KeyP'].includes(c.code)){$('kbhelp').textContent='W、A、S、D、R、P 已用於移動、重新開始和暫停';return}
+    for(const o of BK)if(o!==waiting&&same(binds[o],c))binds[o]={...binds[waiting],pad:binds[o].pad};
+    binds[waiting]={...c,pad:binds[waiting].pad};waiting=null;saveBinds();
+    $('kbhelp').textContent=HELP;renderBinds();return}
+  if(e.target.tagName==='SELECT'||e.target.type==='number')return;
+  if(e.code==='Escape'){
+    if($('guide').style.display==='block')$('guide').style.display='none';else if(!e.repeat){for(const k in keys)keys[k]=false;SIM.leave()}
+    return}
+  const hit=k=>same(binds[k],{code:e.code,ctrl:e.ctrlKey,alt:e.altKey,shift:e.shiftKey});
+  const isSprint=hit('sprint'),isArms=hit('arms'),isAtk=hit('atk'),skill=isSprint||isArms||isAtk;
+  if(!skill&&(e.ctrlKey||e.altKey||e.metaKey))return;
+  if(e.code==='Tab'&&!skill){e.preventDefault();if(!e.repeat)SIM.nextTarget(e.shiftKey?-1:1);return}
+  if(skill||['KeyW','KeyA','KeyS','KeyD','KeyR','Space'].includes(e.code))e.preventDefault();
+  keys[e.code]=true;
+  if(e.code==='KeyR'&&!skill&&!e.repeat){start();return}
+  if(e.code==='Space'&&!skill&&!e.repeat)jump();
+  if(e.repeat)return;
+  if(isAtk)press('atk');if(isSprint)press('sprint');if(isArms)press('arms');
+});
+function jump(){if(demo.on||(S&&S.dead[myRole]))return;const a=actors[myRole];if(!a.jump)a.jump=1e-3}
+function press(k){
+  if(demo.on||!S||!running||S.dead[myRole])return;
+  if(k==='atk'){if(S.atkCD<=0&&!S.cast)useAtk();else if(S.atkCD>0&&S.atkCD<=CFG.QUEUE)S.qAtk=true}
+  if(k==='sprint'){if(S.sprintCD<=0&&S.lockT<=0)useSprint();else if(S.sprintCD>0&&S.sprintCD<=CFG.QUEUE)S.qSprint=true}
+  if(k==='arms'){if(S.armsCD<=0&&S.lockT<=0)useArms();else if(S.armsCD>0&&S.armsCD<=CFG.QUEUE)S.qArms=true}}
+function padStep(dt){pad=SIM.pollPad();if(!pad)return;
+  for(const p of pad.presses){
+    if(waiting){for(const o of BK)if(o!==waiting&&SIM.samePad(binds[o].pad,p))binds[o].pad=binds[waiting].pad;binds[waiting].pad=p;waiting=null;saveBinds();renderBinds();continue}
+    const k=BK.find(k=>SIM.samePad(binds[k].pad,p));
+    if(k)press(k);else if(!p.m.length&&p.b===0)jump();else if(!p.m.length&&p.b===9)start();else if(!p.m.length&&(p.b===14||p.b===15))SIM.nextTarget(p.b===15?1:-1)}
+  cam.yaw-=pad.rx*2.5*dt;cam.pitch=Math.min(1.5,Math.max(0.12,cam.pitch+pad.ry*1.5*dt))}
+addEventListener('keyup',e=>keys[e.code]=false);
+addEventListener('blur',()=>{for(const k in keys)keys[k]=false});
+
+// ===== 共用機制 =====
+const PHASES={};
+const lerp=(a,b,k)=>a+(b-a)*Math.max(0,Math.min(1,k));
+const rnd=(l,n=1,not=[])=>shuffle(l.filter(r=>!not.includes(r))).slice(0,n);
+const nonTanks=()=>ROLES.filter(r=>!isTank(r));
+const dps=()=>ROLES.filter(isDPS);
+const at=(r)=>P(actors[r].x,actors[r].z);
+const bpos=id=>P(BOSS[id].x,BOSS[id].z);
+// 液體地獄：打離王 15 米以上的人（沒有人就隨機），引導者沿外圈邊走邊放
+function liquid(t,who,a0,a1,{ret,last=13,lead=3.2}={}){
+  const arc=k=>polar(lerp(a0,a1,k),20.3);
+  W(t-lead,who,arc(0));TIP(t-lead,who,'到場邊引導液體地獄，第一灘出現後沿外圈連續走');
+  W(t,who,()=>arc((S.t-t+0.25)/4.9));
+  if(ret)W(t+5,who,ret);
+  CAST(t-2,2,'tw','液體地獄');
+  for(let i=0;i<5;i++)E(t+i*1.15,()=>{const bp=bpos('tw'),tg=alive().sort((a,b)=>dist(actors[b],bp)-dist(actors[a],bp))[0];if(!tg)return;const p=at(tg);
+    hitCircle(p,CFG.LIQUID_R-1,'被液體地獄砸到',{except:[tg],col:0xff8a20});puddle(p,CFG.LIQUID_R-1,S.t+1.2,S.t+last,'踩在液體地獄裡')})}
+// 同一個人連吃五灘（不用引導，原地放）
+function liquidOn(t,who,a0,a1,ret){const arc=k=>polar(lerp(a0,a1,k),20.3);
+  W(t-4.8,who,arc(0));W(t,who,()=>arc((S.t-t+0.25)/4.9));if(ret)W(t+5,who,ret);
+  HM(t-4.8,9.5,who,'fire');TIP(t-4.8,who,'五灘液體地獄都打你：到外圈邊走邊放，別丟在分攤點');
+  for(let i=0;i<5;i++)E(t+i*1.15,()=>{if(S.dead[who])return;const p=at(who);hitCircle(p,CFG.LIQUID_R-1,'被液體地獄砸到',{except:[who],col:0xff8a20});puddle(p,CFG.LIQUID_R-1,S.t+1.2,S.t+12,'踩在液體地獄裡')})}
+// 魔力煉成的黑球：稍等一下後飛向目標，碰到目標就爆。目標要在拘束器裡、且沒有魔力過敏症
+function orb(t,from,who,{any}={}){E(t,()=>{const f=from(),o={x:f.x,z:f.z,born:S.t},mesh='orb'+(S.uid++);place(prop(mesh,makeOrb),o);
+  const fn=dt=>{if(o.done||S.t-o.born<2.5)return;const q=actors[who],d=dist(o,q),s=Math.min(CFG.ORB_SPEED*dt,d);if(d>0){o.x+=(q.x-o.x)/d*s;o.z+=(q.z-o.z)/d*s}if(props[mesh])place(props[mesh],o);
+    const hit=any?alive().filter(r=>dist(actors[r],o)<1.4).sort((a,b)=>dist(actors[a],o)-dist(actors[b],o))[0]:!S.dead[who]&&dist(q,o)<1.4?who:null;
+    if(!hit&&S.t-o.born<14)return;o.done=true;drop(mesh);
+    if(!hit){wipe('黑球沒有人接，在場上爆開 → 全滅');return}
+    const h=at(hit),inLink=(S.links||[]).some(l=>dist(l,h)<=CFG.LINK_R);flash(circleGeo(CFG.ORB_R),0xb060ff,h.x,h.z);
+    if(!inLink){wipe(`${hit} 在拘束器外吃到黑球 → 全滅`);return}
+    if(has(hit,'hyper')){wipe(`${hit} 身上有魔力過敏症又吃到黑球 → 全滅`);return}
+    debuff(hit,'hyper',25);for(const r of within(h,CFG.ORB_R))if(r!==hit)fail(r,'被黑球爆炸波及')};
+  S.live.push(fn)})}
+const hold=(t,r,p,on)=>E(t,()=>{(S.hold||(S.hold={}))[r]={p,on}});
+function neurolink(t,i){E(t,()=>{(S.links||(S.links=[]))[i]=LINKS[i];const k='link'+i;tele(k,ringGeo(CFG.LINK_R-0.45,CFG.LINK_R),0xb47cff,0.85,LINKS[i]);tele(k+'f',circleGeo(CFG.LINK_R),0x8a50e0,0.22,LINKS[i])})}
+// 王的正面扇形（只有當前坦克該吃）
+function cleave(t,id,msg,name,len=10){CAST(t-2,2,id,name);E(t,()=>{const b=BOSS[id];hitCone(bpos(id),b.face,CFG.CONE_HALF,len,msg,[S.tank])})}
+// 死刑類單體：其他人離坦克遠一點
+function buster(t,id,name,{cast=3,r=2,who}={}){CAST(t-cast,cast,id,name);E(t,()=>{const tk=who?who():S.tank;if(!S.dead[tk])hitCircle(at(tk),r,`被${name}波及`,{except:[tk],col:0xff3030})})}
+const setTank=(t,r)=>E(t,()=>S.tank=r);
+// 王面向當前坦克
+function watchTank(id){S.live.push(()=>{const b=BOSS[id];if(b.on&&!S.dead[S.tank])faceTo(id,actors[S.tank])})}
+// 風暴之翼：連線打在玩家身上，坦克站到線上就接走；結束時只有持線的坦克能在圈裡
+function tempest(t0,t1,src,who,{r=5,by=['MT','ST']}={}){const key='teth'+(S.uid++),o={h:who};
+  const ret=o;
+  E(t0,()=>{const fn=()=>{if(o.done)return;const s=src();for(const k of by){if(S.dead[k]||k===o.h||o.locked)continue;const a=actors[k],q=actors[o.h];
+        const dx=q.x-s.x,dz=q.z-s.z,l2=dx*dx+dz*dz||1,u=((a.x-s.x)*dx+(a.z-s.z)*dz)/l2;
+        if(u>0.12&&u<1&&Math.hypot(s.x+dx*u-a.x,s.z+dz*u-a.z)<1.3&&!(S.teth||[]).some(x=>x!==o&&!x.done&&x.h===k)){o.h=k;break}}
+      tetherLine(key,s,actors[o.h],isTank(o.h)?0x40ff80:0xffe040)};(S.teth||(S.teth=[])).push(o);S.live.push(fn)});
+  E(t1,()=>{o.done=true;drop(key);const h=at(o.h);flash(circleGeo(r),0x60ff90,h.x,h.z);
+    if(!isTank(o.h))fail(o.h,'風暴之翼的連線沒被坦克接走');for(const x of within(h,r))if(x!==o.h)fail(x,'被風暴之翼捲到')});
+  return ret}
+// 大地搖動：從王朝目標打 90 度扇形；每人最多吃一下，沒被點名的非坦不能吃
+function shaker(t,targets,src=()=>P(0,0),half=CFG.SHAKER_HALF){targets.forEach(r=>HM(t-3,3,r,'shaker'));
+  E(t,()=>{const s=src(),cnt={};for(const r of targets){const a=actors[r],th=angOf(a.x-s.x,a.z-s.z);flash(coneGeo(30,half),0xd8a040,s.x,s.z,th);
+      for(const o of alive()){const q=actors[o];if(dist(q,s)<0.8||angDiff(angOf(q.x-s.x,q.z-s.z),th)<half*D2R)cnt[o]=(cnt[o]||0)+1}}
+    for(const o of alive()){if(cnt[o]>1)fail(o,'被兩道大地搖動打到');else if(cnt[o]&&!targets.includes(o)&&!isTank(o))fail(o,'沒被點名卻吃到大地搖動')}})}
+const giga=(t,name='十億核爆',id='bah')=>CAST(t-4,4,id,name);
+
+// ===== P1 雙塔尼亞 =====
+PHASES.p1={len:138,segs:[[0,'75% 前'],[29,'75%→45%'],[80,'45%→0%']],build(m){
+  S.tank='MT';const BAIT=m?'H2':'D3';
+  // 第一段：王在 1 號
+  const B1=LINKS[0],F1=m?0:30,front1=add(B1,polar(F1,4.3)),side1=add(B1,polar(F1-80,4.3));
+  BS(0,'tw',B1,{face:F1});watchTank('tw');
+  const sp1=m?{D1:P(-12,-1.5),D2:P(-6,-1.5),H1:P(-15,4),H3:P(-3,4),D3:P(-12,9),H2:P(-6,8)}
+             :{D1:P(-12,-1.5),D2:P(-6,-1.5),D4:P(-1,5),H1:P(-14.5,5),H2:P(-6.5,9.5),D3:P(-13,11)};
+  W(0,'MT',front1);W(0,'ST',side1);for(const r in sp1)W(0,r,sp1[r]);
+  TIP(0,'MT','王拉到 1 號、面向外側');TIP(0,'ST','站王側面，別吃到垂直下落');TIP(0,nonTanks(),'散開站王後方，讓路到王尾');
+  cleave(6.5,'tw','被垂直下落打到','垂直下落');
+  // 旋風＋火球
+  const out1=m?'H1':'D3',tg=pick(nonTanks()),skip=tg===out1?(m?'D3':'D4'):out1,stk=add(B1,polar(F1+180,4.2));
+  CAST(10.6,2,'tw','旋風');twisters(12.6);HM(12.6,3.2,tg,'fire');
+  const group=nonTanks().filter(r=>r!==skip);
+  stepAway(12.65,'all',2.5,r=>group.includes(r)&&dist(actors[r],stk)>3?toward(actors[r],stk,3):toward(actors[r],B1,-2.5));
+  W(14.7,group,stk);TIP(13.3,group,`${tg} 點名火球：到王背後分攤`);TIP(13.3,skip,'這次不進火球分攤，留在外面');
+  E(15.8,()=>{stackOn(tg,4,'火球');S.info.push(`第一顆火球打 ${tg}`)});
+  W(17,group,r=>sp1[r]);
+  CAST(19.9,4,'tw','死刑');buster(23.9,'tw','死刑',{cast:4});setTank(24,'ST');
+  W(24,'ST',front1);W(24,'MT',side1);TIP(24,['MT','ST'],'死刑後換坦');
+  // 第二段：拘束器落在 1 號，王往 2 號
+  neurolink(28.5,0);TIP(28.5,'all','拘束器落地，王往順時針下一個點（2 號）');
+  const B2=LINKS[1],front2=add(B2,polar(0,4.5)),side2=add(B2,polar(80,4.3));
+  BS(29,'tw',B2,{face:0});
+  const sp2=m?{D1:P(5,-9),D2:P(6,-2),D3:P(3,3),H1:P(0,1),H3:P(8,4.5),H2:P(2,6)}
+             :{D1:P(5,-9),D2:P(6,-2),D4:P(4,5),H1:P(0,2),H2:P(8,4.5),D3:P(-2,6)};
+  W(29,'ST',front2);W(29,'MT',side2);for(const r in sp2)if(r!==BAIT)W(29,r,sp2[r]);
+  const orbA=pick(dps()),bait2=(!m&&orbA==='D3')?'D4':BAIT;
+  liquid(37.5,BAIT,225,305,{ret:r=>sp2[r]||P(2,6),last:7});
+  CAST(43.3,3,'tw','魔力煉成');HM(46.3,8,orbA,'hatch');orb(46.3,()=>bpos('tw'),orbA);
+  W(46.4,orbA,LINKS[0]);TIP(46.4,orbA,'魔力煉成點你：進 1 號拘束器接黑球');
+  E(46.3,()=>S.info.push(`第一顆黑球 ${orbA}`));
+  liquid(49.6,bait2,225,305,{ret:P(-6,-17),last:8,lead:4.5});
+  W(56,[orbA],r=>sp2[r]||P(2,6));W(56,bait2,sp2[bait2]||P(2,6));
+  buster(61.3,'tw','死刑',{cast:4});setTank(61.4,'MT');W(61.4,'MT',front2);W(61.4,'ST',side2);TIP(61.4,['MT','ST'],'死刑後換坦');
+  const orbB=pick(dps().filter(r=>r!==orbA)),wait1=add(LINKS[0],P(-5.2,-1));
+  CAST(65.3,3,'tw','魔力煉成');HM(68.3,10,orbB,'hatch');orb(68.3,()=>bpos('tw'),orbB);
+  W(68.4,orbB,wait1);TIP(68.4,orbB,'先停在 1 號拘束器外，丟完旋風再進去接球');
+  E(68.3,()=>S.info.push(`第二顆黑球 ${orbB}`));
+  CAST(69.3,2,'tw','旋風');twisters(71.3);stepAway(71.35,ROLES.filter(r=>r!==orbB&&!isTank(r)),2.5,r=>toward(actors[r],B2,-2.5));
+  stepAway(71.35,['MT','ST'],2.5,r=>add(at(r),P(0,-2.5)));
+  W(71.5,orbB,LINKS[0]);TIP(71.5,orbB,'進拘束器接黑球');
+  W(73.7,ROLES.filter(r=>r!==orbB&&!isTank(r)),r=>sp2[r]||P(2,6));W(73.7,'MT',front2);W(73.7,'ST',side2);
+  cleave(77.3,'tw','被垂直下落打到','垂直下落');
+  // 第三段：拘束器落在 2 號，王往 3 號
+  neurolink(79.5,1);TIP(79.5,'all','王往 3 號');
+  const B3=LINKS[2],front3=add(B3,polar(180,4.5)),side3=add(B3,polar(265,4.3));
+  BS(80,'tw',B3,{face:180});
+  const sp3=m?{D1:P(4,9),D2:P(-4,9),D3:P(7,13),H1:P(-8,14),H3:P(11,9),H2:P(-12,3)}
+             :{D1:P(4,9),D2:P(-4,9),D4:P(-9,4),H1:P(11,9),H2:P(-8,14),D3:P(-10.5,9)};
+  W(80,'MT',front3);W(80,'ST',side3);for(const r in sp3)if(r!==BAIT)W(80,r,sp3[r]);
+  liquid(88.4,BAIT,318,398,{ret:r=>sp3[r]||P(-12,3)});
+  const two=rnd(dps(),2,[BAIT,orbB]).sort();
+  CAST(94.2,3,'tw','魔力煉成');two.forEach((r,i)=>{HM(97.2,8,r,'hatch');orb(97.2,()=>bpos('tw'),r);W(97.3,r,LINKS[i]);TIP(97.3,r,`黑球點你：進 ${i+1} 號拘束器`)});
+  E(97.2,()=>S.info.push(`雙黑球 ${two.join('／')}`));
+  const liq=pick(nonTanks().filter(r=>!two.includes(r))),stk3=P(0,6.3);
+  liquidOn(100.4,liq,245,300,P(-9,4));
+  const fb=pick(nonTanks().filter(r=>r!==liq&&!two.includes(r)));HM(104,3.4,fb,'fire');
+  const g3=nonTanks().filter(r=>r!==liq);
+  W(103.5,g3.filter(r=>!two.includes(r)),stk3);W(104.6,two,stk3);TIP(103.8,g3,'到王背後分攤火球');
+  E(107.4,()=>stackOn(fb,4,'火球'));
+  W(108.5,g3,r=>sp3[r]||P(-12,3));
+  buster(116.4,'tw','死刑',{cast:4});setTank(116.5,'ST');W(116.5,'ST',front3);TIP(116.5,['MT','ST'],'死刑後換坦，下一招垂直下落，舊坦快離開正面');
+  W(116.5,'MT',side3);
+  cleave(119.4,'tw','被垂直下落打到','垂直下落');
+  const two2=rnd(dps(),2,[BAIT]).sort();
+  const waits=[add(LINKS[0],P(-4.8,-2.4)),add(LINKS[1],P(4.8,-2.4))];
+  CAST(123.4,3,'tw','魔力煉成');two2.forEach((r,i)=>{HM(126.4,10,r,'hatch');orb(126.4,()=>bpos('tw'),r);W(126.5,r,waits[i]);TIP(126.5,r,`停在 ${i+1} 號拘束器外丟旋風，再進去接球`);W(129.6,r,LINKS[i])});
+  E(126.4,()=>S.info.push(`第二次雙黑球 ${two2.join('／')}`));
+  CAST(127.4,2,'tw','旋風');twisters(129.4);stepAway(129.45,ROLES.filter(r=>!two2.includes(r)),2.5,r=>toward(actors[r],B3,-2.5));
+  W(131.8,ROLES.filter(r=>!two2.includes(r)&&!isTank(r)),r=>sp3[r]||P(-12,3));W(131.8,'ST',front3);W(131.8,'MT',side3);
+  cleave(134.4,'tw','被垂直下落打到','垂直下落');
+  neurolink(136.5,2);TIP(136.5,'all','第三個拘束器落地，往南集合準備轉 P2');
+}};
+
+// ===== P2 奈爾 =====
+const NAEL=P(0,-4),CTR=P(0,1),SOUTH=P(0,10.5),NORTH=P(0,-12.5);
+const RAVEN={
+  tuu:{MT:P(-4,-13),ST:P(4,-13),H1:P(-13,-4),H2:P(13,-4),D1:P(-7,1.5),D2:P(7,1.5),D3:P(-9,9),D4:P(9,9)},
+  minto:{D3:P(-7,-11),ST:P(0,-13),H3:P(7,-11),D1:P(-11,-3),D2:P(11,-3),H1:P(-7,5),MT:P(0,8),H2:P(7,5)}};
+PHASES.p2={len:214,segs:[[0,'轉場'],[30,'第一句'],[62,'第二句'],[96,'第三句'],[136,'俯衝'],[168,'第五、六句']],build(m){
+  S.tank='ST';const order=ROLES,key=m?'minto':'tuu';
+  for(let i=0;i<3;i++)neurolink(0,i);
+  // 天崩地裂擊退
+  W(0,'all',SOUTH);TIP(0,'all','到 3 號集合，準備向南擊退');
+  CAST(3.5,4,'nael','天崩地裂');E(7.5,()=>{flash(circleGeo(8),0xffd060,0,0);knockback(P(0,0),10.5)});
+  const HF=m?{D3:[270,17.5],D1:[270,9],D2:[90,9],H3:[90,17.5],MT:[205,9],ST:[155,9],H1:[215,18],H2:[145,18]}
+            :{MT:[295,11],ST:[20,9],D3:[255,18],D1:[245,9],D2:[120,9],D4:[110,19],H1:[205,18],H2:[160,17]};
+  const beta=pick([0,22.5]),safe=(a,o)=>{const k=Math.round((a-o)/45);return o+k*45};
+  const set1=r=>polar(safe(HF[r][0],beta+22.5),HF[r][1]),set2=r=>polar(safe(HF[r][0],beta+22.5)-22.5,HF[r][1]);
+  each(8,set1);TIP(8,'all','擊退後就近散開，躲扇形與隕石流，炸完逆時針移一格');
+  const met=shuffle(ROLES);
+  const wedges=(t,off)=>{E(t-1.6,()=>{for(let k=0;k<8;k++)tele('w'+k,coneGeo(CFG.R,11.25),0xffd040,0.2,P(0,0),(off+k*45)*D2R)});
+    E(t,()=>{for(let k=0;k<8;k++){drop('w'+k);hitCone(P(0,0),(off+k*45)*D2R,11.25,CFG.R+1,'被天崩地裂的扇形打到')}})};
+  wedges(14.5,beta+0);wedges(18.6,beta+22.5);
+  E(14.6,()=>met.slice(0,4).forEach(r=>hitCircle(at(r),3.5,'被別人的隕石流打到',{except:[r],col:0x9060ff})));
+  E(18.7,()=>met.slice(4).forEach(r=>hitCircle(at(r),3.5,'被別人的隕石流打到',{except:[r],col:0x9060ff})));
+  each(14.8,set2);
+  // 月華衝
+  W(19,'ST',NORTH);W(19,order.filter(r=>r!=='ST'),r=>toward(set2(r),CTR,Math.max(0,dist(set2(r),CTR)-3)));
+  TIP(19,'ST','月華衝打你（開無敵），離大家遠一點');TIP(19,order.filter(r=>r!=='ST'),'遠離 ST，往場中靠');
+  BS(21.3,'nael',NAEL,{face:0});E(21.5,()=>{const p=at('ST');flash(circleGeo(6),0xff4060,p.x,p.z);for(const r of within(p,6))if(r!=='ST')fail(r,'被月華衝波及')});
+  watchTank('nael');CAST(22,3,'nael','巴哈姆特之爪');
+  setTank(25.5,'MT');W(25.5,'MT',P(0,-8.5));W(25.5,order.filter(r=>r!=='MT'),CTR);TIP(25.5,'MT','挑釁奈爾，面向北');TIP(25.5,order.filter(r=>r!=='MT'),'到奈爾南側（4 號附近）集合');
+  CAST(28.2,2,'nael','龍神的加護');
+  const DR=shuffle([0,45,90,135,180,225,270,315]).slice(0,5);
+  E(30.2,()=>DR.forEach((d,i)=>{wyrms[i].visible=true;place(wyrms[i],polar(d,24.5));wyrms[i].rotation.y=Math.PI-(d+180)*D2R}));
+  E(166,()=>wyrms.forEach(w=>w.visible=false));
+  // ---- 台詞機制 ----
+  const quote=(t,txt)=>{E(t,()=>toast(`奈爾台詞：${txt}`));TIP(t,'all',`台詞：${txt}`)};
+  const dynamo=(t)=>{CAST(t-2.5,2.5,'nael','月流電圈');E(t,()=>{hitRing(bpos('nael'),CFG.DYN_IN,CFG.DYN_OUT,'月環：要貼近奈爾')})};
+  const chariot=(t)=>{CAST(t-2.5,2.5,'nael','鋼鐵戰車');E(t,()=>hitCircle(bpos('nael'),CFG.CHARIOT_R,'鋼鐵：要遠離奈爾',{col:0xff4030}))};
+  const beam=(t,who,need)=>{CAST(t-2,2,'nael','熱離子光束');HM(t-2,2,who,'stack');E(t,()=>stackOn(who,need,'熱離子光束'))};
+  // 雷點名：5 秒後以自身為中心爆炸
+  const thunder=(tg,tHit,list)=>{list.forEach(r=>{E(tg,()=>debuff(r,'thunder',tHit-tg));HM(tg,tHit-tg,r,'thunder')});
+    E(tHit,()=>list.forEach(r=>{if(S.dead[r])return;hitCircle(at(r),3.8,'被別人的雷波及',{except:[r],col:0xd070ff})}))};
+  const lr=list=>list.slice().sort((a,b)=>order.indexOf(a)-order.indexOf(b));
+  // 火球連線：判定誰該吃
+  const fire=(t,who,rule,label)=>{E(t-2.6,()=>tetherLine('fire',polar(DR[0],24.5),actors[who],0xff7020));HM(t-2.6,2.6,who,'fire');
+    E(t,()=>{drop('fire');if(S.dead[who]){wipe('火球目標倒地 → 全滅');return}const p=at(who),n=within(p,4);flash(circleGeo(4),0xff7a20,p.x,p.z);rule(n,who)})};
+  // 死亡宣告＋白圈
+  const doom=(t,who,durs)=>who.forEach((r,i)=>{E(t,()=>debuff(r,'doom',durs[i]));E(t,()=>{if(i===0)S.info.push(`死宣 ${who.join('／')}`)})});
+  function wing(tDrop,spot,cleanser,back){const k='wing'+(S.uid++);
+    E(tDrop,()=>{const p=typeof spot==='function'?spot():spot;S.tmp[k]=p;tele(k,circleGeo(3.3),0xffffff,0.25,p)});
+    E(tDrop+1.8,()=>{const p=S.tmp[k];drop(k);hitCircle(p,3.3,'被救世之翼的白圈砸到',{col:0xffffff});tele(k,circleGeo(1.6),0xffffff,0.75,p);
+      let used=false;S.live.push(()=>{if(used)return;const r=cleanser;if(r&&!S.dead[r]&&has(r,'doom')&&dist(actors[r],p)<1.8){used=true;undeb(r,'doom');drop(k);if(S.hold)delete S.hold[r]}})});
+    if(cleanser){hold(tDrop+1.85,cleanser,()=>S.tmp[k],()=>has(cleanser,'doom'));TIP(tDrop+1.9,cleanser,'踩白圈解除死亡宣告')}}
+  // 三個放白圈的位置（依鋼鐵與否）
+  const path=chari=>m?(chari?[SOUTH,P(0,0),P(0,-8)]:[P(0,0),P(0,-8),P(9,-5)]):(chari?[SOUTH,P(0,0),P(-9,-5)]:[P(0,0),P(-5.5,-3),P(-10,-6)]);
+  const away=[P(-7.5,-4),P(7.5,-4)];
+  // ---- 第一句：月環＋雷 → 鋼鐵或熱離子 ----
+  const c1=Math.random()<0.5,pt1=path(c1),th1=lr(rnd(order,2));
+  quote(38.2,c1?'月環 → 鋼鐵':'月環 → 分攤');
+  W(39,'all',CTR);W(39,'MT',P(0,-8.5));
+  th1.forEach((r,i)=>{W(39.2,r,i?P(5.2,-4.5):P(-5.2,-4.5));TIP(39.2,r,`雷點你：往${i?'右':'左'}散開，仍要在月環內`)});
+  thunder(38.5,43.2,th1);dynamo(43.2);
+  W(43.4,'all',c1?SOUTH:pt1[0]);TIP(43.4,'all',c1?'鋼鐵：退到 3 號':'集合分攤熱離子');
+  if(c1)chariot(46.2);else beam(46.2,pick(nonTanks()),5);
+  W(46.4,'all',pt1[0]);TIP(46.4,'all','集合：放第一個白圈並分攤火球');
+  const fb=rnd(nonTanks(),4),d1=rnd(order,2,['MT']);
+  doom(46.9,d1,[6.6,10.6]);
+  fire(48.9,fb[0],(n)=>{n.forEach(r=>E_fire(r));const miss=alive().filter(r=>!n.includes(r));miss.forEach(r=>debuff(r,'ice',20));if(n.length<5)wipe(`第一次火球只有 ${n.length} 人分攤 → 全滅`)});
+  wing(48.4,pt1[0],d1[0],pt1[1]);W(49,'all',pt1[1]);wing(51.6,pt1[1],d1[1],CTR);W(51.7,'all',pt1[2]);
+  W(54.5,'all',CTR);W(54.5,'MT',NORTH);TIP(54.5,'MT','接巴哈姆特之爪');
+  CAST(57.3,3,'nael','巴哈姆特之爪');
+  // ---- 第二句：二火 → 雷＋熱離子 → 月環或鋼鐵 ----
+  const c2=Math.random()<0.5,pt2=path(c2),f2=pick(nonTanks()),th2=lr(rnd(order,2,[f2,'MT'])),f2spot=m?P(0,-10):P(10,1);
+  W(60,'all',CTR);W(60,'MT',m?P(-3,0):P(0,-8.5));W(61.4,f2,f2spot);TIP(61.4,f2,'第二次火球：自己到外面單吃');TIP(61.4,order.filter(r=>r!==f2),'第二次火球不要吃（漏掉第一次的才去）');
+  fire(64,f2,(n)=>{for(const r of n)if(r!==f2&&!has(r,'ice'))fail(r,'第二次火球不該吃（身上有火屬性耐性降低）');else{undeb(r,'ice');E_fire(r)}S.fire2=f2});
+  quote(66.3,c2?'分攤 → 鋼鐵':'分攤 → 月環');
+  W(66.5,'all',CTR);th2.forEach((r,i)=>{W(68.3,r,i?P(7,1):P(-7,1));TIP(68.3,r,'雷點你：分攤時往外站')});
+  thunder(68,71.3,th2);beam(71.3,pick(nonTanks().filter(r=>!th2.includes(r))),4);
+  W(71.45,'all',c2?SOUTH:CTR);TIP(71.45,'all',c2?'鋼鐵：退到 3 號':'月環：貼回奈爾腳下');
+  if(c2)chariot(74.3);else dynamo(74.3);
+  const d2=rnd(order,3);
+  doom(75.7,d2,[6.2,10.4,14.3]);
+  W(74.6,'all',pt2[0]);wing(77.2,pt2[0],d2[0],pt2[1]);W(77.3,'all',pt2[1]);wing(80.4,pt2[1],d2[1],pt2[2]);W(80.5,'all',pt2[2]);
+  wing(83.6,pt2[2],d2[2],CTR);W(83.7,'all',CTR);TIP(83.7,'all','踩完白圈回場中');
+  const th3=lr(rnd(order,2,[f2,'MT'])),f3=pick(nonTanks().filter(r=>r!==f2&&!th3.includes(r)));
+  thunder(86.8,89.8,th3);W(87.2,th3[0],P(-9,3));W(87.2,th3[1],P(9,3));TIP(87.2,th3,'雷點你：往外站');
+  W(87.2,f2,P(0,-10));TIP(87.2,f2,'吃過二火：第三次火球不要吃');
+  fire(89.8,f3,(n)=>{for(const r of n)if(r===f2)fail(r,'吃過第二次火球，第三次不能再吃');else E_fire(r);if(n.filter(r=>r!==f2).length<3)wipe('第三次火球分攤人數不足 → 全滅')});
+  W(90.2,'all',CTR);W(90.5,'MT',NORTH);TIP(90.5,'MT','接巴哈姆特之爪');CAST(93.2,3,'nael','巴哈姆特之爪');
+  // ---- 第三句：凶鳥衝 → 月環或鋼鐵 ----
+  const c3=Math.random()<0.5,rv=pick(nonTanks());
+  W(96,'all',r=>RAVEN[key][r]);TIP(96,'all','凶鳥衝：照位置小散開');
+  quote(99.2,c3?'散開 → 鋼鐵':'散開 → 月環');
+  const raven=(t,who)=>{CAST(t-2.5,2.5,'nael','凶鳥衝');HM(t-2,2,who,'nael');E(t,()=>{if(S.dead[who])return;const p=at(who);S.rv=p;BOSS.nael.x=p.x;BOSS.nael.z=p.z;hitCircle(p,3.5,'凶鳥衝：沒有散開',{except:[who],col:0xffd030})})};
+  raven(104.5,rv);
+  const G=()=>{const p=S.rv||NAEL;return c3?polar(degOf(p)+180,9):clampR(toward(p,P(0,0),Math.min(3,dist(p,P(0,0)))),18)};
+  const Gs=()=>S.g3||(S.g3=G());
+  W(104.7,'all',Gs);TIP(104.7,'all',c3?'鋼鐵：遠離奈爾落點':'月環：衝到奈爾落點腳下');
+  if(c3)chariot(107.5);else dynamo(107.5);
+  fire(110.8,pick(nonTanks()),(n)=>{n.forEach(r=>E_fire(r));if(n.length<5)wipe(`第四次火球只有 ${n.length} 人分攤 → 全滅`)});
+  BS(111,'nael',NAEL,{face:0});
+  const d3=rnd(order,3),th4=lr(rnd(order,2,d3));
+  doom(111.5,d3,[6,10,14]);
+  const g2=()=>{const p=Gs();return Math.hypot(p.x,p.z)>6?rot(p,40):add(p,P(-6,0))},g3=()=>{const p=Gs();return Math.hypot(p.x,p.z)>6?rot(p,80):add(p,P(0,-6))};
+  wing(111.3,Gs,d3[0],g2);W(111.4,'all',g2);
+  thunder(113.8,117.4,th4);
+  wing(114.6,g2,d3[1],g3);W(114.7,'all',g3);
+  th4.forEach((r,i)=>{W(114.8,r,()=>polar(degOf(Gs())+180+(i?14:-14),17));TIP(114.8,r,'雷點你：遠離隊伍')});
+  W(117.6,th4,g3);
+  wing(118.6,g3,d3[2],CTR);W(118.7,'all',CTR);
+  W(124,'all',CTR);W(124,'MT',P(0,-8.5));TIP(124,'MT','把奈爾拉回中央面向北');
+  W(128,'MT',NORTH);buster(132.4,'nael','凶鳥尖喙',{cast:3,r:3});setTank(132.5,'ST');TIP(132.5,['MT','ST'],'凶鳥尖喙後換坦');
+  W(132.6,'ST',P(0,-8.5));W(132.6,'MT',CTR);
+  // ---- 第四句：五龍俯衝 ----
+  const meteorFirst=Math.random()<0.5,B=137.6;
+  const spots=m?[polar(62,20.5),polar(180,20.5),polar(205,20.5)]:[polar(45,20.5),polar(180,20.5),polar(285,20.5)];
+  const grp=[0,0,1,2,2];
+  const okSet=DR.slice().sort((a,b)=>a-b);
+  { // 龍的位置要讓固定的引導點不會把俯衝線拉過場中
+    const fits=set=>set.every((d,i)=>{const s=spots[grp[i]],p=polar(d,24.5);return dist(p,s)>6&&lineDist(p,s,P(0,0))>10.5});
+    let n=0;while(!fits(okSet)&&n++<400){const c=shuffle([0,45,90,135,180,225,270,315]).slice(0,5).sort((a,b)=>a-b);okSet.splice(0,5,...c)}
+    okSet.forEach((d,i)=>DR[i]=d);}
+  const baiters=rnd(order,3,['ST']);
+  quote(B,meteorFirst?'隕石流 → 月華衝':'月華衝 → 分攤');
+  W(B-1,'all',CTR);W(B-1,'ST',P(0,-7));
+  const locks=[B+4,B+8,B+12],dives=[B+11.3,B+15.3,B+19.4];
+  baiters.forEach((r,k)=>{const mt=B+k*4;HM(mt,4,r,'dive');W(mt,r,spots[k]);TIP(mt,r,`第 ${k+1} 個俯衝標記：把龍引到固定點，放完回場中`);
+    E(locks[k],()=>{S.tmp['lk'+k]=at(r);if(k<2){const nova=()=>{const p=at(r);hitCircle(p,4,'被超新星波及',{except:[r],col:0x8040c0});puddle(p,4,S.t+1.3,S.t+16,'踩在超新星黑圈裡',0x6020a0)};nova();E(S.t+1.1,nova)}});
+    if(!(k===2&&meteorFirst))W(locks[k]+(k<2?0.35:0.2),r,CTR);else W(locks[k]+0.2,r,polar(252,14))});
+  [[0,1],[2],[3,4]].forEach((ids,k)=>E(dives[k],()=>{const s=S.tmp['lk'+k];if(!s)return;for(const i of ids){hitLine(polar(DR[i],24.5),s,3.8,'被小龍俯衝打到');wyrms[i].visible=false}}));
+  E(B,()=>S.info.push(`俯衝引導 ${baiters.join('／')}`));
+  const spreadR=[P(0,0),...[0,51,103,154,206,257,309].map(a=>polar(a,6.8))];
+  const stSpot=m?polar(330,13):polar(20,13);
+  const dalamud=t=>{CAST(t-3,3,'nael','月華衝');E(t,()=>{const p=at('ST');flash(circleGeo(5),0xff4060,p.x,p.z);for(const r of within(p,5))if(r!=='ST')fail(r,'被月華衝波及')})};
+  if(meteorFirst){
+    each(B+12.4,r=>r===baiters[2]?null:r==='ST'?stSpot:spreadR[ROLES.filter(x=>x!=='ST').indexOf(r)]);TIP(B+12.4,'all','隕石流：散開');
+    CAST(B+12,3,'nael','隕石流');E(B+15,()=>rnd(order,4,['ST']).forEach(r=>hitCircle(at(r),3.6,'隕石流：沒有散開',{except:[r],col:0x9060ff})));
+    W(B+15.2,order.filter(r=>r!=='ST'),P(0,2));TIP(B+15.2,'all','集合場中，離 ST 遠一點');dalamud(B+18);
+  }else{
+    W(B+12,'ST',stSpot);W(B+12,order.filter(r=>r!=='ST'),P(0,2));TIP(B+12,'all','月華衝打 ST，其他人集合場中');dalamud(B+15);
+    W(B+15.2,'ST',P(0,2));beam(B+18,pick(nonTanks()),5);
+  }
+  W(B+20,'all',CTR);W(B+20,'ST',NORTH);CAST(B+22,3,'nael','巴哈姆特之爪');
+  // ---- 第五、六句：前三句任選兩句 ----
+  const picks=shuffle([1,2,3]).slice(0,2);
+  picks.forEach((kind,i)=>{const t=170+i*15,c=Math.random()<0.5;
+    W(t-4,'all',CTR);W(t-4,'ST',P(0,-8.5));
+    if(kind===1){quote(t,c?'月環 → 鋼鐵':'月環 → 分攤');dynamo(t+5);
+      W(t+5.2,'all',c?SOUTH:CTR);if(c)chariot(t+8.2);else beam(t+8.2,pick(nonTanks()),5)}
+    else if(kind===2){quote(t,c?'分攤 → 鋼鐵':'分攤 → 月環');beam(t+5,pick(nonTanks()),5);
+      W(t+5.2,'all',c?SOUTH:CTR);if(c)chariot(t+8.2);else dynamo(t+8.2)}
+    else{const who=pick(nonTanks()),k='r'+i;quote(t,c?'散開 → 鋼鐵':'散開 → 月環');W(t+0.3,'all',r=>RAVEN[key][r]);raven(t+5,who);
+      const go=()=>{const p=S.rv||NAEL;return S.tmp[k]||(S.tmp[k]=c?polar(degOf(p)+180,9):clampR(p,19))};
+      W(t+5.2,'all',go);if(c)chariot(t+8.3);else dynamo(t+8.3);BS(t+9,'nael',NAEL,{face:0})}});
+  W(196,'all',CTR);W(196,'ST',NORTH);buster(200,'nael','凶鳥尖喙',{cast:3,r:3});setTank(200.1,'MT');W(200.2,'MT',NORTH);W(200.2,'ST',CTR);
+  CAST(202,3,'nael','巴哈姆特之爪');
+  W(206,'all',SOUTH);TIP(206,'all','到 3 號集合，準備第七靈災（坦克 LB3 由電腦處理）');
+  BS(208,'nael',null);
+}};
+function E_fire(r){debuff(r,'fire',14)}
+
+// ===== P3 至尊巴哈姆特 =====
+const N8=[0,45,90,135,180,225,270,315];
+PHASES.p3={len:341,segs:[[0,'開場'],[35,'進軍'],[74,'黑炎'],[126,'災厄'],[178,'天地'],[240,'連擊'],[296,'群龍']],build(m){
+  S.tank='MT';const key=m?'minto':'tuu',all=ROLES,others=ROLES.filter(r=>r!=='MT');
+  const mtN=P(0,-7),back=P(0,7);
+  for(let i=0;i<3;i++)neurolink(0,i);
+  const gather=(t,p,tipTxt)=>{W(t,'all',p);if(tipTxt)TIP(t,'all',tipTxt)};
+  // 王的順劈：MT 向北引導
+  const breath=(t,name='核爆吐息',cast=2)=>{CAST(t-cast,cast,'bah',name);E(t,()=>{faceTo('bah',actors.MT);hitCone(bpos('bah'),BOSS.bah.face,CFG.CONE_HALF,CFG.R,`被${name}打到`,['MT'])})};
+  const tankUp=(t)=>{W(t,'MT',mtN);W(t,others,back);TIP(t,'MT','王面向北，接吐息／平擊');TIP(t,others,'站王南側')};
+  const bahAt=(t,p,face,target=false)=>BS(t,'bah',p,{face,target});
+  const hide=(t,...ids)=>ids.forEach(id=>BS(t,id,null));
+  const bossRing=(t,list)=>list.forEach(([id,deg])=>BS(t,id,polar(deg,22),{face:deg+180,target:false}));
+  // ---- 第七靈災 ----
+  gather(0,SOUTH,'到 3 號集合吃第七靈災');CAST(1,4.3,'bah','第七靈災');
+  E(5.3,()=>{flash(circleGeo(12),0xff6020,0,0,0,1.2);knockback(P(0,0),9)});
+  bahAt(16.3,P(0,0),0,true);tankUp(16);
+  breath(22.3);breath(30.3,'平擊',3);
+  // ---- 進軍的三重奏 ----
+  const N=pick(N8),R=p=>rot(p,N);
+  gather(33,P(0,0),'場中集合，找巴哈姆特出現的方向');CAST(34.3,3,'bah','進軍的三重奏');
+  bossRing(39.3,[['bah',N],['nael',N-30],['tw',N+30]]);
+  E(39.3,()=>S.info.push(`進軍方位 ${['北','東北','東','東南','南','西南','西','西北'][N/45]}`));
+  const colW=m?{H1:-12,MT:-3,ST:3,H2:11}:{MT:-12,H1:-3,D1:3,D3:11},colE=m?{D1:-11,D2:-2,D3:5,H3:12}:{ST:-12,H2:-3,D2:3,D4:11};
+  const qm={};for(const r in colW)qm[r]=R(P(-16.5,colW[r]));for(const r in colE)qm[r]=R(P(16.5,colE[r]));
+  each(39.6,r=>qm[r]);TIP(39.6,'all','以三條龍為北，左右兩側照順序站好');
+  CAST(41.6,4,'bah','百萬核爆衝');
+  E(45.6,()=>{hitLine(polar(N,22),P(0,0),8,'被百萬核爆衝撞到');for(const id of['bah','nael','tw'])BOSS[id].on=false});
+  twisters(45.6);
+  const inward=r=>{const q=qm[r];return P(q.x*0.6,q.z*0.6)};
+  each(45.7,inward);TIP(45.7,'all','旋風：往場中走');
+  const big=rnd(all,4);
+  E(46.6,()=>big.forEach((r,i)=>{S.tmp['b'+i]=qm[r];tele('b'+i,circleGeo(4.2),0xff5030,0.25,qm[r])}));
+  E(49.6,()=>{big.forEach((r,i)=>{drop('b'+i);hitCircle(S.tmp['b'+i],4.2,'被百萬核爆的大圈打到')});
+    rnd(all,4).forEach(r=>hitCircle(at(r),2.6,'百萬核爆小圈：沒有散開',{except:[r],col:0xffa040}))});
+  bahAt(50,P(0,0),0);
+  // 三名 DPS 核爆圈、大地搖動、風暴之翼
+  const un=m?null:pick(dps()),ring=m?dps():dps().filter(r=>r!==un),shk=m?['H1','H2','H3']:['H1','H2',un];
+  const q=m?{MT:P(-7,0),ST:P(0,7),H1:P(0,-15),H2:P(-15,0),H3:P(0,15),D1:P(9,0),D2:P(10.6,1),D3:P(10.6,-1)}
+           :{MT:P(-7,0),ST:P(7,0),H1:P(-14,0),H2:P(14,0)};
+  if(!m){ring.forEach((r,i)=>q[r]=P((i-1)*1.2,9.5));q[un]=P(0,-14)}
+  each(49.8,r=>R(q[r]));
+  TIP(49.8,ring,m?'白環：往東邊（3 點方向）分攤，沿途別吃線':'白環：往南分攤');TIP(49.8,shk,'大地搖動：到指定方位，彼此分開');TIP(49.8,['MT','ST'],'站到補師與王之間接風暴之翼');
+  ring.forEach(r=>HM(50.5,3.1,r,'stack'));
+  const tg=m?['H2','H3']:['H1','H2'];tg.forEach(r=>tempest(50.8,57.9,()=>bpos('bah'),r));
+  E(53.6,()=>{stackOn(ring[0],3,'百萬核爆')});
+  shaker(55.9,shk);
+  E(52,()=>S.info.push(m?'大地搖動 H1／H2／H3':`沒白環的 DPS ${un}`));
+  tankUp(58.5);breath(62);breath(70,'平擊',3);
+  // ---- 黑炎的三重奏 ----
+  const F=pick(N8),R2=p=>rot(p,F);
+  gather(72,P(0,0),'場中集合，找奈爾（當作北）');CAST(75.1,3,'bah','黑炎的三重奏');
+  bossRing(80.1,[['nael',F],['bah',F+225],['tw',F+90]]);
+  const diveTg=pick(all);HM(81.5,5,diveTg,'bdive');E(81.5,()=>S.tmp.bk=at(diveTg));
+  const walk=()=>R2(P(0,-Math.min(17.5,Math.max(0,(S.t-82.4)*5.4))));
+  W(82,'all',walk);TIP(82,'all','第一灘液體地獄落下後，全員往奈爾走');
+  CAST(80.5,1.6,'tw','液體地獄');
+  for(let i=0;i<5;i++)E(82.2+i*1.15,()=>{const l=alive();if(!l.length)return;const p=at(pick(l));flash(circleGeo(3.3),0xff8a20,p.x,p.z);puddle(p,3.3,S.t+1.6,97,'踩在液體地獄裡')});
+  CAST(83.5,2,'nael','熱離子光束');E(85.5,()=>stackOn(pick(alive()),6,'熱離子光束'));
+  E(86.5,()=>hitLine(polar(F+225,22),S.tmp.bk,6,'被百萬核爆衝撞到'));
+  hide(87,'bah','tw');
+  // 四塔＋超新星
+  const mk=[pick(['MT','ST']),pick(ROLES.filter(isHeal)),...rnd(dps(),2)],free=ROLES.filter(r=>!mk.includes(r));
+  const TW={NW:P(-9,-9),NE:P(9,-9),SW:P(-9,9),SE:P(9,9)},assign={};
+  const fh=free.filter(isHeal),fd=free.filter(isDPS),ft=free.find(isTank);
+  if(m){assign[fh[0]]='NW';assign[fh[1]]='SW';assign[fd[0]]='NE';assign[ft]='SE'}
+  else{assign[ft]='NW';assign[fh[0]]='SW';assign[fd[0]]='NE';assign[fd[1]]='SE'}
+  const westRole=r=>m?isHeal(r):(isTank(r)||isHeal(r));
+  W(86.6,all.filter(westRole),R2(P(-17.5,-7)));W(86.6,all.filter(r=>!westRole(r)),R2(P(17.5,-7)));
+  TIP(87.1,all.filter(westRole),'到場邊後往左（西）');TIP(87.1,all.filter(r=>!westRole(r)),'到場邊後往右（東）');
+  mk.forEach(r=>HM(89,5.5,r,'stack'));
+  for(const k in TW)tower(89,96.5,R2(TW[k]),`黑炎有塔沒人踩（${k}）`);
+  const wait=k=>R2(add(TW[k],polar(degOf(TW[k]),4.6)));
+  free.forEach(r=>{W(89.3,r,wait(assign[r]));TIP(89.3,r,`你的塔：${assign[r]}，先站塔外等第一、二顆超新星`);W(94.2,r,R2(TW[assign[r]]))});
+  mk.forEach(r=>{W(89.3,r,R2(P(westRole(r)?-4:4,16)));W(91.5,r,R2(P(0,14.5)));TIP(89.3,r,'白環：到奈爾對面分攤')});
+  const nova=(t,who,ret)=>{E(t,()=>{if(S.dead[who])return;const p=at(who);flash(circleGeo(4.4),0x8040c0,p.x,p.z);puddle(p,4.4,S.t+1.3,108,'踩在超新星黑圈裡',0x6020a0)});if(ret)W(t+0.2,who,ret)};
+  nova(92.6,free[0],R2(TW[assign[free[0]]]));nova(93.8,free[1],R2(TW[assign[free[1]]]));
+  CAST(92,2.5,'nael','超新星');E(94.5,()=>stackOn(mk[0],3,'百萬核爆'));
+  nova(96.8,free[2],R2(P(0,-1)));nova(97.6,free[3],R2(P(0,-1)));
+  E(96.5,()=>S.info.push(`黑炎白環 ${mk.join('／')}`));
+  W(96.6,mk,R2(P(0,-1)));gather(98,R2(P(0,-1)),'回場中');
+  bahAt(96.5,P(0,0),F,true);hide(96.5,'nael');giga(102.8);
+  tankUp(104);breath(111.8);breath(113.8);breath(115.8);
+  // ---- 災厄的三重奏 ----
+  const li=Math.random()*3|0,thN=degOf(LINKS[li]),rotE=thN-180,R3=p=>rot(p,rotE);
+  const relL=[R3(P(-8.9,-5.15)),R3(P(8.9,-5.15)),R3(P(0,10.3))]; // 相對座標：左、右拘束器與奈爾側拘束器
+  const west=relL[0],eastL=relL[1],south=relL[2];
+  const bahLeft=Math.random()<0.5,ravenFirst=Math.random()<0.5;
+  const bahDeg=rotE+(bahLeft?300:60),twDeg=rotE+(bahLeft?60:300);
+  const spread=m?{MT:P(-4,-1),ST:P(4,-1),D1:P(-7,4),H2:P(0,4),D2:P(7,4),H1:P(0,9),D3:P(-7,13),H3:P(7,13)}
+               :{ST:P(-6,1),H2:P(0,1),MT:P(6,1),D1:P(-6,6),H1:P(0,6),D2:P(6,6),D3:P(-4,12),D4:P(4,12)};
+  const naelAt=R3(P(0,9));
+  gather(124,P(0,0),'場中集合，找奈爾');CAST(126.3,3,'bah','災厄的三重奏');
+  hide(128,'bah');bossRing(131.3,[['bah',bahDeg],['tw',twDeg]]);BS(131.3,'nael',naelAt,{face:rotE,target:false});
+  E(132,()=>toast(`奈爾台詞：${ravenFirst?'散開 → 月環 → 隕石流':'月環 → 散開 → 隕石流'}`));
+  const tankLink=m?{MT:west,ST:eastL}:{MT:bahLeft?west:eastL,ST:bahLeft?eastL:west};
+  const rvTg=pick(nonTanks()),th=rnd(all,2,['MT','ST',rvTg]);
+  const spreadAt=r=>R3(spread[r]);
+  if(ravenFirst)each(132.3,spreadAt);else W(132.3,'all',naelAt);
+  TIP(132.3,'all',ravenFirst?'先凶鳥衝：圍著奈爾散開':'先月環：貼到奈爾腳下');
+  const src=()=>bpos('bah');
+  const nDyn=t=>{CAST(t-3,3,'nael','月流電圈');E(t,()=>hitRing(bpos('nael'),CFG.DYN_IN,CFG.DYN_OUT,'月環：要貼近奈爾'))};
+  const nRaven=t=>{CAST(t-3,3,'nael','凶鳥衝');HM(t-2,2,rvTg,'nael');E(t,()=>{if(S.dead[rvTg])return;const p=at(rvTg);BOSS.nael.x=p.x;BOSS.nael.z=p.z;S.rv=p;hitCircle(p,3.5,'凶鳥衝：沒有散開',{except:[rvTg],col:0xffd030})})};
+  CAST(134.5,2,'bah','風暴之翼');const teth=th.map((r,i)=>tempest(136.5,144.7,src,r,{by:[i?'ST':'MT']}));
+  // 坦克接線：衝到目標與巴哈姆特之間，接到就回自己的位置
+  teth.forEach((o,i)=>{const k=i?'ST':'MT';hold(ravenFirst?138.9:136.6,k,()=>toward(at(o.h),src(),4),()=>!o.done&&!isTank(o.h))});
+  if(ravenFirst){
+    nRaven(138.7);const RV=()=>S.rv||spreadAt(rvTg);
+    W(138.9,'all',RV);TIP(138.9,'all','月環：衝到奈爾落點腳下');nDyn(141.7);
+  }else{
+    nDyn(138.7);each(138.9,spreadAt);TIP(138.9,'all','接著凶鳥衝：散開');nRaven(141.7);
+  }
+  TIP(136.6,['MT','ST'],'接風暴之翼');
+  const linkOf=r=>isTank(r)?tankLink[r]:add(south,R3(P(((ROLES.indexOf(r)%3)-1)*1.2,(ROLES.indexOf(r)%2)*1.2-0.6)));
+  each(141.9,linkOf);TIP(141.9,['MT','ST'],m?'到自己那側的前方拘束器（MT 左、ST 右）':'MT 到巴哈那側拘束器、ST 到雙塔那側');TIP(141.9,nonTanks(),'到奈爾側的拘束器上');
+  CAST(141.7,4,'tw','乙太失控');E(145.7,()=>{for(const r of alive())if(!LINKS.some(l=>dist(l,actors[r])<=CFG.LINK_R))fail(r,'乙太失控時沒踩在拘束器上')});
+  const ringS=[0,60,120,180,240,300].map(a=>add(south,rot(polar(a,6.8),rotE)));
+  each(145.9,r=>isTank(r)?tankLink[r]:ringS[nonTanks().indexOf(r)]);TIP(145.9,nonTanks(),'隕石流：繞著拘束器散開');
+  bahAt(147.7,P(0,0),0,true);hide(147.7,'tw');
+  CAST(147,2,'nael','隕石流');E(149,()=>rnd(all,4).forEach(r=>hitCircle(at(r),3.6,'隕石流：沒有散開',{except:[r],col:0x9060ff})));
+  hide(150,'nael');gather(149.3,P(0,0),'回巴哈姆特腳下');giga(153.8);
+  tankUp(155);breath(159.1);breath(168.1,'平擊',3);breath(173.1);
+  // ---- 天地的三重奏 ----
+  const H=pick(N8),R4=p=>rot(p,H),pos=pick([-45,0,45]),otherPos=[-45,0,45].filter(x=>x!==pos);
+  const [bahD,twD]=shuffle(otherPos);
+  gather(176,P(0,0),'場中集合，找三條龍');CAST(178.1,3,'bah','天地的三重奏');
+  hide(180,'bah');bossRing(183.1,[['nael',H+pos],['bah',H+bahD],['tw',H+twD]]);
+  const marks=rnd(all,2);HM(183.1,6,marks[0],'bdive');HM(183.1,6,marks[1],'dive');
+  const where=pos===0?'中':pos<0?'左':'右';
+  E(183.1,()=>S.info.push(`天地 奈爾在${where}`));
+  // [角度, 半徑]，以三條龍的方向為北
+  const TUU_HF={'0':{MT:[349,16.5],ST:[11,16.5],H1:[278,17],D1:[262,17],H2:[82,17],D2:[98,17],D3:[191,16.5],D4:[169,16.5]},
+    '-45':{MT:[306,16.5],ST:[326,16.5],H1:[278,17],D1:[258,17],H2:[82,17],D2:[102,17],D3:[126,17],D4:[148,17]},
+    '45':{MT:[34,16.5],ST:[54,16.5],H2:[82,17],D2:[102,17],H1:[278,17],D1:[258,17],D3:[234,17],D4:[212,17]}};
+  const MIN_HF={'0':{H1:[349,16.5],H2:[11,16.5],MT:[278,17],ST:[262,17],H3:[82,17],D1:[98,17],D3:[191,16.5],D2:[169,16.5]},
+    '45':{MT:[286,17],ST:[264,17],D3:[240,17],D2:[215,17],H2:[25,17],H1:[50,17],H3:[75,17],D1:[104,17]},
+    '-45':{H1:[335,17],H2:[310,17],MT:[285,17],ST:[256,17],H3:[74,17],D1:[96,17],D2:[120,17],D3:[145,17]}};
+  const hf=(m?MIN_HF:TUU_HF)[pos];
+  each(183.5,r=>R4(polar(hf[r][0],hf[r][1])));TIP(183.5,'all',`奈爾在${where}：到分組位置躲兩道俯衝`);
+  CAST(185.5,4,'bah','百萬核爆衝');
+  E(189.5,()=>{for(const d of[bahD,twD])hitLine(polar(H+d,22),P(0,0),5,'被俯衝撞到');BOSS.bah.on=BOSS.tw.on=false});
+  twisters(189.5);stepAway(189.55,'all',2.5,r=>toward(at(r),P(0,0),2.5));
+  // 八塔
+  const off=pick([0,22.5]),base=H+pos+off,CW=m?['H1','H3','D1','D2']:['ST','H2','D2','D4'],CCW=m?['H2','MT','ST','D3']:['MT','H1','D1','D3'];
+  const ang={};CW.forEach((r,k)=>ang[r]=base+45*k);CCW.forEach((r,k)=>ang[r]=base-45*(k+1));
+  for(const r of all)tower(192,197.1,polar(ang[r],19.5),`天地的塔沒人踩（${r}）`);
+  const big2=rnd(all,4);
+  E(190.5,()=>big2.forEach((r,i)=>{S.tmp['c'+i]=R4(polar(hf[r][0],hf[r][1]));tele('c'+i,circleGeo(4.6),0xff5030,0.25,S.tmp['c'+i])}));
+  E(193.8,()=>big2.forEach((r,i)=>{drop('c'+i);hitCircle(S.tmp['c'+i],4.6,'被百萬核爆打到')}));
+  each(190.7,r=>polar(ang[r],8.6));TIP(190.7,CW,`往場中收，對準自己的塔：奈爾腳下起順時針第 N 座`);TIP(190.7,CCW,'往場中收，對準自己的塔：奈爾旁起逆時針');
+  CAST(193,4,'nael','天崩地裂');E(197,()=>{flash(circleGeo(8),0xffd060,0,0);knockback(P(0,0),10.9)});
+  // 超新星＋熱離子爆發
+  const b0=pick(N8)+pick([0,22.5]),dir=pick([1,-1]),bt=i=>204.1+(i?1.3+(i-1)*0.6:0);
+  for(let i=0;i<8;i++){const th=(b0+dir*22.5*i)*D2R,k='tb'+i;
+    E(bt(i)-1.2,()=>[0,Math.PI].forEach((o,j)=>tele(k+j,coneGeo(CFG.R,11.25),0xffd040,i?0.12:0.3,P(0,0),th+o)));
+    E(bt(i),()=>[0,Math.PI].forEach((o,j)=>{drop(k+j);hitCone(P(0,0),th+o,11.25,CFG.R+1,'被熱離子爆發打到')}))}
+  const nov=rnd(all,3);nov.forEach((r,i)=>nova(198.4+i*1.1,r));CAST(197.5,2.5,'nael','超新星');
+  const near=(r,deg)=>{const d=a=>angDiff(a*D2R,ang[r]*D2R);return d(deg)<d(deg+180)?deg:deg+180};
+  each(198.5,r=>polar(near(r,b0-dir*22.5),9));TIP(198.5,'all','往場中靠，站在第一道扇形旁邊');
+  each(204.3,r=>polar(near(r,b0-dir*22.5)+dir*22.5,9));TIP(204.3,'all','跨進第一道扇形炸過的地方');
+  hide(203,'nael');
+  const fbh=pick(all);HM(208.6,3.2,fbh,'fire');CAST(208.8,3,'tw','火球');
+  gather(209.6,P(0,0),'場中分攤火球');E(211.8,()=>stackOn(fbh,6,'火球'));
+  bahAt(210.6,P(0,0),0,true);giga(216.8);
+  tankUp(218.5);breath(225.8);breath(227.8);breath(229.8);
+  // ---- 連擊的三重奏 ----
+  const line=m?{H1:P(-7,-2),MT:P(-5,2),ST:P(-3,6),H2:P(-1,10),D1:P(7,-2),D2:P(5,2),D3:P(3,6),H3:P(1,10)}
+    :Object.fromEntries(['D3','H1','D1','MT','ST','D2','H2','D4'].map((r,i)=>[r,P(-14+i*4,3)]));
+  const lineOrder=Object.keys(line).sort((a,b)=>line[a].x-line[b].x);
+  gather(238,P(0,0));each(240,r=>line[r]);TIP(240,'all',m?'面向 A 排成 V 字':'由西到東排成一列：D3 H1 D1 MT ST D2 H2 D4');
+  CAST(239.3,3,'bah','連擊的三重奏');hide(243,'bah');BS(244.3,'tw',P(0,0),{face:0,target:false});
+  const hatch=rnd(all,3),[NW,NE,SS]=[LINKS[0],LINKS[1],LINKS[2]];
+  const linkFor={};
+  if(!m){const s=lineOrder.filter(r=>hatch.includes(r));linkFor[s[0]]=NW;linkFor[s[1]]=SS;linkFor[s[2]]=NE}
+  else{const sides=[['H1','MT','ST','H2'],['D1','D2','D3','H3']].map(s=>s.filter(r=>hatch.includes(r))),N_=[NW,NE];
+    sides.forEach((s,i)=>{const mine=N_[i],opp=N_[1-i];
+      if(s.length===1)linkFor[s[0]]=mine;
+      else if(s.length===2){linkFor[s[0]]=mine;linkFor[s[1]]=SS}
+      else if(s.length===3){linkFor[s[0]]=mine;linkFor[s[1]]=opp;linkFor[s[2]]=SS}})}
+  // 第二輪補位：沒被點名的人接手三個拘束器
+  const rest=lineOrder.filter(r=>!hatch.includes(r)),repl={};
+  if(!m){[NW,SS,NE].forEach((l,i)=>repl[rest[i]]=l)}
+  else{let best=null,bd=1e9;for(const a of rest)for(const b of rest)for(const c of rest){if(a===b||b===c||a===c)continue;const d=dist(line[a],NW)+dist(line[b],SS)+dist(line[c],NE);if(d<bd){bd=d;best=[a,b,c]}}
+    [NW,SS,NE].forEach((l,i)=>repl[best[i]]=l)}
+  const idle=rest.filter(r=>!repl[r]),idleSpot=[P(0,-15),P(-16,7)];
+  const beside=l=>add(l,rot(toward(P(0,0),l,7.2),90));
+  hatch.forEach(r=>{W(246.5,r,linkFor[r]);TIP(246.5,r,'黑球點你：進指定拘束器');HM(247,6,r,'hatch')});
+  for(const r in repl){W(246.5,r,beside(repl[r]));TIP(246.5,r,'第二輪補位：先站在拘束器旁邊')}
+  idle.forEach((r,i)=>{W(246.5,r,idleSpot[i]);TIP(246.5,r,'這次不接球：到外側散開')});
+  E(246.5,()=>S.info.push(`連擊黑球 ${hatch.join('／')}`));
+  CAST(246.6,3,'tw','魔力煉成');hatch.forEach(r=>orb(249.6,()=>P(0,0),r));
+  const metOrder=[...lineOrder.filter(isDPS),...lineOrder.filter(isHeal),...lineOrder.filter(isTank)];
+  CAST(248.6,2,'nael','隕石流');metOrder.forEach((r,i)=>E(250.6+i*0.55,()=>{if(!S.dead[r])hitCircle(at(r),3.2,'被隕石流波及',{except:[r],col:0x9060ff})}));
+  hatch.forEach(r=>{W(254.6,r,polar(degOf(linkFor[r]),19.5));TIP(254.6,r,'第一顆爆了：沿直線退到場邊')});
+  for(const r in repl){W(254.6,r,repl[r]);TIP(254.6,r,'第一顆爆了：進拘束器攔第二輪黑球')}
+  CAST(251.6,2,'tw','魔力煉成');hatch.forEach(r=>orb(253.6,()=>P(0,0),r,{any:true}));
+  hide(259,'tw');
+  // 兩輪大地搖動
+  const s1=rnd(all,4),s2=all.filter(r=>!s1.includes(r));
+  const byX=l=>lineOrder.filter(r=>l.includes(r));
+  const spotsN=m?[polar(257,17),polar(307,17),polar(53,17),polar(103,17)]:[polar(285,16.5),polar(335,16.5),polar(25,16.5),polar(75,16.5)];
+  const sq=[P(-2,8.5),P(-2,12.5),P(2,12.5),P(2,8.5)];
+  const o1=byX(s1),o2=byX(s2);
+  o1.forEach((r,i)=>{W(258.6,r,spotsN[i]);TIP(258.6,r,'第一輪大地搖動：到北側指定位置')});
+  o2.forEach((r,i)=>{W(258.6,r,sq[i]);TIP(258.6,r,'第二輪：先在 3 號四角等')});
+  bahAt(259,P(0,0),0);
+  shaker(263.5,s1);
+  o2.forEach((r,i)=>{W(263.7,r,spotsN[i]);TIP(263.7,r,'到北側接第二輪大地搖動')});
+  o1.forEach((r,i)=>{W(263.7,r,m?P((i-1.5)*0.6,-8):sq[i]);TIP(263.7,r,m?'回 A 點躲避':'換到南側 3 號')});
+  shaker(268.5,s2);
+  gather(268.8,P(0,0),'回中央');bahAt(269,P(0,0),0,true);giga(276.5);
+  tankUp(279);breath(287.5,'平擊',3);breath(290.5);
+  // ---- 群龍的八重奏 ----
+  const slots=shuffle(N8),bD=slots[0],nD=slots[1],tD=slots[2],dD=slots.slice(3);
+  const cardinal=bD%90===0,runDir=cardinal?-1:1;
+  let a0=bD+180;if((nD-a0+360)%360===0)a0+=45*runDir;
+  const W_=18,run=t=>polar(a0+runDir*W_*Math.max(0,t-310.5),18.6);
+  gather(294,P(0,0),'場中集合：先找巴哈姆特在正點還是斜點');CAST(295.5,3,'bah','群龍的八重奏');
+  hide(298,'bah');bossRing(300.5,[['bah',bD],['nael',nD],['tw',tD]]);
+  E(300.5,()=>{dD.forEach((d,i)=>{wyrms[i].visible=true;place(wyrms[i],polar(d,24.5));wyrms[i].rotation.y=Math.PI-(d+180)*D2R});S.info.push(`群龍 巴哈在${cardinal?'正點→逆時針':'斜點→順時針'}`)});
+  const order8=shuffle(all),nT=order8[0],dT=order8.slice(1,6),bT=order8[6],lastP=order8[7];
+  HM(306.5,4,nT,'nael');E(306.5,()=>S.tmp.nk=at(nT));
+  W(306.8,'all',polar(a0,18.6));TIP(306.8,'all',`往巴哈姆特對面跑到場邊，之後${cardinal?'逆':'順'}時針繞（靠近巴哈時開疾跑）`);
+  CAST(308,2.9,'nael','百萬核爆衝');E(310.9,()=>{hitLine(polar(nD,22),S.tmp.nk,5,'被奈爾俯衝撞到');BOSS.nael.on=false});
+  W(310.5,'all',()=>run(S.t+0.35));
+  // 小龍順序：讓固定的繞場路線一定躲得掉
+  const res=[317.9,320.1,322.1,324.1,326.1],lock=res.map(t=>Math.min(t-1.7,323.6));
+  const perms=a=>a.length<2?[a]:a.flatMap((x,i)=>perms(a.filter((_,j)=>j!==i)).map(p=>[x,...p]));
+  const score=p=>Math.min(...p.map((d,i)=>{const src=polar(d,24.5),tg=run(lock[i]),now=i<4?run(res[i]):P(0,0);return lineDist(src,tg,now)-(i<4?0:1)}));
+  const plan=perms([0,1,2,3,4]).map(p=>p.map(i=>dD[i])).sort((a,b)=>score(b)-score(a))[0];
+  plan.forEach((d,i)=>{const wi=dD.indexOf(d);HM(lock[i]-2,2,dT[i],'dive');E(lock[i],()=>S.tmp['d'+i]=at(dT[i]));
+    E(res[i],()=>{if(S.tmp['d'+i])hitLine(polar(d,24.5),S.tmp['d'+i],3.2,'被小龍俯衝撞到');wyrms[wi].visible=false})});
+  HM(323.9,4,bT,'bdive');E(323.9,()=>S.tmp.bk8=at(bT));
+  gather(324,P(0,0),'巴哈姆特紅標：立刻回場中');
+  CAST(325,3,'bah','百萬核爆衝');E(328.1,()=>{hitLine(polar(bD,22),S.tmp.bk8,5,'被巴哈姆特俯衝撞到');BOSS.bah.on=false});
+  W(328.3,lastP,polar(tD-25,19));TIP(328.3,lastP,'你沒被點過：到雙塔尼亞左側引導');
+  const takers=all.filter(r=>r!==lastP).slice(-4),tw4=[45,135,225,315].map(a=>polar(tD+a,9));
+  tw4.forEach(p=>tower(329.5,337.8,p,'群龍的塔沒人踩'));
+  takers.forEach((r,i)=>{W(328.4,r,tw4[i]);TIP(328.4,r,'四座塔：踩你那座（坦克 LB3，白環忽略）')});
+  const spare=all.filter(r=>r!==lastP&&!takers.includes(r));
+  spare.forEach((r,i)=>{W(328.4,r,P((i-1)*4,0));TIP(328.4,r,'待在場中')});
+  CAST(330.5,3,'bah','百萬核爆');
+  HM(332.9,4,lastP,'dive');E(332.9,()=>S.tmp.tk=at(lastP));
+  W(333.2,lastP,polar(tD+25,19));TIP(333.2,lastP,'綠標：換到雙塔尼亞另一側');
+  E(337,()=>{hitLine(polar(tD,22),S.tmp.tk,5,'被雙塔尼亞俯衝撞到');BOSS.tw.on=false});
+  twisters(337);stepAway(337.05,'all',2,r=>add(at(r),P(0,2)));
+  E(337.6,()=>S.info.push(`最後引導 ${lastP}`));
+}};
+
+// ===== P4 雙體 =====
+PHASES.p4={len:141,segs:[[0,'第一輪'],[70,'第二輪']],build(m){
+  const TW_=P(-4.5,-12),NA=P(4.5,-12),all=ROLES,BAIT=m?'H2':'D3';
+  // Tuufless：MT 拉雙塔尼亞；minto：MT 拉奈爾
+  const twT=m?'ST':'MT',naT=m?'MT':'ST';
+  let tw=twT,na=naT;
+  for(let i=0;i<3;i++)neurolink(0,i);
+  BS(1,'tw',TW_,{face:0});BS(1,'nael',NA,{face:0});
+  S.tankTw=twT;S.tankNa=naT;S.live.push(()=>{faceTo('tw',actors[S.tankTw]);faceTo('nael',actors[S.tankNa])});
+  const spot=id=>add(id==='tw'?TW_:NA,P(0,-4.5));
+  const home=m?{H1:P(-17,1),H3:P(17,1),D1:P(-2.5,-5),D2:P(2.5,-5),D3:P(-3,3),H2:P(3,3)}
+              :{H1:P(-1,-6),H2:P(1,-6),D1:P(-2,-7.5),D2:P(2,-7.5),D3:P(0,-6),D4:P(0,-7.5)};
+  const rest=ROLES.filter(r=>!isTank(r));
+  const toHome=(t,skip=[])=>each(t,r=>isTank(r)||skip.includes(r)?null:home[r]);
+  const tanksHome=(t,a,b)=>{W(t,a,spot('tw'));W(t,b,spot('nael'));TIP(t,a,'拉雙塔尼亞，垂直下落朝外');TIP(t,b,'拉奈爾')};
+  W(0,twT,spot('tw'));W(0,naT,spot('nael'));toHome(0);TIP(0,rest,'站兩王南側，別吃到垂直下落');
+  const open=(t)=>{CAST(t-2,2,'tw','垂直下落');CAST(t-2,2,'nael','巴哈姆特之爪');E(t,()=>hitCone(bpos('tw'),BOSS.tw.face,CFG.CONE_HALF,9,'被垂直下落打到',[S.tankTw]))};
+  // Raven／分攤／月環／鋼鐵的站位
+  const rave=m?{MT:P(-4,-9),ST:P(4,-9),D1:P(-9,-3),D2:P(9,-3),H1:P(0,-1),H3:P(10,5),D3:P(-8,8),H2:P(6,10)}
+             :{MT:polar(338,11),ST:polar(22,11),D2:polar(67,11),H2:polar(112,11),D4:polar(157,11),D3:polar(202,11),H1:polar(247,11),D1:polar(292,11)};
+  const inGroup=['MT','ST','D1','D2'],outSpot=m?{H1:P(-12,10),H3:P(12,10),H2:P(6,14),D3:P(-6,14)}:{H1:P(-12,10),H2:P(12,10),D3:P(-6,14),D4:P(6,14)};
+  const four=P(0,0);
+  const NM={D:['月環',(t)=>E(t,()=>hitRing(bpos('nael'),CFG.DYN_IN,CFG.DYN_OUT,'月環：靠近奈爾或站到最外面'))],
+    C:['鋼鐵',(t)=>E(t,()=>hitCircle(bpos('nael'),CFG.CHARIOT_R,'鋼鐵：要遠離奈爾'))],
+    R:['散開',(t)=>E(t,()=>{const who=S.tmp['rv'+t];if(!who||S.dead[who])return;const p=at(who);BOSS.nael.x=p.x;BOSS.nael.z=p.z;hitCircle(p,3.5,'凶鳥衝：沒有散開',{except:[who],col:0xffd030})})],
+    B:['分攤',(t)=>E(t,()=>stackOn(pick(alive()),6,'熱離子光束'))]};
+  const CN={D:'月流電圈',C:'鋼鐵戰車',R:'凶鳥衝',B:'熱離子光束'};
+  function lines(t,q){const txt=[...q].map(c=>NM[c][0]).join(' → ');E(t,()=>toast(`奈爾台詞：${txt}`));
+    const ts=[t+5.1,t+8.1,t+11.3];
+    [...q].forEach((c,i)=>{const tt=ts[i],mv=i?ts[i-1]+0.2:t+0.3;
+      if(c==='R'){const who=pick(rest);E(t,()=>S.tmp['rv'+tt]=who);HM(tt-2,2,who,'nael')}
+      CAST(tt-2.5,2.5,'nael',CN[c]);NM[c][1](tt);
+      each(mv,r=>{if(c==='R')return rave[r];if(c==='B')return add(four,P((ROLES.indexOf(r)%3-1)*0.8,(ROLES.indexOf(r)%2)*0.8));
+        const inD=inGroup.includes(r);if(c==='D')return inD?add(NA,P((inGroup.indexOf(r)-1.5)*1.6,3.6)):outSpot[r];
+        return inD?add(NA,P((inGroup.indexOf(r)-1.5)*2.4-3,11)):outSpot[r]});
+      TIP(mv,'all',`${txt}（現在：${NM[c][0]}）`)})}
+  const first=pick(['DRB','DCR','CBR','CRB']),second=pick(first[0]==='D'?['CBR','CRB']:['DRB','DCR']);
+  E(32,()=>S.info.push(`奈爾台詞 ${first[0]==='D'?'月環開':'鋼鐵開'}`));
+  function loop(t0,q,swapFirst){
+    open(t0+13.1);
+    liquid(t0+16.2,BAIT,115,195,{ret:r=>home[r]});
+    const hatch=m?['D1','D2','D3']:rnd(dps(),3);
+    const tgt={};
+    if(m){tgt.D1=0;tgt.D2=1;tgt.D3=2}
+    else{['D1','D2','D3'].forEach((r,i)=>{if(hatch.includes(r))tgt[r]=i});if(hatch.includes('D4'))tgt.D4=[0,1,2].find(i=>!Object.values(tgt).includes(i))}
+    const rear=Object.keys(tgt).find(r=>tgt[r]===2),outR=add(LINKS[2],P(-4.8,2)),flex=m?null:dps().find(r=>!(r in tgt));
+    CAST(t0+22.2,3,'tw','魔力煉成');
+    for(const r in tgt){const i=tgt[r];HM(t0+25.2,8,r,'hatch');orb(t0+25.2,()=>bpos('tw'),r);
+      W(t0+25.3,r,i===2?outR:LINKS[i]);TIP(t0+25.3,r,i===2?'後方拘束器：先在外面丟旋風再進去':`進 ${i+1} 號拘束器接球，接完出來躲旋風`)}
+    if(flex){W(t0+25.3,flex,P(17,2));TIP(t0+25.3,flex,'沒被點名：到場邊')}
+    CAST(t0+27.3,2,'tw','旋風');twisters(t0+29.3);
+    stepAway(t0+29.35,ROLES.filter(r=>r!==rear&&!isTank(r)),2.6,r=>tgt[r]!==undefined?toward(actors[r],P(0,0),2.6):toward(actors[r],P(0,0),-2.6));
+    stepAway(t0+29.35,['MT','ST'],2.5,r=>add(at(r),P(0,-2.6)));
+    W(t0+29.6,rear,LINKS[2]);hold(t0+29.6,rear,LINKS[2],()=>S.t<t0+33.6);
+    tanksHome(t0+31.7,tw,na);
+    lines(t0+32,q);
+    // 台詞結束後的旋風：照凶鳥衝方向散開
+    each(t0+43.6,r=>rave[r]);BS(t0+43.8,'nael',NA,{face:0});
+    CAST(t0+44.5,2,'tw','旋風');twisters(t0+46.5);stepAway(t0+46.55,'all',2.5,r=>toward(actors[r],P(0,0),-2.5));
+    W(t0+48.9,'all',P(0,-3));TIP(t0+48.9,'all','回場中集合（小心旋風），團減準備');
+    const stackAt=P(0,-2),swapAt=t0+(swapFirst?51:61),flareAt=t0+(swapFirst?63:57.5);
+    const mega=()=>{CAST(flareAt-4,4,'nael','百萬核爆');W(flareAt-6,ROLES.filter(r=>!isTank(r)),stackAt)};
+    const swap=()=>{const a=tw,b=na; // a 目前拉雙塔尼亞
+      W(swapAt-2,a,spot('tw'));W(swapAt-2,b,spot('nael'));W(swapAt-2,ROLES.filter(r=>!isTank(r)),P(0,1));
+      CAST(swapAt-4,4,'tw','死刑');CAST(swapAt-4,4,'nael','凶鳥尖喙');TIP(swapAt-3,['MT','ST'],'死刑＋凶鳥尖喙：讀條中互換兩王');
+      E(swapAt,()=>{for(const k of[a,b]){const p=at(k);if(!S.dead[k])hitCircle(p,3,'被坦克死刑波及',{except:[k],col:0xff3030})}S.tankTw=b;S.tankNa=a});
+      tw=b;na=a;W(swapAt+0.3,b,spot('tw'));W(swapAt+0.3,a,spot('nael'))};
+    if(swapFirst){swap();mega()}else{mega();swap()}
+  }
+  loop(0,first,false);
+  toHome(62);
+  loop(t2(),second,true);
+  function t2(){return 63}
+  TIP(138,'all','兩王要同時打死（不模擬血量）');
+}};
+
+// ===== P5 黃金巴哈姆特 =====
+PHASES.p5={len:202,segs:[[0,'第 1 輪'],[52,'第 2 輪'],[82,'第 3 輪'],[134,'第 4 輪'],[184,'第 5 輪']],build(m){
+  S.tank='MT';const all=ROLES,nt=ROLES.filter(r=>!isTank(r));
+  const GOLD=P(0,0);
+  BS(1.2,'gold',GOLD,{face:180});S.live.push(()=>{if(BOSS.gold.on&&!S.dead[S.tank])faceTo('gold',actors[S.tank])});
+  const edge=r=>P((nt.indexOf(r)-(nt.length-1)/2)*1.2,-14),tkA=P(0,10.5);
+  W(0,'MT',tkA);W(0,'ST',P(2,10.5));each(0,r=>isTank(r)?null:P((nt.indexOf(r)-2.5)*1.2,2));
+  const mornAfah=(t)=>{const who=pick(nt);CAST(t-3.5,3.5,'gold','無盡頓悟');HM(t-3,3,who,'stack');
+    W(t-3.6,'all',P(0,4));TIP(t-3.6,'all',`無盡頓悟點 ${who}：全員分攤`);
+    E(t,()=>stackOn(who,all.length-1,'無盡頓悟',4.5))};
+  // 死亡輪迴：分攤或單坦無敵
+  const akh=(t,kind,n)=>{const name='死亡輪迴';CAST(t-3,3,'gold',name);
+    W(t-4.5,nt,P(0,-13));TIP(t-4.5,nt,'死亡輪迴：待在場邊');
+    if(kind==='share'){W(t-4.5,['MT','ST'],tkA);TIP(t-4.5,['MT','ST'],`第 ${n} 次死亡輪迴：雙坦貼在一起分攤`)}
+    else{const other=kind==='MT'?'ST':'MT';W(t-4.5,kind,tkA);W(t-4.5,other,P(9,-9));TIP(t-4.5,kind,`第 ${n} 次死亡輪迴：你開無敵單吃`);TIP(t-4.5,other,'這次不要進圈');setTank(t-5,kind)}
+    const hits=[0,1.1,2.2,3.3];
+    hits.forEach(h=>E(t+h,()=>{const tk=kind==='share'?(S.dead.MT?'ST':'MT'):kind;if(S.dead[tk])return;const p=at(tk);flash(circleGeo(4),0xffc040,p.x,p.z,0,0.4);
+      for(const r of within(p,4))if(r!==tk&&!(kind==='share'&&isTank(r)))fail(r,'被死亡輪迴打到');
+      if(kind==='share'&&h===0&&!(within(p,4).includes('MT')&&within(p,4).includes('ST')))wipe(`第 ${n} 次死亡輪迴要雙坦一起分攤 → 全滅`)}))};
+  // 核爆地板：三組直線推進的大圓
+  const exa=(t)=>{CAST(t-3,3,'gold','百京核爆');
+    const base=pick(N8),sets=[[base,base+180],[base+90,base+270],[base+45,base+135]];
+    sets.forEach((dirs,k)=>dirs.forEach((d,j)=>{const t0=t+k*2.4,start=polar(d,16.5),step=polar(d+180,7.2),side=rot(step,90);
+      const off=(j?1:-1)*(k===2?0.6:0.9);
+      for(let i=0;i<6;i++){const p=add(add(start,P(step.x*i,step.z*i)),P(side.x*off,side.z*off)),tt=t0+i*1.5,key='ex'+(S.uid++);
+        if(Math.hypot(p.x,p.z)>CFG.R+3)continue;
+        S.haz.push({x:p.x,z:p.z,r:5,t:tt});
+        if(i===0)E(tt-3,()=>tele(key,circleGeo(5),0xff9020,0.35,p));
+        E(tt,()=>{drop(key);hitCircle(p,5,'踩到百京核爆',{col:0xffb030})})}}));
+    // 電腦隊友：每 0.2 秒找一個接下來不會炸到的位置
+    for(let s=t-3;s<t+14.5;s+=0.2)E(s,()=>{const soon=S.haz.filter(h=>h.t>S.t&&h.t<S.t+2.4);
+      const ok=p=>Math.hypot(p.x,p.z)<CFG.R-1&&soon.every(h=>dist(h,p)>h.r+0.5||dist(h,p)-h.r-0.5>0);
+      for(const r of ROLES){const cur=goal(r),a=actors[r];if(ok(cur)&&soon.every(h=>dist(h,a)>h.r+0.3||h.t-S.t>1))continue;
+        let best=null,bd=1e9;for(let x=-20;x<=20;x+=2)for(let z=-20;z<=20;z+=2){const p=P(x,z);if(!ok(p))continue;const d=dist(a,p)+Math.hypot(x,z)*0.08;if(d<bd){bd=d;best=p}}
+        if(best)W(S.t,r,best)}});
+    W(t+14.4,'all',P(0,3));
+    TIP(t-3,'all','百京核爆：先看第一組落點，往炸過的地方走')};
+  S.haz=[];
+  mornAfah(7.2);akh(13.3,'share',1);exa(25.8);
+  akh(45,'MT',2);mornAfah(62.5);exa(74.6);
+  mornAfah(95.8);akh(107.9,m?'share':'ST',3);exa(124.3);
+  mornAfah(145.5);akh(157.6,m?'ST':'share',4);exa(175.1);
+  mornAfah(196.2);
+}};
+
+// ===== 打法說明 =====
+function guideHtml(m){
+  const li=a=>'<ul>'+a.map(x=>`<li>${x}</li>`).join('')+'</ul>';
+  const head=m?'<h3>minto（3 補）：MT ST／H1 H2 H3／D1 近戰、D2 法系、D3 遠敏</h3>':'<h3>Tuufless：MT ST／H1 H2／D1 D2（近戰）、D3 遠敏、D4 法系</h3>';
+  const p1=m?['拘束器倒三角：1 → 2 → 3','前兩顆火球：MT、ST、H1 不吃（點到 H1 時 D3 出去）','H2 引導液體地獄','雙黑球：順位 D1 → D3，分別進 1、2 號']
+            :['拘束器倒三角：1 → 2 → 3','前兩顆火球：MT、ST、D3 不吃（點到 D3 時 D4 出去）','D3 引導液體地獄；D3 被黑球點名時 D4 代替','雙黑球：兩人分別進兩個拘束器（本模擬器按 D1→D4 順位）'];
+  const p2=m?['轉場：D3 D1｜D2 H3 在中排，MT ST、H1 H2 在南，炸完逆時針移一格','第一次雷：順位 MT ST H1 H2 H3 D1 D2 D3，前者往左、後者往右','白圈：月環時 4→A→2，鋼鐵時 3→4→A','凶鳥衝：D3 ST H3 在北、D1 D2 在兩側、H1 MT H2 在南','俯衝引導點：2 點方向 → 6 點 → 南南西']
+            :['轉場照 Tuufless 圖的扇形間隙散開，炸完逆時針移一格','第一次雷：順位 MT ST H1 H2 D1 D2 D3 D4，前者往左、後者往右','白圈：4 → 西北；鋼鐵時 3 → 4 → 西北','凶鳥衝：兩坦在北、補在兩側、近戰在中下、遠程在下','俯衝引導點：東北 → 南 → 西'];
+  const p3=m?['進軍：西側 H1 MT ST H2、東側 D1 D2 D3 H3；三名 DPS 白環到東邊分攤，大地搖動 H1 北、H2 西、H3 南','黑炎：補師往左、坦與 DPS 往右；補塔在左（H1>H2>H3）、DPS 塔右上、坦塔右下','災厄：MT 左前拘束器、ST 右前，其他人在南拘束器','天地塔：奈爾腳下起順時針 H1 H3 D1 D2；逆時針 H2 MT ST D3','連擊：V 字（左 H1 MT ST H2、右 D1 D2 D3 H3）','群龍：坦克 LB3']
+            :['進軍：西側 MT H1 D1 D3、東側 ST H2 D2 D4；三名白環 DPS 南邊分攤','黑炎：坦補往左、DPS 往右；坦塔左上、補塔左下、DPS 右上右下','災厄：MT 到巴哈側拘束器、ST 到雙塔側','天地：MT ST 朝奈爾、H1 D1 左、H2 D2 右、D3 D4 對面；塔逆時針 MT H1 D1 D3、順時針（含奈爾腳下）ST H2 D2 D4','連擊：由西到東 D3 H1 D1 MT ST D2 H2 D4，黑球左到右進 西北／南／東北','群龍：坦克 LB3'];
+  const p4=m?['MT 奈爾、ST 雙塔尼亞','H2 引導液體地獄（中文導讀的改動，原版是 D3）','黑球固定 D1 左上、D2 右上、D3 下','月環：MT ST D1 D2 靠近，H1 H2 H3 D3 留在外面']
+            :['MT 雙塔尼亞、ST 奈爾','D3 引導液體地獄','黑球 D1 左上、D2 右上、D3 下，D4 補沒被點名的位置','月環：MT ST D1 D2 靠近，H1 H2 D3 D4 在外'];
+  const p5=['順序：無盡頓悟 → 死亡輪迴 → 百京核爆（第二輪兩招對調），重複五輪',m?'死亡輪迴：①雙坦分攤 ②MT 無敵 ③雙坦分攤 ④ST 無敵':'死亡輪迴：①雙坦分攤 ②MT 無敵 ③ST 無敵 ④雙坦分攤'];
+  const src=m?'<p><small>來源：新みんとっと式 3 補野良巨集（Mizore Fukiku／Lily Doll 整理）與みんとっと影片；P3、P4 站位以繁中導讀（P3 前半、P3 後半、P4）為準。</small></p>'
+             :'<p><small>來源：ffxiv.tuufless.com 的 Elemental 版 UCoB。</small></p>';
+  return head+'<h3>P1 雙塔尼亞</h3>'+li(p1)+'<h3>P2 奈爾</h3>'+li(p2)+'<h3>P3 至尊巴哈姆特</h3>'+li(p3)+'<h3>P4 雙體</h3>'+li(p4)+'<h3>P5 黃金巴哈姆特</h3>'+li(p5)+src+
+    '<p><small>範圍大小、移動距離、部分招式時間（黑球速度、核爆地板走法、群龍小龍順序、俯衝寬度等）是估計值。不模擬傷害、補血、減傷、無敵、LB 與王的血量；各階段時間固定。</small></p>';
+}
+
+// ===== 介面 =====
+function fillRoles(){let saved=null;try{saved=localStorage.getItem('ucob-role')}catch(e){}
+  myRole=ROLES.includes(saved)?saved:'H1';$('role').innerHTML=ROLES.map(r=>`<option${r===myRole?' selected':''}>${r}</option>`).join('')}
+$('role').onchange=e=>{e.target.blur();if(!running)myRole=e.target.value;try{localStorage.setItem('ucob-role',e.target.value)}catch(err){}};
+SIM.remember($('hint'),'sim-hint');SIM.remember($('speed'),'sim-speed');timeScale=+$('speed').value;
+$('hint').onchange=e=>{e.target.blur();if(!e.target.checked)$('todo').textContent=''};
+for(const id of['party','enemy'])SIM.panel($(id),$(id).querySelector('.drag'),{key:'sim-'+id,scale:true});
+$('speed').onchange=e=>{timeScale=+e.target.value;e.target.blur()};
+$('go').onclick=e=>{e.currentTarget.blur();start()};$('again').onclick=e=>{e.currentTarget.blur();start()};
+SIM.leaveButton($('smin'));
+const tl=SIM.timeline(()=>start());
+SIM.compactPanel();
+SIM.remember($('phase'),'ucob-phase');SIM.remember($('strat'),'ucob-strat');
+function applySetup(){stratKey=$('strat').value;ROLES=STRATS[stratKey].roles;
+  const ph=$('phase').value;floorTop.material.map=FLOORS[ph];floorTop.material.needsUpdate=true;
+  scene.background=new THREE.Color(SKY[ph]);scene.fog=new THREE.Fog(SKY[ph],60,130);
+  setMarks(stratKey);tl.set(PHASES[ph].segs,PHASES[ph].len);$('gtext').innerHTML=guideHtml(stratKey==='minto')}
+function idle(){running=false;S=null;cleanup();applySetup();fillRoles();reset();$('result').style.display='none';$('todo').textContent='按「開始」';$('clock').textContent='';$('plist').innerHTML='';$('elist').innerHTML='';hintMk.visible=false}
+$('phase').onchange=e=>{e.target.blur();idle()};
+$('strat').onchange=e=>{e.target.blur();idle()};
+const demo=SIM.demo($('plist'));
+$('mode').onchange=e=>{e.target.blur();if(!running){demo.set(e.target.value==='demo');myRole=$('role').value}};
+$('smin').onclick=e=>{const m=$('side').classList.toggle('min');e.currentTarget.textContent=m?'+':'–';e.currentTarget.blur()};
+$('guideBtn').onclick=e=>{e.currentTarget.blur();$('guide').style.display='block'};
+$('gClose').onclick=()=>$('guide').style.display='none';
+
+// ===== 畫面 =====
+const debuffUI=SIM.debuffs();SIM.castBar();
+function marksOf(r){return S.deb[r].map(d=>{const[img,title,col]=DEB[d.k];return {img,title,col,s:Math.max(0,d.end-S.t)}})}
+const icon=m=>`<span class="ic" title="${m.title}">${m.col==='img'?`<img src="icons/${m.img}.png" alt="${m.title}">`:`<span style="display:inline-grid;place-items:center;width:20px;height:24px;border-radius:4px;border:1px solid #fff8;background:${m.col};font-weight:700">${m.img}</span>`}</span>${m.s.toFixed(0)}`;
+function renderUI(){
+  tl.update(S&&running?S.t:null);
+  if(!S)return;
+  const rows=targets().concat(Object.values(BOSS).filter(b=>b.on&&!b.target)).map(b=>{const c=S.casts.filter(([t,d,w])=>w===b.id&&S.t>=t&&S.t<t+d).pop();return {name:b.name,cast:c&&c[3],p:c?(S.t-c[0])/c[1]:0,off:!b.target}});
+  // 王不在場上時，讀條照樣列出
+  for(const c of S.casts){const[t,d,w,n]=c;if(S.t>=t&&S.t<t+d&&!BOSS[w].on&&!rows.some(x=>x.name===BOSS[w].name))rows.push({name:BOSS[w].name,cast:n,p:(S.t-t)/d,off:true})}
+  SIM.enemies($('elist'),rows,running);
+  $('clock').textContent=S.t.toFixed(1)+' 秒';
+  const watch=!demo.on||!!demo.role;
+  $('todo').textContent=!running?'':!watch?'示範中：點左側小隊名單跟隨職位（WASD 移動鏡頭）':$('hint').checked?tip(myRole):'';
+  $('plist').innerHTML=ROLES.map(r=>`<div data-role="${r}" class="r${watch&&r===myRole?' me':''}${S.dead[r]?' dead':''}"><span>${r}</span><span>${marksOf(r).map(icon).join('')}</span></div>`).join('');SIM.stack($('plist'));
+  const sk=(id,cd,max,txt)=>{const e=$(id);e.querySelector('.cd').style.height=(cd>0?cd/max*100:0)+'%';e.querySelector('.cdt').textContent=cd>0?txt:''};
+  sk('sk1',S.sprintCD,CFG.SPRINT_CD,Math.ceil(S.sprintCD));sk('sk2',S.armsCD,CFG.ARMS_CD,Math.ceil(S.armsCD));sk('sk3',S.atkCD,S.atkMax||gcd,S.atkCD.toFixed(1));
+  $('mycast').style.display=running&&S.cast?'block':'none';if(S.cast)$('mycastbar').style.width=Math.min(100,S.cast.t/S.cast.len*100)+'%';
+  const b=[];if(S.sprintT>0)b.push(`<span class="bf">疾跑 ${S.sprintT.toFixed(0)}</span>`);if(S.armsT>0)b.push(`<span class="bf">防擊退 ${S.armsT.toFixed(0)}</span>`);
+  $('buffs').innerHTML=b.join('');debuffUI.set(watch?marksOf(myRole).map(icon).join(''):'',running);
+}
+let last_=performance.now(),uiT=0;
+function tick(now){
+  const rdt=Math.min(0.05,(now-last_)/1000);last_=now;
+  padStep(rdt);
+  if(S&&running&&!SIM.asking())step(rdt*timeScale);
+  if(demo.role)myRole=demo.role;
+  $('bar').style.display=demo.on?'none':'';
+  for(const b of Object.values(BOSS)){b.g.visible=b.on;b.g.position.set(b.x,0,b.z);b.g.rotation.y=Math.PI-b.face}
+  for(const r of ROLES){const a=actors[r];if(a.jump&&(a.jump+=rdt)>=0.7)a.jump=0;
+    a.g.position.set(a.x,a.jump?Math.sin(Math.PI*a.jump/0.7)*1.1:0,a.z);a.g.rotation.y=Math.PI-a.face;
+    const h=S&&!S.dead[r]&&S.head[r];a.mk.visible=!!h;if(h&&a.mk.material.map!==headMark(h.kind)){a.mk.material.map=headMark(h.kind);a.mk.material.needsUpdate=true}
+    const sw=Math.sin(a.walk)*0.6;a.legL.rotation.x=sw;a.legR.rotation.x=-sw;a.armL.rotation.x=-sw*0.8;a.armR.rotation.x=sw*0.8}
+  const me=demo.on?demo.focus(actors,keys,pad,cam,rdt):actors[myRole],watch=!demo.on||!!demo.role;myRing.visible=watch;place(myRing,actors[myRole]);
+  if(S&&running&&watch&&$('hint').checked&&!S.dead[myRole]){hintMk.visible=true;place(hintMk,goal(myRole))}else hintMk.visible=false;
+  for(let i=flashes.length-1;i>=0;i--){const f=flashes[i];f.life-=rdt;f.g.children[0].material.opacity=f.op*Math.max(0,f.life/f.max);if(f.life<=0){scene.remove(f.g);flashes.splice(i,1)}}
+  if(toastT>0&&(toastT-=rdt)<=0)$('toast').style.display='none';
+  const hz=cam.dist*Math.cos(cam.pitch);
+  camera.position.set(me.x+Math.sin(cam.yaw)*hz,cam.dist*Math.sin(cam.pitch)+1,me.z+Math.cos(cam.yaw)*hz);
+  scene.fog.near=Math.max(60,cam.dist+40);scene.fog.far=scene.fog.near+70;
+  camera.lookAt(me.x,1.2,me.z);
+  if((uiT+=rdt)>0.05){uiT=0;renderUI()}
+  renderer.render(scene,camera);requestAnimationFrame(tick);
+}
+idle();requestAnimationFrame(tick);
+// 測試用（網址加 #auto）：八人全由電腦操作，快速跑完一輪
+if(AUTO){window.seekTo=x=>{start();while(running&&S.t<x)step(1/30);running=false;renderUI();return S.log};
+  window.sim=(n=1,phase,strat)=>{if(phase){$('phase').value=phase;$('strat').value=strat;idle()}const out=[];for(let i=0;i<n;i++){start();while(running)step(1/30);out.push({log:S.log.slice(0,6),t:+S.t.toFixed(1),info:S.info})}renderUI();return out}}
+}
+</script>
+</body>
+</html>
