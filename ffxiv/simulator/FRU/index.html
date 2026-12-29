@@ -334,7 +334,7 @@ function knock(t,from,d,o={}){ev(t,()=>{const f=val(from);for(const r of alive()
 function gaze(t,srcs,msg){ev(t,()=>{for(const r of alive()){const a=A[r];for(const s of val(srcs)){const dx=s.x-a.x,dz=s.z-a.z;if(Math.hypot(dx,dz)>0.6&&angDiff(angOf(dx,dz),a.face)<Math.PI/4){fail(r,msg);break}}}})}
 const check=(t,fn)=>ev(t,fn);
 const note=s=>S.info.push(s);
-function link(t0,t1,from,r,col){obj(t0,t1,()=>{const l=new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(from.x,1.4,from.z),new THREE.Vector3(A[r].x,1.4,A[r].z)]),new THREE.LineBasicMaterial({color:col}));S.links.push({l,from,r});return l})}
+function link(t0,t1,from,r,col){obj(t0,t1,()=>{const l=new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(from.x,1.4,from.z),new THREE.Vector3(A[val(r)].x,1.4,A[val(r)].z)]),new THREE.LineBasicMaterial({color:col}));S.links.push({l,from,r});return l})}
 const deb=(r,name,img,t0,t1)=>S.deb[r].push({name,img,t0,t1}); // img＝icons/ 裡的遊戲圖示
 const sign=(r,text,t0,t1)=>S.signs.push({r,text,t0,t1});
 const boss=(key,name,col,p,o={})=>{S.boss[key]={name,x:p.x,z:p.z,face:o.face??180,off:!!o.off,hide:!!o.hide,list:o.list!==false,g:makeBoss(col,o.size||1.5,o.label===false?'':name)};scene.add(S.boss[key].g);return S.boss[key]};
@@ -942,17 +942,21 @@ function setupP5(){
   const cut1=F(O,f1-c*67.5,112.5),cut2=F(O,f2+c*67.5,112.5);
   obj(47,51.2,()=>mk(textSprite(c>0?'光翼':'暗翼','#fff',3,1.5),O).translateY(9));
   aoe(51.2,cut1,'被半場刀打到',{except:['MT','ST'],col:col[0]});
-  check(51.2,()=>{const far=nearest(O,8).pop();if(!far)return;const s=C(A[far],5);fx(s,col[0]);for(const r of within(s))if(r!==far)fail(r,'被最遠的人身上的圓形波及')});
+  // 兩次半場刀各帶一條線：光翼連最遠、暗翼連最近（都不含當下的一仇）。第一下打完換坦
+  const tether=(t0,t1,aggro,far,col)=>{const who=()=>{const l=nearest(O,8).filter(r=>r!==aggro);return far?l[l.length-1]:l[0]};
+    link(t0,t1,O,()=>who()||aggro,col);
+    check(t1,()=>{const g=who();if(!g)return;const c=C(A[g],5);fx(c,col);if(!['MT','ST'].includes(g))fail(g,'光暗翼的線要由坦克接');for(const r of within(c))if(r!==g)fail(r,'被接線坦克身上的圓形波及')})};
+  tether(47,51.2,'MT',c>0,col[0]);tether(54,58.8,'ST',c<0,col[1]);
   obj(54,58.7,()=>mk(textSprite(c>0?'暗翼':'光翼','#fff',3,1.5),O).translateY(9));
   aoe(58.8,cut2,'被第二次半場刀打到',{except:['MT','ST'],col:col[1]});
   const at=(d,rad=7)=>polar(d,rad);
-  go('MT',44,at(tau+180,12));go('ST',44,at(tau-c*60,17));
+  go('MT',44,at(tau+180,12));go('ST',44,c>0?at(tau-60,17):at(tau+60,1.5));
   go(['H1','H2'],44,at(tau-c*12));go(['D3','D4'],44,at(tw[1]));go(['D1','D2'],44,at(tw[1]));
   tip(['H1','H2'],44,'第一座塔（先出現的那座），靠安全側站');tip(['D3','D4'],44,'踩第一刀安全側的塔（第二座）');
-  tip(['D1','D2'],44,'先在安全側，第一刀過後穿到另一座塔');tip('MT',44,'站第一座塔正對面引半場刀');tip('ST',44,'往安全側遠處引圓形');
+  tip(['D1','D2'],44,'先在安全側，第一刀過後穿到另一座塔');tip('MT',44,'站第一座塔正對面引半場刀');tip('ST',44,c>0?'光翼先：到 4 點鐘遠處接第一條線':'暗翼先：王腳下（偏 8 點）接第一條線');
   go(['D1','D2'],51.4,at(tw[2]+c*12));tip(['D1','D2'],51.4,'穿過去踩第三座塔，靠安全側站');
-  go(['H1','H2'],52,at(tau+c*180,3));tip(['H1','H2'],52,'躲第二刀');
-  go('MT',52,O);tip('MT',52,'回王腳下');
+  go(['H1','H2'],52,at(tau+c*180,6.5));tip(['H1','H2'],52,'躲第二刀');
+  go('MT',52,c>0?O:at(tau+180,18));tip('MT',52,c>0?'換坦後回王腳下接第二條線（暗＝最近）':'換坦後遠離王接第二條線（光＝最遠）');tip('ST',52,'挑釁換坦：第二下半場刀朝你');
   // —— 星靈之劍 ——
   cast(62,5,'星靈之劍');
   const DL=210,DR=150,side={};for(const r of ROLES)side[r]=MTg.includes(r)?0:1;
@@ -1123,7 +1127,7 @@ function tick(now){
   if(S){
     for(const k in S.boss){const b=S.boss[k];b.g.visible=!b.hide;b.g.position.set(b.x,0,b.z);b.g.rotation.y=Math.PI-b.face*D2R;b.g.children[1].rotation.z+=rdt}
     for(const h of S.heads){const k=Math.min(1,Math.max(0,(S.t-h.t0)/(h.t1-h.t0))),p=polar(h.from+(h.to-h.from)*k,17);h.o.position.x=p.x;h.o.position.z=p.z}
-    for(const k of S.links)if(k.l.parent){const at=k.l.geometry.attributes.position;at.setXYZ(1,A[k.r].x,1.4,A[k.r].z);at.needsUpdate=true}
+    for(const k of S.links)if(k.l.parent){const at=k.l.geometry.attributes.position;at.setXYZ(1,A[val(k.r)].x,1.4,A[val(k.r)].z);at.needsUpdate=true}
     if(S.tether&&S.tether.l.parent){const at=S.tether.l.geometry.attributes.position;S.tether.ring.concat(S.tether.ring[0]).forEach((r,i)=>at.setXYZ(i,A[r].x,1.4,A[r].z));at.needsUpdate=true}}
   for(const r of ROLES){const a=A[r];
     if(a.jump){a.jump+=rdt;if(a.jump>0.7)a.jump=0}
