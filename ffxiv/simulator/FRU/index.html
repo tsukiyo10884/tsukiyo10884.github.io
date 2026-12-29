@@ -930,7 +930,7 @@ function setupP5(){
   // —— 復樂園 ——
   cast(41.2,4,'復樂園');
   const tau=pick([0,60,120,180,240,300]),c=pick([-1,1]);
-  const tw=[tau,mod(tau-c*120,360),mod(tau+c*120,360)],tp=d=>polar(d,9);
+  const tw=[tau,mod(tau-c*120,360),mod(tau+c*120,360)],tp=d=>polar(d,7);
   note(`復樂園：${c>0?'先光後暗':'先暗後光'}，第一座塔在 ${dirName(tau)}`);
   const col=c>0?[0xfff0a0,0xa060e0]:[0xa060e0,0xfff0a0];
   [[51.6,0,['H1','H2']],[55.1,1,['D3','D4']],[58.6,2,['D1','D2']]].forEach(([t,i,who])=>tower(t,tp(tw[i]),3,()=>who,'復樂園的塔沒踩好',{pre:9,label:String(i+1),col:0x90e0ff}));
@@ -942,7 +942,7 @@ function setupP5(){
   check(51.2,()=>{const far=nearest(O,8).pop();if(!far)return;const s=C(A[far],5);fx(s,col[0]);for(const r of within(s))if(r!==far)fail(r,'被最遠的人身上的圓形波及')});
   obj(54,58.7,()=>mk(textSprite(c>0?'暗翼':'光翼','#fff',3,1.5),O).translateY(9));
   aoe(58.8,cut2,'被第二次半場刀打到',{except:['MT','ST'],col:col[1]});
-  const at=(d,rad=9)=>polar(d,rad);
+  const at=(d,rad=7)=>polar(d,rad);
   go('MT',44,at(tau+180,12));go('ST',44,at(tau-c*60,17));
   go(['H1','H2'],44,at(tau-c*12));go(['D3','D4'],44,at(tw[1]));go(['D1','D2'],44,at(tw[1]));
   tip(['H1','H2'],44,'第一座塔（先出現的那座），靠安全側站');tip(['D3','D4'],44,'踩第一刀安全側的塔（第二座）');
