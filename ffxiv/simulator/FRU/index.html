@@ -606,7 +606,7 @@ function setupP2(){
   tip(ROLES,103.5,r=>`往紅鏡：${isM(r)?'近戰':'遠程'}組去 ${dirName(isM(r)?rM:rR)}`);
   for(const d of reds)scythe(113.2,mP(d));
   // 強放逐
-  banish(119.3,113.6,'boss');
+  banish(119.3,113.6,'boss',[['MT','D1'],['ST','D2'],['H1','D3'],['H2','D4']],i=>polar((i<2?rM:rR)+(i%2?25:-25),13));
   // 光之失控
   bmove(123,'boss',O);
   const PRE=['H1','H2','MT','ST','D4','D3','D2','D1'],preA=r=>-67.5+PRE.indexOf(r)*45;
@@ -632,7 +632,10 @@ function setupP2(){
   const topNum=[0,2,4],northG=[two[1],...topNum.map(i=>six[i])],grpN=r=>northG.includes(r);
   const safe1=r=>orbA===0?(grpN(r)?60:180):(grpN(r)?0:240),safe2=r=>orbA===0?(grpN(r)?0:240):(grpN(r)?60:180);
   go(ROLES,144.3,r=>polar(grpN(r)?0:180,13));tip(ROLES,144.3,r=>`到${grpN(r)?'北（A）':'南（C）'}側，四人分攤`);
-  for(const m of two)stack(147.2,()=>A[m],4.5,4,'光分攤要四人');
+  // 強光之兆：兩名相鄰的連線者（編號一單一雙，天生一北一南）
+  const om=pick([0,1,2,3,4,5]),omen=[six[om],six[(om+1)%6]];note(`強光之兆：${omen.join('、')}`);
+  check(134,()=>{for(const m of omen)deb(m,'強光之兆','omen',134,147.2)});
+  for(const m of omen){sign(m,'分攤',144.3,147.2);stack(147.2,()=>A[m],4.5,4,'光分攤要四人')}
   go(ROLES,147.4,r=>polar(safe1(r),16));tip(ROLES,147.4,'分攤完，看光球到第一安全區');
   go(ROLES,150.6,r=>polar(safe2(r),16));tip(ROLES,150.6,'第一批爆完，走進第二安全區');
   const four=shuffle(ROLES).slice(0,4);
@@ -640,17 +643,18 @@ function setupP2(){
   go(ROLES,153.7,r=>four.includes(r)?polar(PRE.indexOf(r)*45,2):polar(BASE[r],9));
   tip(ROLES,153.7,r=>four.includes(r)?'你是 2 層過量光：進中間的塔':'3 層過量光：待在塔外');
   tower(157,O,4.5,()=>four,'中央四人塔沒踩好',{pre:4,label:'4',only:'3 層過量光不能踩塔',col:0xffe070});
-  banish(159.8,157.2,'boss');
+  banish(159.8,157.2,'boss',PAIRS,i=>polar([315,45,135,225][i],7));
   bmove(160.2,'boss',O,{hide:false,off:false});
   go(ROLES,160.5,r=>polar(BASE[r],9));tip(ROLES,160.5,'光之海嘯：基本八方散開');
   cast(163,3.6,'光之海嘯');cones(166.8,O,()=>alive(),18,'光之海嘯扇形重疊');
   cast(178,8,'絕對零度');tip(ROLES,170,'P2 結束（永久冰晶不在本模擬內）');
 }
 // 強放逐：王頭上 1 球＝雙人分攤，4 球＝八方散開
-function banish(t,at,who){const solo=coin();
+function banish(t,at,who,pairs,spot){const solo=coin();
   obj(at,t,()=>mk(textSprite(solo?'●':'●●●●','#ffe9a0',2.4,1.2),S.boss[who]).translateY(8));cast(t-3,3,'強放逐');
-  if(solo){go(ROLES,at,r=>polar([315,45,135,225][pairOf(r)],7));tip(ROLES,at,r=>`1 顆球＝雙人分攤：和 ${PAIRS[pairOf(r)].find(x=>x!==r)}`);
-    for(const p of PAIRS){const m=pick(p);stack(t,()=>A[m],2.5,2,'強放逐雙人分攤人數不足')}}
+  const mate=r=>pairs.find(p=>p.includes(r));
+  if(solo){go(ROLES,at,r=>spot(pairs.indexOf(mate(r))));tip(ROLES,at,r=>`1 顆球＝雙人分攤：和 ${mate(r).find(x=>x!==r)}`);
+    for(const p of pairs){const m=p.find(r=>DPS.includes(r));stack(t,()=>A[m],2.5,2,'強放逐雙人分攤人數不足')}}
   else{go(ROLES,at,r=>polar(BASE[r],10));tip(ROLES,at,'4 顆球＝八方散開');spread(t,ROLES,4.5,'強放逐散開重疊')}}
 // ===== P3 暗之巫女 =====
 function setupP3(){
