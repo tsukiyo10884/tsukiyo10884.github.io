@@ -1109,7 +1109,7 @@ function guideHtml(m){
   const p4=m?['MT 奈爾、ST 雙塔尼亞','H2 引導液體地獄（中文導讀的改動，原版是 D3）','黑球固定 D1 左上、D2 右上、D3 下','月環：MT ST D1 D2 靠近，H1 H2 H3 D3 留在外面']
             :['MT 雙塔尼亞、ST 奈爾','D3 引導液體地獄','黑球 D1 左上、D2 右上、D3 下，D4 補沒被點名的位置','月環：MT ST D1 D2 靠近，H1 H2 D3 D4 在外'];
   const p5=['順序：無盡頓悟 → 死亡輪迴 → 百京核爆（第二輪兩招對調），重複五輪',m?'死亡輪迴：①雙坦分攤 ②MT 無敵 ③雙坦分攤 ④ST 無敵':'死亡輪迴：①雙坦分攤 ②MT 無敵 ③ST 無敵 ④雙坦分攤'];
-  const src=m?'<p><small>來源：新みんとっと式 3 補野良巨集（Mizore Fukiku／Lily Doll 整理）與みんとっと影片；P3、P4 站位以繁中導讀（P3 前半、P3 後半、P4）為準。</small></p>'
+  const src=m?'<p><small>來源：新みんとっと式 3 補野良巨集（Mizore Fukiku／Lily Doll 整理）；P3、P4 站位以繁中導讀（P3 前半、P3 後半、P4）為準。</small></p>'
              :'<p><small>來源：ffxiv.tuufless.com 的 Elemental 版 UCoB。</small></p>';
   return head+'<h3>P1 雙塔尼亞</h3>'+li(p1)+'<h3>P2 奈爾</h3>'+li(p2)+'<h3>P3 至尊巴哈姆特</h3>'+li(p3)+'<h3>P4 雙體</h3>'+li(p4)+'<h3>P5 黃金巴哈姆特</h3>'+li(p5)+src+
     '<p><small>範圍大小、移動距離、部分招式時間（黑球速度、核爆地板走法、群龍小龍順序、俯衝寬度等）是估計值。不模擬傷害、補血、減傷、無敵、LB 與王的血量；各階段時間固定。</small></p>';
@@ -1132,7 +1132,7 @@ function applySetup(){stratKey=$('strat').value;ROLES=STRATS[stratKey].roles;
   const ph=$('phase').value;floorTop.material.map=FLOORS[ph];floorTop.material.needsUpdate=true;
   scene.background=new THREE.Color(SKY[ph]);scene.fog=new THREE.Fog(SKY[ph],60,130);
   setMarks(stratKey);tl.set(PHASES[ph].segs,PHASES[ph].len);$('gtext').innerHTML=guideHtml(stratKey==='minto')}
-function idle(){running=false;S=null;cleanup();applySetup();fillRoles();reset();$('result').style.display='none';$('todo').textContent='按「開始」';$('clock').textContent='';$('plist').innerHTML='';$('elist').innerHTML='';hintMk.visible=false}
+function idle(){running=false;S=null;toastT=0;$('toast').style.display='none';cleanup();applySetup();fillRoles();reset();$('result').style.display='none';$('todo').textContent='按「開始」';$('clock').textContent='';$('plist').innerHTML='';$('elist').innerHTML='';hintMk.visible=false}
 $('phase').onchange=e=>{e.target.blur();idle()};
 $('strat').onchange=e=>{e.target.blur();idle()};
 const demo=SIM.demo($('plist'));
