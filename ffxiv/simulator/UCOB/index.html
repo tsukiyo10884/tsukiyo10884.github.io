@@ -112,7 +112,7 @@ const CFG={
   R:22,SPEED:6,SPRINT:1.3,SPRINT_DUR:10,SPRINT_CD:60,ATK_CD:2.5,
   ARMS_DUR:6,ARMS_CD:120,ATK_LOCK:1,CAST_T:1.5,SLIDE:0.5,QUEUE:0.5,
   WING_CAST:3,MEGA_PUDDLE_R:6,WING_R:4,DOOM_R:1,LINK_R:2,LINK_DELAY:0.5,LIQUID_FAR:15,HF_SQ:5,STACK_R:4,TOWER_R:3,DYN_IN:6,DYN_OUT:22,CHARIOT_R:8.6,CONE_HALF:45,SHAKER_HALF:45,
-  LIQUID_R:6,LIQUID_ARM:1.8,TWIST_R:1.25,TWIST_BLAST:6,TWIST_DUR:5,BOSS_SPEED:7,BOSS_HOLD:5,NAEL_HOLD:3,NOVA_R:5,METEOR_R:4,RAVEN_R:3,CHAIN_R:5,FLARE_LEN:29.2,PLUMMET_LEN:12,PLUMMET_HALF:60,FELL_R:15.5,ORB_SPEED:4.5,ORB_R:8,ORB_TURN:1,ORB_MIN:0.35,ORB_ACC:1.5,ORB_DELAY:2.5,ORB_EARLY:0.8, // 黑球：慢速起步約 2 秒加到全速（照影片），轉彎再減速（幅度是估計值）
+  LIQUID_R:6,LIQUID_ARM:1.8,NOVA_ARM:3,TWIST_R:1.25,TWIST_BLAST:6,TWIST_DUR:5,BOSS_SPEED:7,BOSS_HOLD:5,NAEL_HOLD:3,NOVA_R:5,METEOR_R:4,RAVEN_R:3,CHAIN_R:5,FLARE_LEN:29.2,PLUMMET_LEN:12,PLUMMET_HALF:60,FELL_R:15.5,ORB_SPEED:4.5,ORB_R:8,ORB_TURN:1,ORB_MIN:0.35,ORB_ACC:1.5,ORB_DELAY:2.5,ORB_EARLY:0.8, // 黑球：慢速起步約 2 秒加到全速（照影片），轉彎再減速（幅度是估計值）
   CAUT_HW:10,LUNAR_HW:4,MEGA_HW:6,TWIN_HW:4, // 俯衝半寬（BossMod）
   KB_DUR:0.75, LB_DUR:8
 };
@@ -505,8 +505,10 @@ function twisters(t){E(t,()=>{S.tw=alive().map(r=>P(actors[r].x,actors[r].z))});
 // 踩到的人當場死亡，旋風炸開把附近隊友吹出場外（也算死亡）
 function twisterHit(q,victim){const near=alive().filter(r=>r!==victim&&dist(q,actors[r])<CFG.TWIST_BLAST);
   flash(circleGeo(CFG.TWIST_BLAST),0x2f9a60,q.x,q.z);fail(victim,q.msg);
-  for(const r of near){const a=actors[r],t=dist(q,a)>0.05?angOf(a.x-q.x,a.z-q.z):angOf(a.x,a.z),u=P(Math.sin(t),-Math.cos(t));
-    const d=CFG.R+6;a.out=true;a.kb={x0:a.x,z0:a.z,x1:a.x+u.x*d*1.2,z1:a.z+u.z*d*1.2,k:0};fail(r,`被 ${victim} 踩到的旋風吹飛出場`)}}
+  for(const r of near){flingOut(r,q);fail(r,`被 ${victim} 踩到的旋風吹飛出場`)}}
+// 從 q 往外吹出場地
+function flingOut(r,q){const a=actors[r],t=dist(q,a)>0.05?angOf(a.x-q.x,a.z-q.z):angOf(a.x,a.z),u=P(Math.sin(t),-Math.cos(t)),d=(CFG.R+6)*1.2;
+  a.out=true;a.kb={x0:a.x,z0:a.z,x1:a.x+u.x*d,z1:a.z+u.z*d,k:0}}
 // 高度約半個人（角色約 2），墨綠近黑的小旋風
 function makeTwister(){const g=new THREE.Group(),mat=(c,o)=>new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:o,side:THREE.DoubleSide,depthWrite:false});
   const col=new THREE.Mesh(new THREE.CylinderGeometry(0.7,0.25,1,16,1,true),mat(0x04140c,.75));col.position.y=0.5;g.add(col);
@@ -1028,6 +1030,7 @@ PHASES.p2={len:214,segs:[[0,'轉場'],[30,'第一句'],[62,'第二句'],[96,'第
   const need=m?0:Math.max(0,...spreadR.map(q=>CFG.CAUT_HW+0.6-side2(q)));
   const shift=q=>P(q.x+sg*nx/nl*need,q.z+sg*nz/nl*need);
   const holes=[0,1].map(k=>{const p=spots[k],a=6/Math.hypot(p.x,p.z)/D2R,o=spots[1-k];return[rot(p,a),rot(p,-a)].sort((x,y)=>dist(y,o)-dist(x,o))[0]}); // 第一顆黑洞放在引導點旁邊，回場中的路才不會被擋
+  if(m)holes[1]=polar(180,20.5); // minto 第 2 個引導者照攻略：先在 6 點放第一顆，再去 C
   const noNova=q=>[0,1].every(k=>dist(q,holes[k])>6&&dist(q,spots[k])>6);
   const offLines=q=>side2(q)>=CFG.CAUT_HW+0.5&&[3,4].every(i=>lineDist(polar(DR[i],24.5),spots[2],q)>=CFG.CAUT_HW+0.5)&&noNova(q);
   const ring=(rs,f)=>{for(const r of rs)for(let a=0;a<360;a+=15){const q=polar(a,r);if(f(q))return q}};
@@ -1045,17 +1048,18 @@ PHASES.p2={len:214,segs:[[0,'轉場'],[30,'第一句'],[62,'第二句'],[96,'第
   const thirdSpot=(()=>{const ok=q=>[stSpot,...spreadR.map(shift)].every(o=>dist(q,o)>4.6)&&side2(q)>=CFG.CAUT_HW+0.5&&noNova(q);if(m||ok(spots[2]))return spots[2];
     let best=spots[2],bd=1e9;for(let x=-20;x<=20;x++)for(let z=-20;z<=20;z++){const q=P(x,z),d=dist(q,spots[2]);if(d<bd&&Math.hypot(x,z)<=21&&ok(q)){best=q;bd=d}}return best})();
   const locks=[B+7.2,B+11.2,B+15.2],dives=[B+11.3,B+15.3,B+19.4];
-  baiters.forEach((r,k)=>{const mt=B+k*4;HM(mt,7.2,r,'dive');if(k<2){const h1=B+5.2+k*2.4;W(mt,r,holes[k]);W(h1+0.1,r,spots[k]);TIP(mt,r,`第 ${k+1} 個俯衝標記：先到引導點旁邊放第一顆黑洞`);TIP(h1+0.1,r,'黑圈出現：踩上引導點（第二顆會掉在這裡），標記消失就繞開黑圈回場中');
-      for(const t of[h1,h1+1.2])E(t,()=>{if(S.dead[r])return;const p=at(r);hitCircle(p,CFG.NOVA_R,'被超新星波及',{except:[r],col:0x8040c0});puddle(p,CFG.NOVA_R,Math.max(S.t+2,mt+8.2),S.t+16,'踩在超新星黑圈裡',0x6020a0);S.puddles[S.puddles.length-1].tw=true})}
+  baiters.forEach((r,k)=>{const mt=B+k*4;HM(mt,7.2,r,'dive');if(k<2){const h1=B+5.2+k*3.2;W(mt,r,holes[k]);W(h1+0.1,r,spots[k]);TIP(mt,r,m&&k===1?'第 2 個俯衝標記：先到 6 點方向放第一顆黑洞，再去 C':`第 ${k+1} 個俯衝標記：先到引導點旁邊放第一顆黑洞`);TIP(h1+0.1,r,'黑圈出現：踩上引導點（第二顆會掉在這裡），標記消失就繞開黑圈回場中');
+      for(const t of[h1,h1+1.6])E(t,()=>{if(S.dead[r])return;const p=at(r);flash(circleGeo(CFG.NOVA_R),0x8040c0,p.x,p.z);puddle(p,CFG.NOVA_R,S.t+CFG.NOVA_ARM,S.t+16,'踩在超新星黑圈裡',0x6020a0);S.puddles[S.puddles.length-1].tw=true})}
     else{W(mt,r,spots[k]);TIP(mt,r,m?'第 3 個俯衝標記：不用引導，留在場中靠坦克 LB3':'第 3 個俯衝標記：把龍引到引導點，標記消失就回場中')}
     E(locks[k],()=>{S.tmp['lk'+k]=at(r)});
     if(m||!(k===2&&meteorFirst))W(locks[k]+(k<2?0.35:0.2),r,k<2?safe1:CTR);else W(locks[k]+0.2,r,thirdSpot)}); // Tuufless 隕石流先來時，第三個引導者留在原地當散開位
-  groups.forEach((ids,k)=>E(dives[k],()=>{const s=S.tmp['lk'+k];if(!s)return;for(const i of ids){if(!(m&&k===2))hitLine(polar(DR[i],24.5),s,CFG.CAUT_HW,'被小龍俯衝打到');wyrms[i].visible=false}}));
+  groups.forEach((ids,k)=>E(dives[k],()=>{const s=S.tmp['lk'+k];if(!s)return;for(const i of ids){const d=polar(DR[i],24.5);if(!(m&&k===2))hitLine(d,s,CFG.CAUT_HW,'被小龍俯衝打到');
+      else if(!auto()&&S.armsT<=0&&!S.dead[myRole]&&lineDist(d,s,actors[myRole])<CFG.CAUT_HW){flingOut(myRole,d);fail(myRole,'小龍俯衝沒開防擊退 → 被撞出場')} // 坦克 LB3 只扛傷害，擊退照吃
+      wyrms[i].visible=false}}));
   if(m){lbWindow(B+11.2,B+14,'第三波俯衝和台詞沒開坦克 LB3 → 全滅',()=>lbTank);TIP(B+11.2,lbTank,'第 2 個俯衝標記消失：開坦克 LB3')}
   E(B,()=>S.info.push(`俯衝引導 ${baiters.join('／')}`));
-  const dalamud=t=>{E(t,()=>{const p=at('ST');flash(circleGeo(5),0xff4060,p.x,p.z);for(const r of within(p,5))if(r!=='ST'&&!m)fail(r,'被月華衝波及');
-    if(m&&!auto()&&S.armsT<=0)fail(myRole,'月華衝落地沒開防擊退 → 被擊飛')})}; // minto：有坦克 LB3 扛傷害，擊退還是要自己擋
-  if(m){const td=meteorFirst?B+18:B+15;TIP(td-4,'all','月華衝落下前開防擊退')}
+  const dalamud=t=>{E(t,()=>{const p=at('ST');flash(circleGeo(5),0xff4060,p.x,p.z);for(const r of within(p,5))if(r!=='ST'&&!m)fail(r,'被月華衝波及')})};
+  if(m)TIP(B+15.4,'all','第三波俯衝前開防擊退（坦克 LB3 擋不了擊退）');
   if(m){
     TIP(B+12,'all','坦克 LB3 期間：台詞和第三波俯衝不用躲，待在場中');each(B+8.2,r=>baiters.slice(0,2).includes(r)?null:CTR);
     if(meteorFirst){dalamud(B+18)}else{dalamud(B+15);beam(B+18,pick(nonTanks()),5)}
@@ -1184,7 +1188,7 @@ PHASES.p3={len:341,segs:[[0,'開場'],[35,'進軍'],[74,'黑炎'],[126,'災厄']
   const wait=k=>R2(add(TW[k],polar(degOf(TW[k]),5.4)));
   free.forEach(r=>{W(89.3,r,wait(assign[r]));TIP(89.3,r,`你的塔：${assign[r]}，先站塔外等第一、二顆超新星`);W(94.2,r,R2(TW[assign[r]]))});
   mk.forEach(r=>{W(89.3,r,R2(P(westRole(r)?-4:4,16)));W(91.5,r,R2(P(0,14.5)));TIP(89.3,r,'白環：到奈爾對面分攤')});
-  const nova=(t,who,ret)=>{E(t,()=>{if(S.dead[who])return;const p=at(who);flash(circleGeo(CFG.NOVA_R),0x8040c0,p.x,p.z);puddle(p,CFG.NOVA_R,S.t+1.3,108,'踩在超新星黑圈裡',0x6020a0)});if(ret)W(t+0.2,who,ret)};
+  const nova=(t,who,ret)=>{E(t,()=>{if(S.dead[who])return;const p=at(who);flash(circleGeo(CFG.NOVA_R),0x8040c0,p.x,p.z);puddle(p,CFG.NOVA_R,S.t+CFG.NOVA_ARM,108,'踩在超新星黑圈裡',0x6020a0)});if(ret)W(t+0.2,who,ret)};
   nova(92.6,free[0],R2(TW[assign[free[0]]]));nova(93.8,free[1],R2(TW[assign[free[1]]]));
   CAST(92,2.5,'nael','超新星');E(94.5,()=>stackOn(mk[0],3,'百萬核爆',5));
   const out=r=>R2(toward(TW[assign[r]],P(0,0),5.2)); // 放完黑圈往內踏出一步就好
@@ -1505,7 +1509,7 @@ function guideHtml(m){
   const head=m?'<h3>minto（3 補）：MT ST／H1 H2 H3／D1 近戰、D2 法系、D3 遠敏</h3>':'<h3>Tuufless：MT ST／H1 H2／D1 D2（近戰）、D3 遠敏、D4 法系</h3>';
   const p1=m?['拘束器倒三角：1 → 2 → 3','前兩顆火球：MT、ST、H1 不吃（點到 H1 時 D3 出去）','H2 引導液體地獄','雙黑球：順位 D1 → D3，分別進 1、2 號']
             :['拘束器倒三角：1 → 2 → 3','前兩顆火球：MT、ST、D3 不吃（點到 D3 時 D4 出去）','D3 引導液體地獄；D3 被黑球點名時 D4 代替','雙黑球：兩人分別進兩個拘束器（本模擬器按 D1→D4 順位）'];
-  const p2=m?['白圈：平常第一顆放場中、第二顆在奈爾北邊、第三顆在奈爾東側；有鋼鐵時直接往南退到 3 號放第一顆，再往北放。坦克留在奈爾身邊','台詞：熾熱燒盡＝月環→分攤；照亮鐵血＝月環→鋼鐵；熾熱燃燒＝分攤→月環；灼燒過的軌跡＝分攤→鋼鐵；對月長嘯＝散開→月環；征戰鐵血＝散開→鋼鐵','超新星台詞：稱讚紅月＝隕石流→月華衝；紅月下熾熱之地＝月華衝→分攤','轉場：D3 D1｜D2 H3 在中排，MT ST、H1 H2 在南，炸完逆時針移一格','第一次雷：順位 MT ST H1 H2 H3 D1 D2 D3，前者往左、後者往右','白圈：一次只往北走一步（剛好避開前一個）；鋼鐵時從剛好躲開的位置開始','凶鳥衝：D3 ST H3 在北、D1 D2 在兩側、H1 MT H2 在南','俯衝引導點：第 1 個 2 點方向、第 2 個約 7 點（C）；第 3 個不引導','第 2 個俯衝標記消失後，沒被點名的坦開坦克 LB3，第三波俯衝和台詞全部不躲','LB3 之後，月華衝（奈爾跳下來）落地前還是要開防擊退']
+  const p2=m?['白圈：平常第一顆放場中、第二顆在奈爾北邊、第三顆在奈爾東側；有鋼鐵時直接往南退到 3 號放第一顆，再往北放。坦克留在奈爾身邊','台詞：熾熱燒盡＝月環→分攤；照亮鐵血＝月環→鋼鐵；熾熱燃燒＝分攤→月環；灼燒過的軌跡＝分攤→鋼鐵；對月長嘯＝散開→月環；征戰鐵血＝散開→鋼鐵','超新星台詞：稱讚紅月＝隕石流→月華衝；紅月下熾熱之地＝月華衝→分攤','轉場：D3 D1｜D2 H3 在中排，MT ST、H1 H2 在南，炸完逆時針移一格','第一次雷：順位 MT ST H1 H2 H3 D1 D2 D3，前者往左、後者往右','白圈：一次只往北走一步（剛好避開前一個）；鋼鐵時從剛好躲開的位置開始','凶鳥衝：D3 ST H3 在北、D1 D2 在兩側、H1 MT H2 在南','俯衝引導點：第 1 個 2 點方向、第 2 個先在 6 點放第一顆黑洞、再到 C（約 7 點）；第 3 個不引導','第 2 個俯衝標記消失後，沒被點名的坦開坦克 LB3，第三波俯衝和台詞全部不躲','LB3 之後第三波俯衝打到時還是要開防擊退，不然會被撞出場']
             :['台詞：熾熱燒盡＝月環→分攤；照亮鐵血＝月環→鋼鐵；熾熱燃燒＝分攤→月環；灼燒過的軌跡＝分攤→鋼鐵；對月長嘯＝散開→月環；征戰鐵血＝散開→鋼鐵','超新星台詞：稱讚紅月＝隕石流→月華衝；紅月下熾熱之地＝月華衝→分攤','轉場照 Tuufless 圖的扇形間隙散開，炸完逆時針移一格','第一次雷：順位 MT ST H1 H2 D1 D2 D3 D4，前者往左、後者往右','白圈：繞著奈爾放，場中→西北→東北；遇鋼鐵時第一圈放在剛好躲開的位置（第一句接著放奈爾腳下→西北，第二句接著放西北→東北）。第三句以集合點為起點繞三角形放；遇鋼鐵時躲完到 4 點吃火放第一圈，再往西南、東南','凶鳥衝：兩坦在北、補在兩側、近戰在中下、遠程在下','俯衝引導點看小龍排列：放在該組龍的逆時針側（例：11 點 → 3 點 → 6 點），讓俯衝線只掃場邊','第 3 個引導者要等第一波俯衝打完再出去；ST 吃月華衝時也要避開第三波俯衝，盡量往右（東）'];
   const p3=m?['進軍：西側 H1 MT ST H2、東側 D1 D2 D3 H3；三名 DPS 白環到東邊分攤，大地搖動 H1 北、H2 西、H3 南','黑炎：補師往左、坦與 DPS 往右；補塔在左（H1>H2>H3）、DPS 塔右上、坦塔右下','災厄：MT 左前拘束器、ST 右前，其他人在南拘束器','天地塔：奈爾腳下起順時針 H1 H3 D1 D2；逆時針 H2 MT ST D3','連擊大地搖動：第一輪由西到東站北半場（A 點兩側），其他人在 3 號四角等；第二輪依角落到西、西南、東南、東，第一輪的人回 A','連擊：V 字（左 H1 MT ST H2、右 D1 D2 D3 H3）；補位：同側同數去補，3:0 時 3 人側剩下那位補北、0 人側頭尾兩人補','群龍：巴哈對面起跑沿外圈繞，塔出現開坦克 LB3']
             :['進軍：西側 MT H1 D1 D3、東側 ST H2 D2 D4；三名白環 DPS 南邊分攤','黑炎：坦補往左、DPS 往右；坦塔左上、補塔左下、DPS 右上右下','災厄：MT 到巴哈側拘束器、ST 到雙塔側','天地：MT ST 朝奈爾、H1 D1 左、H2 D2 右、D3 D4 對面；塔逆時針 MT H1 D1 D3、順時針（含奈爾腳下）ST H2 D2 D4','連擊：由西到東 D3 H1 D1 MT ST D2 H2 D4，黑球左到右進 西北／南／東北','群龍：巴哈對面起跑沿外圈繞，塔出現開坦克 LB3'];
