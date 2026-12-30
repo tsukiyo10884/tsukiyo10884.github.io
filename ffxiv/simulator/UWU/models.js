@@ -102,9 +102,13 @@ const ghostIfrit=()=>inScene(makeIfrit(0.75,0,false));
 const ghostGaruda=()=>inScene(makeGaruda(0.85,0));
 const ghostTitan=()=>inScene(makeTitan(0.75,0));
 const ghostUltima=()=>inScene(makeUltima(0.8,0));
-// 柔羽（小鳥）和刺羽（帶刺的球）
-const satin=()=>{const g=new THREE.Group(),m=lam(0xa8e8d0,.4);part(g,sph(.45),m,0,1.3,0);for(const k of[-1,1])part(g,wingShape([[0,0],[k*1.1,.5],[k*.9,-.3]]),m,k*.25,1.3,0);targetRing(g,.8,0xff6060);return inScene(g)};
-const spiny=()=>{const g=new THREE.Group(),m=lam(0x3a8a70,.4);part(g,sph(.7),m,0,1.4,0);for(let i=0;i<10;i++){const a=i*Math.PI/5,o=part(g,cone(.14,.6,5),m,Math.cos(a)*.85,1.4+(i%2?.35:-.35),Math.sin(a)*.85);o.lookAt(0,1.4,0);o.rotateX(-Math.PI/2)}targetRing(g,1.1,0xff6060);return inScene(g)};
+// 柔羽是一片羽毛；刺羽也是一片羽毛，外面包著綠色半透明球
+const feather=(g,col,y)=>{const f=new THREE.Group();f.position.y=y;f.rotation.z=-0.5;f.scale.setScalar(1.6);g.add(f);
+  const side=c=>new THREE.MeshBasicMaterial({color:c,side:THREE.DoubleSide});
+  part(f,wingShape([[0,-.75],[.38,-.45],[.26,-.35],[.52,.05],[.5,.5],[.3,.95],[0,1.25],[-.26,.9],[-.42,.45],[-.24,.36],[-.46,0],[-.34,-.45]]),side(col));
+  part(f,cyl(.025,.05,2.2,5),side(0xf4fff8),0,0,0)};
+const satin=()=>{const g=new THREE.Group();feather(g,0xa8e8d0,1.5);targetRing(g,.8,0xff6060);return inScene(g)};
+const spiny=()=>{const g=new THREE.Group();feather(g,0x2f8f6a,2);part(g,sph(2,24,16),basic(0x50f090,.28),0,2,0);targetRing(g,1.1,0xff6060);return inScene(g)};
 // 高氣壓圓頂
 const dome=r=>()=>{const g=new THREE.Group();part(g,new THREE.SphereGeometry(r,32,12,0,Math.PI*2,0,Math.PI/2),basic(0x90f0d0,.16));const o=part(g,ringGeo(r-.25,r),basic(0xb0ffe0,.9),0,.08,0,-Math.PI/2);return inScene(g)};
 // 火獄之楔（頭上是打破順序）
