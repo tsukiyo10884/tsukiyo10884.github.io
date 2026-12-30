@@ -111,8 +111,8 @@ h1{font-size:16px;margin:0 0 6px}
 const CFG={
   R:22,SPEED:6,SPRINT:1.3,SPRINT_DUR:10,SPRINT_CD:60,ATK_CD:2.5,
   ARMS_DUR:6,ARMS_CD:120,ATK_LOCK:1,CAST_T:1.5,SLIDE:0.5,QUEUE:0.5,
-  WING_CAST:3,MEGA_PUDDLE_R:6,WING_R:4,DOOM_R:1,LINK_R:1.6,LINK_DELAY:0.5,HF_SQ:3,STACK_R:4,TOWER_R:3,DYN_IN:6,DYN_OUT:22,CHARIOT_R:8.6,CONE_HALF:45,SHAKER_HALF:45,
-  LIQUID_R:5,TWIST_R:1.25,TWIST_BLAST:6,TWIST_DUR:5,BOSS_SPEED:7,BOSS_HOLD:5,NAEL_HOLD:3,NOVA_R:5,FELL_R:15.5,ORB_SPEED:4.5,ORB_R:8,
+  WING_CAST:3,MEGA_PUDDLE_R:6,WING_R:4,DOOM_R:1,LINK_R:1.6,LINK_DELAY:0.5,LIQUID_FAR:15,HF_SQ:3,STACK_R:4,TOWER_R:3,DYN_IN:6,DYN_OUT:22,CHARIOT_R:8.6,CONE_HALF:45,SHAKER_HALF:45,
+  LIQUID_R:6,LIQUID_ARM:1.8,TWIST_R:1.25,TWIST_BLAST:6,TWIST_DUR:5,BOSS_SPEED:7,BOSS_HOLD:5,NAEL_HOLD:3,NOVA_R:5,FELL_R:15.5,ORB_SPEED:4.5,ORB_R:8,ORB_TURN:1,ORB_MIN:0.35,ORB_ACC:1.5,ORB_DELAY:2.5,ORB_EARLY:0.8, // 黑球：慢速起步約 2 秒加到全速（照影片），轉彎再減速（幅度是估計值）
   CAUT_HW:10,LUNAR_HW:4,MEGA_HW:6,TWIN_HW:4, // 俯衝半寬（BossMod）
   KB_DUR:0.75, LB_DUR:8
 };
@@ -207,11 +207,11 @@ function textSprite(txt,col,sx,sy){const sp=new THREE.Sprite(new THREE.SpriteMat
   sp.scale.set(sx,sy,1);sp.renderOrder=10;return sp}
 
 // 場地標記（樣式和其他模擬器共用）
-const MARKS={tuu:{A:polar(322,21),B:polar(34,21),C:polar(107,21),D:polar(253,21),1:P(-9,-5),2:P(9,-5),3:P(0,10.5),4:P(0,0)},
-  minto:{A:P(0,-8),B:P(18.5,-6.5),C:P(-7,18.5),1:P(-9,-5),2:P(9,-5),3:P(0,10.5),4:P(0,0)}};
+const MARKS={tuu:{A:P(-11.47,-16.38),B:P(11.47,-16.38),C:P(19.32,5.18),D:P(-19.32,5.18),1:P(-7.57,-4.38),2:P(7.57,-4.38),3:P(0,8.75),4:P(0,0)},
+  minto:{A:P(0,-8),B:P(18.5,-6.5),C:P(-7,18.5),1:P(-7.57,-4.38),2:P(7.57,-4.38),3:P(0,8.75),4:P(0,0)}};
 const markGroup=new THREE.Group();scene.add(markGroup);
 function setMarks(k){while(markGroup.children.length)markGroup.remove(markGroup.children[0]);for(const[t,p]of Object.entries(MARKS[k]))markGroup.add(SIM.marker(t,p.x,p.z))}
-const LINKS=[P(-9,-5),P(9,-5),P(0,10.5)]; // 拘束器位置＝1、2、3 號場標
+const LINKS=[P(-7.57,-4.38),P(7.57,-4.38),P(0,8.75)]; // 拘束器位置＝1、2、3 號場標（座標照 Tuufless／Materia 的場標預設檔，相距 15.1 米）
 
 // ===== 王與龍（簡化模型）=====
 // 奈爾：人形（約玩家兩倍高）背著一對龍翅膀
@@ -704,29 +704,32 @@ const nonTanks=()=>ROLES.filter(r=>!isTank(r));
 const dps=()=>ROLES.filter(isDPS);
 const at=(r)=>P(actors[r].x,actors[r].z);
 const bpos=id=>P(BOSS[id].x,BOSS[id].z);
-// 液體地獄：打離王 15 米以上的人（沒有人就隨機），引導者沿外圈邊走邊放
+// 液體地獄：每一灘都打離王超過 15 米的隨機一人（沒有人超過就隨機打任何人），引導者沿外圈邊走邊放；其他人站太遠會被誤引導
 function liquid(t,who,a0,a1,{ret,last=13,lead=3.2}={}){
   const arc=k=>polar(lerp(a0,a1,k),20.3);
-  W(t-lead,who,arc(0));TIP(t-lead,who,'到場邊引導液體地獄，第一灘出現後沿外圈連續走');
+  W(t-lead,who,arc(0));TIP(t-lead,who,'到場邊引導液體地獄，第一灘出現後沿外圈連續走（其他人別離王太遠、別站到拘束器後面，不然會引到你）');
   W(t,who,()=>arc((S.t-t+0.25)/4.9));
   if(ret)W(t+5,who,ret);
   CAST(t-2,2,'tw','液體地獄');
-  for(let i=0;i<5;i++)E(t+i*1.15,()=>{const bp=bpos('tw'),tg=alive().sort((a,b)=>dist(actors[b],bp)-dist(actors[a],bp))[0];if(!tg)return;const p=at(tg);
-    hitCircle(p,CFG.LIQUID_R-1,'被液體地獄砸到',{except:[tg],col:0xff8a20});puddle(p,CFG.LIQUID_R-1,S.t+1.2,S.t+last,'踩在液體地獄裡')})}
+  for(let i=0;i<5;i++)E(t+i*1.15,()=>{const bp=bpos('tw'),l=alive(),far=l.filter(r=>dist(actors[r],bp)>CFG.LIQUID_FAR),tg=pick(far.length?far:l);if(!tg)return;if(tg!==who&&tg===myRole&&!auto())toast('你離王太遠，引導到液體地獄');const p=at(tg);
+    hitCircle(p,CFG.LIQUID_R,'被液體地獄砸到',{except:[tg],col:0xff8a20});puddle(p,CFG.LIQUID_R,S.t+CFG.LIQUID_ARM,S.t+last,'踩在液體地獄裡')})}
 // 同一個人連吃五灘（不用引導，原地放）
 function liquidOn(t,who,a0,a1,ret){const arc=k=>polar(lerp(a0,a1,k),20.3);
-  W(t-4.8,who,arc(0));W(t,who,()=>arc((S.t-t+0.25)/4.9));if(ret)W(t+5,who,ret);
+  W(t-4.8,who,arc(0));W(t,who,()=>arc((S.t-t+0.25)/4.9));if(ret)W(t+4.7,who,ret);
   TIP(t-4.8,who,'五灘液體地獄都打你：到外圈邊走邊放，別丟在分攤點');
-  for(let i=0;i<5;i++)E(t+i*1.15,()=>{if(S.dead[who])return;const p=at(who);hitCircle(p,CFG.LIQUID_R-1,'被液體地獄砸到',{except:[who],col:0xff8a20});puddle(p,CFG.LIQUID_R-1,S.t+1.2,S.t+12,'踩在液體地獄裡')})}
+  for(let i=0;i<5;i++)E(t+i*1.15,()=>{if(S.dead[who])return;const p=at(who);hitCircle(p,CFG.LIQUID_R,'被液體地獄砸到',{except:[who],col:0xff8a20});puddle(p,CFG.LIQUID_R,S.t+CFG.LIQUID_ARM,S.t+12,'踩在液體地獄裡')})}
 // 魔力煉成的黑球：稍等一下後飛向目標，碰到目標就爆。目標要在拘束器裡、且沒有魔力過敏
-function orb(t,from,who,{any}={}){E(t,()=>{const f=from(),o={x:f.x,z:f.z,born:S.t},mesh='orb'+(S.uid++);place(prop(mesh,makeOrb),o);
+function orb(t,from,who,{any}={}){E(t-CFG.ORB_EARLY,()=>{const f=from(),o={x:f.x,z:f.z,born:S.t},mesh='orb'+(S.uid++);place(prop(mesh,makeOrb),o);
   const e={o,who};
   // 被追的人死了：球隨機改追別人，在爆開前踩進拘束器撞到球還能救（電腦抽到就自己跑去最近的拘束器）
   const retarget=()=>{const l=alive().filter(r=>!has(r,'hyper'));who=e.who=pick(l.length?l:alive());if(!who)return;toast(`黑球改追 ${who}`);S.log.push(stamp(`黑球改追 ${who}`));
     const near=(S.links||[]).filter(Boolean).sort((a,b)=>dist(a,actors[who])-dist(b,actors[who]))[0];if(near&&(who!==myRole||auto()||S.demo))W(S.t,who,near)};
-  const fn=dt=>{if(o.done)return;if(S.dead[who])retarget();if(!who||S.t-o.born<2.5)return;const q=actors[who],d=dist(o,q),s=Math.min(CFG.ORB_SPEED*dt,d);if(d>0){o.x+=(q.x-o.x)/d*s;o.z+=(q.z-o.z)/d*s}if(props[mesh])place(props[mesh],o);
+  const fn=dt=>{if(o.done)return;if(S.dead[who])retarget();if(!who||S.t-o.born<CFG.ORB_DELAY)return;const q=actors[who],d=dist(o,q);
+    // 轉彎會減速（轉 45 度剩不到一半，照通關影片一顆球的量測），直線飛再慢慢加回全速
+    const dir=angOf(q.x-o.x,q.z-o.z);if(o.dir!==undefined&&d>0.3)o.v*=Math.exp(-CFG.ORB_TURN*angDiff(dir,o.dir));else if(o.v===undefined)o.v=CFG.ORB_SPEED*CFG.ORB_MIN;
+    o.dir=dir;o.v=Math.max(CFG.ORB_SPEED*CFG.ORB_MIN,Math.min(CFG.ORB_SPEED,o.v+CFG.ORB_ACC*dt));const s=Math.min(o.v*dt,d);if(d>0){o.x+=(q.x-o.x)/d*s;o.z+=(q.z-o.z)/d*s}if(props[mesh])place(props[mesh],o);
     const hit=alive().filter(r=>dist(actors[r],o)<1.4).sort((a,b)=>dist(actors[a],o)-dist(actors[b],o))[0]||null; // 誰碰到都會爆
-    if(!hit&&S.t-o.born<14)return;o.done=true;drop(mesh);S.orbs=S.orbs.filter(x=>x.o!==o);
+    if(!hit&&S.t-o.born<14+CFG.ORB_EARLY)return;o.done=true;drop(mesh);S.orbs=S.orbs.filter(x=>x.o!==o);
     if(!hit){wipe('黑球沒有人接，在場上爆開 → 全滅');return}
     const h=at(hit);flash(circleGeo(CFG.ORB_R),0x40e080,h.x,h.z,0,1.2,0.65);flash(new THREE.CircleGeometry(CFG.ORB_R*0.55,32),0xc8ffd8,h.x,h.z,0,0.6,0.6);
     if(!has(hit,'link')){wipe(`${hit} 沒有「拘束裝置」就碰到黑球（在拘束器外，或太晚踩進去）→ 大爆炸全滅`);return}
@@ -782,6 +785,8 @@ PHASES.p1={len:138,segs:[[0,'75% 前'],[29,'75%→45%'],[80,'45%→0%']],build(m
     return [go(2.5),go(-2.5)].sort((p,q)=>room(q)-room(p))[0]}; // 坦克躲旋風往側面走（王才不會被拉走），挑沒有別人旋風的那一側
   const sp1=m?{D1:P(-12,-1.5),D2:P(-6,-1.5),H1:P(-15,4),H3:P(-3,4),D3:P(-12,9),H2:P(-6,8)}
              :{D1:P(-12,-1.5),D2:P(-6,-1.5),D4:P(-1,5),H1:P(-14.5,5),H2:P(-6.5,9.5),D3:P(-13,11)};
+  // 下面三張站位表是照舊的拘束器位置畫的，跟著各自的拘束器平移到實際座標
+  const shift=(o,d)=>{for(const k in o)o[k]=add(o[k],d)};shift(sp1,P(1.43,0.62));
   W(0,'MT',front1);W(0,'ST',side1);for(const r in sp1)W(0,r,sp1[r]);
   TIP(0,'MT','王拉到 1 號、面向外側（拘束器會掉在王的正中間）');TIP(0,'ST','站王側面，別吃到垂直下落');TIP(0,nonTanks(),'散開站王後方，讓路到王尾');
   cleave(6.5,'tw','被垂直下落打到','垂直下落');
@@ -798,13 +803,14 @@ PHASES.p1={len:138,segs:[[0,'75% 前'],[29,'75%→45%'],[80,'45%→0%']],build(m
   // 第二段：拘束器落在 1 號，王往 2 號
   neurolink(28.5,0,true);TIP(28.5,'all','拘束器落地，王往順時針下一個點（2 號）');
   const B2=LINKS[1],front2=add(B2,polar(0,4.5)),side2=add(B2,polar(80,4.3));
-  const sp2=m?{D1:P(5,-9),D2:P(6,-2),D3:P(3,3),H1:P(0,1),H3:P(8,4.5),H2:P(2,6)}
+  const sp2=m?{D1:P(5,-9),D2:P(6,-2),D3:P(3,3),H1:P(2,2),H3:P(8,4.5),H2:P(2,6)}
              :{D1:P(5,-9),D2:P(6,-2),D4:P(4,5),H1:P(0,2),H2:P(8,4.5),D3:P(-2,6)};
+  shift(sp2,P(-1.43,0.62));
   W(29,'ST',behind(B1,B2));W(34.5,'ST',front2);W(29,'MT',side2);TIP(29,'ST','帶王到 2 號：走到 2 號後面，王到位後再繞到北側');for(const r in sp2)if(r!==BAIT)W(29,r,sp2[r]);
   const orbA=pick(dps()),bait2=(!m&&orbA==='D3')?'D4':BAIT;
   liquid(37.5,BAIT,225,305,{ret:r=>sp2[r]||P(2,6),last:7});
   CAST(43.3,3,'tw','魔力煉成');HM(46.3,8,orbA,'hatch');orb(46.3,()=>bpos('tw'),orbA);
-  W(46.4,orbA,link(0));TIP(46.4,orbA,'魔力煉成點你：進 1 號拘束器接黑球');
+  W(46.4,orbA,()=>toward(link(0)(),B2,0.9));TIP(46.4,orbA,'魔力煉成點你：進 1 號拘束器接黑球（站靠王的那一側，站後面會引到液體地獄）');
   E(46.3,()=>S.info.push(`第一顆黑球 ${orbA}`));
   liquid(49.6,bait2,225,305,{ret:P(-6,-17),last:8,lead:4.5});
   W(56,[orbA],r=>sp2[r]||P(2,6));W(56,bait2,sp2[bait2]||P(2,6));
@@ -821,15 +827,16 @@ PHASES.p1={len:138,segs:[[0,'75% 前'],[29,'75%→45%'],[80,'45%→0%']],build(m
   // 第三段：拘束器落在 2 號，王往 3 號
   neurolink(79.5,1,true);TIP(79.5,'all','王往 3 號');
   const B3=LINKS[2],front3=add(B3,polar(180,4.5)),side3=add(B3,polar(265,4.3));
-  const sp3=m?{D1:P(4,9),D2:P(-4,9),D3:P(7,13),H1:P(-8,14),H3:P(11,9),H2:P(-12,3)}
-             :{D1:P(4,9),D2:P(-4,9),D4:P(-9,4),H1:P(11,9),H2:P(-8,14),D3:P(-10.5,9)};
+  const sp3=m?{D1:P(4,9),D2:P(-4,9),D3:P(7,13),H1:P(-8,14),H3:P(11,9),H2:P(-13,5.5)}
+             :{D1:P(4,9),D2:P(-4,9),D4:P(-10,7.5),H1:P(11,9),H2:P(-8,14),D3:P(-10.5,9)};
+  shift(sp3,P(0,-1.75));
   W(80,'MT',behind(B2,B3));W(85.5,'MT',front3);W(80,'ST',side3);TIP(80,'MT','帶王到 3 號：走到 3 號後面，王到位後再繞到南側');for(const r in sp3)if(r!==BAIT)W(80,r,sp3[r]);
   liquid(88.4,BAIT,318,398,{ret:r=>sp3[r]||P(-12,3)});
   const two=rnd(dps(),2,[BAIT,orbB]).sort();
   CAST(94.2,3,'tw','魔力煉成');two.forEach((r,i)=>{HM(97.2,8,r,'hatch');orb(97.2,()=>bpos('tw'),r);W(97.3,r,link(i));TIP(97.3,r,`黑球點你：進 ${i+1} 號拘束器`)});
   E(97.2,()=>S.info.push(`雙黑球 ${two.join('／')}`));
   const liq=pick(nonTanks().filter(r=>!two.includes(r))),stk3=P(0,6.3);
-  liquidOn(100.4,liq,245,300,P(-9,4));
+  liquidOn(100.4,liq,245,300,P(-9,-10));W(108.5,liq,P(-11,6)); // 之後再退開，別留在 1 號拘束器的黑球爆炸範圍裡
   const fb=pick(nonTanks().filter(r=>r!==liq&&!two.includes(r)));HM(104,3.4,fb,'fire');
   const g3=nonTanks().filter(r=>r!==liq);
   W(103.5,g3.filter(r=>!two.includes(r)),stk3);W(104.6,two,stk3);TIP(103.8,g3,'到王背後分攤火球');
@@ -849,7 +856,7 @@ PHASES.p1={len:138,segs:[[0,'75% 前'],[29,'75%→45%'],[80,'45%→0%']],build(m
 }};
 
 // ===== P2 奈爾 =====
-const NAEL=P(0,-4),CTR=P(0,1),SOUTH=P(0,10.5),NORTH=P(0,-12.5);
+const NAEL=P(0,-4),CTR=P(0,1),SOUTH=P(0,8.75),NORTH=P(0,-12.5);
 // 奈爾台詞（inStack＝月環→分攤，以此類推）
 const Q={inStack:'月光啊！用你的熾熱燒盡敵人！',inOut:'月光啊！照亮鐵血霸道！',stackIn:'熾熱燃燒！給予我月亮的祝福！',stackOut:'被熾熱灼燒過的軌跡 乃成鐵血霸道！',
   spreadIn:'我降臨於此，對月長嘯！',spreadOut:'我降臨於此，征戰鐵血霸道！',meteor:'超新星啊，更加閃耀吧！在星降之夜，稱讚紅月！',dalamud:'超新星啊，更加閃耀吧！照亮紅月下熾熱之地！'};
@@ -1154,10 +1161,11 @@ PHASES.p3={len:341,segs:[[0,'開場'],[35,'進軍'],[74,'黑炎'],[126,'災厄']
   gather(72,P(0,0),'場中集合，找奈爾（當作北）');CAST(75.1,3,'bah','黑炎的三重奏');
   bossRing(80.1,[['nael',F],['bah',F+225],['tw',F+90]]);
   const diveTg=pick(all);HM(81.5,5,diveTg,'bdive');E(81.5,()=>S.tmp.bk=at(diveTg));
-  const walk=()=>R2(P(0,-Math.min(17.5,Math.max(0,(S.t-82.4)*5.4))));
+  // 邊走邊引導：一路走到場邊（21），每灘水灘生效前都已經走出 6 米
+  const walk=()=>R2(P(0,-Math.min(21,Math.max(0,(S.t-82.2)*6))));
   W(82,'all',walk);TIP(82,'all','第一灘液體地獄落下後，全員往奈爾走');
   CAST(80.5,1.6,'tw','液體地獄');
-  for(let i=0;i<5;i++)E(82.2+i*1.15,()=>{const l=alive();if(!l.length)return;const p=at(pick(l));flash(circleGeo(3.3),0xff8a20,p.x,p.z);puddle(p,3.3,S.t+1.6,97,'踩在液體地獄裡')});
+  for(let i=0;i<5;i++)E(82.2+i*1.15,()=>{const l=alive();if(!l.length)return;const p=at(pick(l));flash(circleGeo(CFG.LIQUID_R),0xff8a20,p.x,p.z);puddle(p,CFG.LIQUID_R,S.t+CFG.LIQUID_ARM,97,'踩在液體地獄裡')});
   CAST(83.5,2,'nael','熱離子光束');E(85.5,()=>stackOn(pick(alive()),6,'熱離子光束'));
   E(86.5,()=>hitLine(polar(F+225,22),S.tmp.bk,6,'被百萬核爆衝撞到'));
   hide(87,'bah','tw');
@@ -1168,7 +1176,7 @@ PHASES.p3={len:341,segs:[[0,'開場'],[35,'進軍'],[74,'黑炎'],[126,'災厄']
   if(m){assign[fh[0]]='NW';assign[fh[1]]='SW';assign[fd[0]]='NE';assign[ft]='SE'}
   else{assign[ft]='NW';assign[fh[0]]='SW';assign[fd[0]]='NE';assign[fd[1]]='SE'}
   const westRole=r=>m?isHeal(r):(isTank(r)||isHeal(r));
-  W(86.6,all.filter(westRole),R2(P(-17.5,-7)));W(86.6,all.filter(r=>!westRole(r)),R2(P(17.5,-7)));
+  W(86.4,all.filter(westRole),R2(P(-18,-11.5)));W(86.4,all.filter(r=>!westRole(r)),R2(P(18,-11.5)));
   TIP(87.1,all.filter(westRole),'到場邊後往左（西）');TIP(87.1,all.filter(r=>!westRole(r)),'到場邊後往右（東）');
   mk.forEach(r=>stackAura(89,5.5,r));
   for(const k in TW)tower(89,96.5,R2(TW[k]),`黑炎有塔沒人踩（${k}）`);
@@ -1185,7 +1193,7 @@ PHASES.p3={len:341,segs:[[0,'開場'],[35,'進軍'],[74,'黑炎'],[126,'災厄']
   tankUp(104);breath(111.8);breath(113.8);breath(115.8);
   // ---- 災厄的三重奏 ----
   const li=Math.random()*3|0,thN=degOf(LINKS[li]),rotE=thN-180,R3=p=>rot(p,rotE);
-  const relL=[R3(P(-8.9,-5.15)),R3(P(8.9,-5.15)),R3(P(0,10.3))]; // 相對座標：左、右拘束器與奈爾側拘束器
+  const relL=LINKS.map(R3); // 相對座標：左、右拘束器與奈爾側拘束器
   const west=relL[0],eastL=relL[1],south=relL[2];
   const bahLeft=Math.random()<0.5,ravenFirst=Math.random()<0.5;
   const bahDeg=rotE+(bahLeft?300:60),twDeg=rotE+(bahLeft?60:300);
@@ -1291,7 +1299,7 @@ PHASES.p3={len:341,segs:[[0,'開場'],[35,'進軍'],[74,'黑炎'],[126,'災厄']
       else if(n===1)repl[free.slice().sort((a,b)=>dist(line[a],mine)-dist(line[b],mine))[0]]=mine;
       else if(n===2){repl[free[0]]=mine;repl[free[1]]=SS}
       else repl[free[0]]=mine})}
-  const idle=rest.filter(r=>!repl[r]),idleSpot=[P(0,-15),P(-16,7)];
+  const idle=rest.filter(r=>!repl[r]),idleSpot=[P(-16,7),P(0,-18)]; // 依西→東順序分配，免得最東邊的人橫越全場
   const beside=l=>add(l,rot(toward(P(0,0),l,9.3),90)); // 黑球爆炸半徑 8，補位的人要站在外面
   hatch.forEach(r=>{W(248,r,linkFor[r]);TIP(247,r,'黑球點你：進指定拘束器');HM(247,6,r,'hatch')});
   for(const r in repl){W(248,r,beside(repl[r]));TIP(248,r,'第二輪補位：先站在拘束器旁邊')}
@@ -1374,8 +1382,8 @@ PHASES.p4={len:141,segs:[[0,'第一輪'],[70,'第二輪']],build(m){
   const spot=id=>()=>{const side=(id==='tw'?S.tankTw:S.tankNa)===(m?naT:twT)?-1:1,A_=bpos('tw'),B_=bpos('nael'),b=P((A_.x+B_.x)/2,(A_.z+B_.z)/2),d=dist(b,MID),k=CFG.NAEL_HOLD;
     // 用兩王的中點決定往哪邊拉，兩個 T 永遠一左一右
     return d<=1.5?add(MID,P(side*3.2,-2.6)):add(MID,P((MID.x-b.x)/d*k+side*2.6,(MID.z-b.z)/d*k))};
-  const home=m?{H1:P(-17,1),H3:P(17,1),D1:P(-2.5,-5),D2:P(2.5,-5),D3:P(-3,2),H2:P(3,2)}
-              :{H1:P(-0.7,-6),H2:P(0.7,-6),D1:P(-0.7,-7.5),D2:P(0.7,-7.5),D3:P(0,-6),D4:P(0,-7.5)};
+  const home=m?{H1:P(-17,1),H3:P(17,1),D1:P(-0.7,-10.2),D2:P(0.7,-10.2),D3:P(-0.7,-9),H2:P(0.7,-9)}
+              :{H1:P(-0.7,-9.2),H2:P(0.7,-9.2),D1:P(-0.7,-10.4),D2:P(0.7,-10.4),D3:P(0,-9.2),D4:P(0,-10.4)};
   const rest=ROLES.filter(r=>!isTank(r));
   const toHome=(t,skip=[])=>each(t,r=>isTank(r)||skip.includes(r)?null:home[r]);
   const tanksHome=(t,a,b)=>{W(t,a,spot('tw'));W(t,b,spot('nael'));TIP(t,a,'拉雙塔尼亞，垂直下落朝外');TIP(t,b,'拉奈爾')};
@@ -1407,6 +1415,8 @@ PHASES.p4={len:141,segs:[[0,'第一輪'],[70,'第二輪']],build(m){
   function loop(t0,q,swapFirst){
     open(t0+13.1);posCheck(t0+13.1,['tw','nael']);
     liquid(t0+16.2,BAIT,115,195,{ret:r=>home[r]});
+    for(const r in home){const d=dist(home[r],TW_);if(r===BAIT||d<=13)continue; // 站太遠會引導到液體地獄，先往王靠
+      W(t0+13.3,r,toward(home[r],TW_,d-12.5));W(t0+21.2,r,home[r]);TIP(t0+13.3,r,'液體地獄引導中：靠近雙塔尼亞')}
     const hatch=m?['D1','D2','D3']:rnd(dps(),3);
     const tgt={};
     if(m){tgt.D1=0;tgt.D2=1;tgt.D3=2}
@@ -1418,10 +1428,10 @@ PHASES.p4={len:141,segs:[[0,'第一輪'],[70,'第二輪']],build(m){
     E(t0+25.2,()=>{const b=bpos('tw');S.late={};for(const r in tgt)if(tgt[r]!==2&&dist(b,LINKS[tgt[r]])>13)S.late[r]=toward(LINKS[tgt[r]],b,-2.6)});
     for(const r in tgt){const i=tgt[r];HM(t0+25.2,8,r,'hatch');orb(t0+25.2,()=>bpos('tw'),r);
       W(t0+25.3,r,i===2?()=>outR:()=>S.late[r]||LINKS[i]);TIP(t0+25.3,r,i===2?'後方拘束器：先在外面丟旋風再進去':`進 ${i+1} 號拘束器接球（球晚很多到的話，先在外側丟旋風再進去），旋風出現前在圈內挪一步`)}
-    if(flex){W(t0+25.3,flex,P(17,2));TIP(t0+25.3,flex,'沒被點名：到場邊')}
+    if(flex){W(t0+25.3,flex,P(17,-2));TIP(t0+25.3,flex,'沒被點名：到場邊')}
     CAST(t0+27.3,2,'tw','旋風');twisters(t0+29.3);
     E(t0+29.35,()=>{for(const r in tgt)if(S.late[r])W(S.t,r,LINKS[tgt[r]])});
-    E(t0+29.35,()=>{for(const r of ROLES){if(r===rear||isTank(r)||S.late[r])continue;W(S.t,r,clampR(toward(actors[r],P(0,0),tgt[r]!==undefined?1.4:-2.6)))}});
+    E(t0+29.35,()=>{for(const r of ROLES){if(r===rear||isTank(r)||S.late[r])continue;W(S.t,r,clampR(toward(actors[r],P(0,0),tgt[r]!==undefined?-1.4:-2.6)))}});
     stepAway(t0+29.35,['MT','ST'],2.5,r=>add(at(r),P(at(r).x<MID.x?2.2:-2.2,0))); // 兩個 T 往中間躲：王不會被拖走，也離拘束器的黑球爆炸夠遠
     W(t0+29.6,rear,LINKS[2]);hold(t0+29.6,rear,LINKS[2],()=>S.t<t0+33.6);
     tanksHome(t0+31.7,tw,na);
@@ -1503,6 +1513,7 @@ function guideHtml(m){
             :['MT 雙塔尼亞、ST 奈爾','D3 引導液體地獄','黑球 D1 左上、D2 右上、D3 下，D4 補沒被點名的位置','月環：MT ST D1 D2 靠近，H1 H2 D3 D4 在外'];
   p4.push('兩王疊在北邊一起打，兩個 T 固定分站左右（死刑範圍不互相波及）');
   p4.push('旋風（P1／P3／P4 都一樣）：踩到的人死亡，附近隊友會被吹出場外');
+  p4.push('黑球慢速起步、約 2 秒加到全速；轉彎時會減速再重新加速（轉彎幅度是估計值）');
   p4.push('黑球：沒人接會全滅；被追的人死了會改追別人，爆開前踩進拘束器撞到球還能救');
   p4.push('台詞：鋼鐵成為…燃燒之劍＝鋼鐵→散開→分攤；鋼鐵燃燒吧＝鋼鐵→分攤→散開；我自月而來攜鋼鐵＝月環→鋼鐵→散開；我自月而來…熾熱之地＝月環→散開→分攤');
   const p5=['順序：無盡頓悟 → 死亡輪迴 → 百京火光（第二輪兩招對調），重複五輪',m?'死亡輪迴（依序打 3、4、5、6 下）：①雙坦分攤 ②MT 無敵 ③雙坦分攤 ④ST 無敵':'死亡輪迴（依序打 3、4、5、6 下）：①雙坦分攤 ②MT 無敵 ③ST 無敵 ④雙坦分攤'];
