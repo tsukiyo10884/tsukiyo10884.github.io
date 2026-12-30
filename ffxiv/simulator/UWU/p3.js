@@ -7,7 +7,7 @@ const neg=p=>[-p[0],-p[1]];
 const negM=m=>Object.fromEntries(Object.entries(m).map(([k,p])=>[k,neg(p)]));
 const cen=m=>{const v=Object.values(m);return[v.reduce((a,p)=>a+p[0],0)/v.length,v.reduce((a,p)=>a+p[1],0)/v.length]};
 const clampR=(p,r)=>{const d=Math.hypot(p[0],p[1]);return d>r?[p[0]*r/d,p[1]*r/d]:p};
-const SEVEN=[[0,0],...[0,1,2,3,4,5,6].map(n=>pol(n*360/7,1.9))];
+const SEVEN=[[0,0],...[0,1,2,3,4,5,6].map(n=>pol(n*360/7,0.7))];
 const clump=(c,roles=ROLES)=>Object.fromEntries(roles.map((k,i)=>[k,add(c,SEVEN[i])]));
 const E7=except('MT');
 // 地裂：往 5 個方向的長條；覺醒後 2.2 秒再補另外 5 個方向（第 2 次沒有預兆）

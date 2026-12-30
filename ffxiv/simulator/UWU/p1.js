@@ -2,7 +2,10 @@
 // ===== P1 迦樓羅 =====
 // 站位換算自參考圖解（見打法說明的連結）；場地座標 [東, 南]，1 點＝中央
 {
-const grid=([x,z])=>({MT:[x,z-3.4],ST:[x,z],D1:[x-2.3,z+2.3],D2:[x,z+2.3],D3:[x+2.3,z+2.3],D4:[x-2.3,z+4.6],H1:[x,z+4.6],H2:[x+2.3,z+4.6]});
+// 人群基本上重疊站：飛翎雨的圈才會疊在一起，好躲
+const grid=([x,z])=>({MT:[x,z-3.4],ST:[x,z],D1:[x-0.5,z+0.3],D2:[x,z+0.5],D3:[x+0.5,z+0.3],D4:[x-0.4,z+0.9],H1:[x,z+1],H2:[x+0.4,z+0.9]});
+// 把 map 裡的人往 c 收攏（keep 裡的人有自己的位置，不動）
+const pack=(m,[cx,cz],keep=[],k=0.25)=>Object.fromEntries(Object.entries(m).map(([r,p])=>[r,keep.includes(r)?p:[cx+(p[0]-cx)*k,cz+(p[1]-cz)*k]]));
 const shift=(m,[dx,dz])=>Object.fromEntries(Object.entries(m).map(([k,p])=>[k,[p[0]+dx,p[1]+dz]]));
 const omit=(m,...ks)=>Object.fromEntries(Object.entries(m).filter(([k])=>!ks.includes(k)));
 const low=(c,who,t0,t1,n)=>c.badge(who,t0,t1,'低氣壓×'+n);
@@ -11,13 +14,13 @@ const song=(c,t,d,src,to,takers)=>c.aoe(t,d,{k:'box',late:true,src,p:()=>{const 
 const slip=(c,t,dir=0)=>{c.cast(t,2.5,'garuda','螺旋氣流');c.aoe(t,2.5,{k:'v',src:'garuda',dir,arc:90,r:11.7},{col:0x60ffc0,msg:'被螺旋氣流打到'})};
 const downburst=(c,t,dir,ok,need)=>c.aoe(t,0.6,{k:'v',src:'garuda',dir,arc:130,r:11.7},need?{tele:false,need,share:true,name:'下行突風分攤'}:{tele:false,allow:ok,must:ok,msg:'站在下行突風的正面',mustMsg:'下行突風要由你在正面吃'});
 const M_SPOT=pol(50,8);
-const W_POS={MT:[M_SPOT[0],M_SPOT[1]-3.4],D1:pol(60,4.4),D2:pol(95,4.6),D3:[-2.3,3.9],H1:[0,3.9],ST:[2.3,3.9],D4:[-3.45,6.2],H2:[-1.15,6.2]};
+const W_POS=pack({MT:[M_SPOT[0],M_SPOT[1]-3.4],D1:pol(60,4.4),D2:pol(95,4.6),D3:[-2.3,3.9],H1:[0,3.9],ST:[2.3,3.9],D4:[-3.45,6.2],H2:[-1.15,6.2]},[0,4],['MT']);
 
 function build(){
   // —— 開場 ——
   let c=sc(4.8);
   const songT=pick(['H1','H2']);
-  c.each({MT:[0,-3.4],ST:[3.6,-1],H1:[16,1.7],H2:[16,-1.7],D1:[-2.2,3.3],D2:[-4.4,1.6],D3:[-6.4,4.2],D4:[-4,5.6]},-6,0.1);
+  c.each({MT:[0,-3.4],ST:[3.6,-1],H1:[16,1.7],H2:[16,-1.7],D1:[-3.7,3.3],D2:[-4.3,3.2],D3:[-4.5,3.9],D4:[-3.9,4]},-6,0.1);
   c.boss(-4.8,'garuda',[0,0],0);
   c.mark(1.4,5.2,songT,'target');
   slip(c,1.5);
@@ -90,7 +93,7 @@ function build(){
   c.each(g,-1,1.8);
   c.unboss(1,'garuda').cry(1.1,1.6).each(g2,1.4,1.9);
   c.boss(4.8,'garuda',[0,0],0).cast(5.3,3,'garuda','大氣爆發').rw(8.3);
-  const zf={D1:[-2.4,2.6],D2:[2.4,2.6],D3:[-4.6,4.6],D4:[4.6,4.6],H1:[-1.6,6.4],H2:[1.6,6.4]};
+  const zf=pack({D1:[-2.4,2.6],D2:[2.4,2.6],D3:[-4.6,4.6],D4:[4.6,4.6],H1:[-1.6,6.4],H2:[1.6,6.4]},[0,4.5]);
   c.each(zf,5.4,2.4).walk('MT',5.4,2.4,[[-3.6,2.6],[-3.1,-2.4],[0,-3.4]]).walk('ST',5.4,2.4,[[3.9,1.6],[2.9,-1.7]]);
   c.tip(-1,{'*':'在 1 點集合，聽到鳴叫就往 C 走'});
   c.tip(4,{MT:'回到王北側',ST:'回到王東北側','*':'回到王背後（南），開減傷吃大氣爆發'});
@@ -111,7 +114,7 @@ function build(){
   c.boss(3,'garuda',[0,0],0);
   c.mv('MT',3.4,3.4,drag).bmv(4.6,2.8,'garuda',gTo).turn(4.6,'garuda',ANG[gk]);
   c.mv('ST',3.6,3.4,tST);
-  const J={D4:[0,-2.4],H1:[-1.4,0],H2:[1.4,0],D1:[-2.8,2.3],D3:[0,2.3],D2:[2.8,2.3]};
+  const J=pack({D4:[0,-2.4],H1:[-1.4,0],H2:[1.4,0],D1:[-2.8,2.3],D3:[0,2.3],D2:[2.8,2.3]},[0,0]);
   c.each(J,3.6,2.8);
   c.mark(4.9,5.3,[th,td],'target');
   c.cast(7.6,3,'garuda','邪輪旋風').aoe(7.5,3,{k:'o',p:[0,0],r0:12,r1:25},{col:0x60ffc0,msg:'被颱風眼（外圈月環）打到'}).aoe(7.6,3,{k:'c',p:gTo,r:8.7},{col:0x60ffc0,msg:'在邪輪旋風裡'});
@@ -119,8 +122,7 @@ function build(){
   song(c,7.8,2.4,'sisM',th,['MT']);song(c,7.8,2.4,'sisS',td,['ST']);
   c.unboss(11.9,'garuda').cry(12.1,1.6);
   c.cast(13.2,3,'garuda','大旋風').aoe(13.2,3,{k:'c',p:tMT,r:8},{col:0x60ffc0,msg:'在大旋風裡'}).aoe(13.2,3,{k:'c',p:tST,r:8},{col:0x60ffc0,msg:'在大旋風裡'});
-  const K=Object.fromEntries(Object.entries(J).map(([r,p])=>[r,[p[0]*0.25,p[1]*0.25]]));
-  c.each(K,10.5,1.4).each(shift(K,on(fk,10)),12.4,1.9);
+    c.each(shift(J,on(fk,10)),12.4,1.9);
   c.mv('MT',12.4,1,on(mt,6.5)).mv('ST',12.4,1,on(st,6.5)).mv('MT',14.7,1.3,on(mt,1.2)).mv('ST',14.7,1.3,on(st,1.2));
   const zh=x=>dirName(ANG[x]);
   c.tip(-1,{MT:'聽到鳴叫走到 A 點','*':'在 1 點集合，聽到鳴叫往 C 走'});
@@ -132,7 +134,7 @@ function build(){
   // —— 中高壓 ——
   c=sc(110.8);
   const s0=[4.2,0],ae=[12.6,-1.5];
-  const Q={H2:[-3.1,-2.3],D1:[-0.5,-2.3],D4:[-4.4,0],ST:[-1.8,0],D2:[0.8,0],H1:[-3.1,2.3],D3:[-0.5,2.3]},cc={MT:[7.6,0],...Q};
+  const Q=pack({H2:[-3.1,-2.3],D1:[-0.5,-2.3],D4:[-4.4,0],ST:[-1.8,0],D2:[0.8,0],H1:[-3.1,2.3],D3:[-0.5,2.3]},[-1.8,0]),cc={MT:[7.6,0],...Q};
   c.boss(0,'garuda',gTo,ANG[gk]).bmv(0.3,3,'garuda',s0).turn(0.3,'garuda',90);
   c.each(cc,0.5,3.2);
   const f2=[pol(225,12),pol(315,12),pol(195,13),pol(345,13)],t2=[[-1.4,5.6],[-1.4,-5.6],[-5.4,5],[-5.4,-5]],die2=[6.2,6.9,7.5,8.1];
@@ -167,9 +169,9 @@ function build(){
   c.tip(0,{MT:'側閃螺旋氣流，再站回正面','*':'不要站在王正面'});
   c=sc(147);
   const vp={MT:[-3.4,1.2],D4:[-5.7,1.2],ST:[-1.1,3.5],H1:[-3.4,3.5],D3:[-5.7,3.5],D1:[1.2,3.5],D2:[-1.1,5.8],H2:[-3.4,5.8]};
-  const v=Object.fromEntries(ROLES.map(r=>[r,[x+vp[r][0],z+vp[r][1]]]));
+  const v=pack(Object.fromEntries(ROLES.map(r=>[r,[x+vp[r][0],z+vp[r][1]]])),[x-3.4,z+3],[],0.3);
   c.cast(0.6,3,'garuda','邪輪旋風').aoe(0.6,3,{k:'c',p:M_SPOT,r:8.7},{col:0x60ffc0,msg:'在邪輪旋風裡'});
-  c.mv('D1',0.9,2.2,[3.45,6.2]).mv('D2',0.9,2.2,[1.15,6.2]).mv('MT',0.9,2,[x,z-9.4]);
+  c.mv('MT',0.9,2,[x,z-9.4]);
   c.cast(3.6,2,'garuda','邪氣龍捲').aoe(3.6,2,{k:'o',p:M_SPOT,r0:7,r1:20},{col:0x60ffc0,msg:'被邪氣龍捲（月環）打到'});
   c.each(omit(v,'MT'),3.7,1.7).mv('MT',3.7,1.5,W_POS.MT).turn(5,'garuda',225);
   c.walk('MT',5.9,1.7,[[x-3.6,z-1],v.MT]);

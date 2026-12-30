@@ -1,7 +1,7 @@
 'use strict';
 // ===== P2 伊弗利特 =====
 {
-const grid=([x,z])=>({MT:[x,z-3.4],ST:[x,z],D1:[x-2.3,z+2.3],D2:[x,z+2.3],D3:[x+2.3,z+2.3],D4:[x-2.3,z+4.6],H1:[x,z+4.6],H2:[x+2.3,z+4.6]});
+const grid=([x,z])=>({MT:[x,z-3.4],ST:[x,z],D1:[x-0.5,z+0.3],D2:[x,z+0.5],D3:[x+0.5,z+0.3],D4:[x-0.4,z+0.9],H1:[x,z+1],H2:[x+0.4,z+0.9]});
 const omit=(m,...ks)=>Object.fromEntries(Object.entries(m).filter(([k])=>!ks.includes(k)));
 const FIRE=0xff7020;
 const BE=[[0,-7],[7,0],[0,7],[-7,0],[11,-11],[11,11],[-11,11],[-11,-11],[0,-18],[-18,0]];

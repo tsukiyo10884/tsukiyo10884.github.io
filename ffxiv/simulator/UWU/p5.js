@@ -35,7 +35,7 @@ function build(){
   songs.forEach((w,k)=>c.aoe(15.6,2.2,{k:'v',src:SIS[k],to:w,arc:40,r:24},{col:WIND,share:true}));
   songs.forEach((w,k)=>{c.obj(17.9,24.3,'wh'+k,GS[w],whirl);circle(c,20.8,3.2,GS[w],8,WIND,{share:true})});
   c.cast(17.8,2,'ultima','光柱').cast(18.2,1.8,'garuda','寒風之歌').cast(20.8,3.2,'garuda','大旋風');
-  c.aoe(18.2,1.8,{k:'v',src:E4.garuda,dir:135,arc:90,r:22},{col:WIND,share:true});
+  c.aoe(18.2,1.8,{k:'v',src:E4.garuda,dir:135,arc:150,r:21.7},{col:WIND,share:true});
   c.say(20,'迦樓羅鳴叫！');
   const stay=NT.filter(r=>r!==gaol),S8=except('ST'),A=around(Od,crushW,S8.filter(r=>r!==crushW));
   const p=degTo(E4.titan,Od),d0=Math.hypot(Od[0]-E4.titan[0],Od[1]-E4.titan[1]),iv=add(E4.titan,pol(p-22.5,d0));
