@@ -125,7 +125,7 @@ function build(){
   for(const d of[0,45,90,135,180,225,270,315])circle(c,19.3,4,pol(d,18),8,FIRE,{msg:'被光輝炎柱打到'});
   c.each(GAP,19.6,2.4);
   for(let k=0;k<6;k++){const j=(rk+k)%6,p=ROCKS[j],t=23.5+k*2;
-    circle(c,t-1,1,p,4.3,EARTH,{msg:'被落石砸到'});c.obj(t,t+6.6,'rk'+j,p,rock(0.9));circle(c,t+3,3.5,p,6.3,0xff9030,{msg:'被爆破岩石炸到'})}
+    circle(c,t-1,1,p,4.3,EARTH,{msg:'被落石砸到',tele:false});c.obj(t,t+6.6,'rk'+j,p,rock(0.9));circle(c,t+3,3.5,p,6.3,0xff9030,{msg:'被爆破岩石炸到',tele:false})}
   c.obj(20.5,39,'aT',ft,ghostTitan,{face:30});
   c.each(pack(Mn),23.4,1.8).turn(25.2,'ultima',0).each(pack(bn),25.4,1.3);
   c.cast(24.7,2.2,'titan','地裂');

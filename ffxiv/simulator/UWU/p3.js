@@ -20,7 +20,7 @@ const buster=(c,o,t1,t2,tank)=>{const opt={tele:false,allow:[tank],must:[tank],m
   c.aoe(t1-0.4,0.4,{k:'v',src:o,to:tank,arc:120,r:10.55},opt);c.aoe(t2-0.4,0.4,{k:'v',src:o,to:tank,arc:90,r:15.55},opt)};
 const geocrush=(c,t,p,r)=>c.cast(t,3,'titan','大地撞擊').aoe(t,3,{k:'c',p,r},{tele:false,msg:'離大地撞擊的落點太近（距離衰減）'});
 // 大地重壓造成的地板預兆（爆破岩石）
-const boulder=(c,id,p,t0,explode)=>{c.aoe(t0-2,2,{k:'c',p,r:4.3},{col:EARTH,msg:'被落石砸到'});c.obj(t0,explode+0.2,id,p,rock(1.1));c.aoe(explode-2.2,2.2,{k:'c',p,r:6.3},{col:0xff9030,msg:'被爆破岩石炸到'})};
+const boulder=(c,id,p,t0,explode,tele=true)=>{c.aoe(t0-2,2,{k:'c',p,r:4.3},{col:EARTH,msg:'被落石砸到',tele});c.obj(t0,explode+0.2,id,p,rock(1.1));c.aoe(explode-2.2,2.2,{k:'c',p,r:6.3},{col:0xff9030,msg:'被爆破岩石炸到',tele})};
 
 const Q=[0,-6.6],East=[6.6,0];
 const X={H1:[-7.2,2.08],D4:[-9.6,2.08],H2:[-8.4,0],ST:[-6,0],D1:[-10.8,0],D2:[-7.2,-2.08],D3:[-9.6,-2.08]};
@@ -109,20 +109,20 @@ function build(){
   // —— 大地重壓 → 覺醒地裂 ——
   c=sc(66);
   const P0=[-8,-9.3],P1=[8,-9.3],m=clump(P0),M=clump(P1);
-  c.each(rotMap(jump,m,gap),0.3,2.5);
-  c.cast(3.2,2.5,'titan','大地重壓');weight(c,3.2,[a(P0)]);
-  for(const g of ROLES)c.walk(g,3.7,2.4,[a([m[g][0]-P0[0],m[g][1]-P0[1]-10.7]),a(M[g])]);
-  weight(c,6.2,[a(P1)]);
+  c.each(rotMap(jump,m),0.3,2.5);
+  c.cast(3.2,2.5,'titan','大地重壓');weight(c,3.2,[jr(P0)]);
+  for(const g of ROLES)c.walk(g,3.7,2.4,[jr([m[g][0]-P0[0],m[g][1]-P0[1]-10.7]),jr(M[g])]);
+  weight(c,6.2,[jr(P1)]);
   c.say(7,'泰坦覺醒').woke(7,'titan');
   const T1=clump(off(Bp,160,16.5)),T2=clump(off(Bp,182.5,16.5));
-  c.each(rotMap(jump,T1,gap),6.3,2.6);
-  c.cast(9,2.2,'titan','地裂');slide(c,9,i,ad(160),true);
-  c.each(rotMap(jump,T2,gap),9.1,1.9).each(rotMap(jump,T1,gap),11.3,1.8);
+  c.each(rotMap(jump,T1),6.3,2.6);
+  c.cast(9,2.2,'titan','地裂');slide(c,9,i,(jump+160)%360,true);
+  c.each(rotMap(jump,T2),9.1,1.9).each(rotMap(jump,T1),11.3,1.8);
   c.bmv(13.6,3.2,'titan',[0,0]).turn(16.9,'titan',180);
   // 王回到中央、面向南（MT 在南）
   c.mv('MT',13.5,3.4,neg(Q)).each(negM(Z),13.5,3.5);
-  c.tip(0,{'*':`全員到泰坦${gap<0?'右（1 點鐘方向）':'左（11 點鐘方向）'}側集合吃大地重壓`});
-  c.tip(3.5,{'*':'重壓出現就一起橫移到另一側'});
+  c.tip(0,{'*':'全員到泰坦左側（11 點鐘方向）集合吃大地重壓'});
+  c.tip(3.5,{'*':'重壓出現就跟著坦克順時針移到另一側（遠程也可以改走逆時針，之後閃地裂的空間比較大）'});
   c.tip(9,{'*':'覺醒地裂：第 1 次閃開後，立刻回剛才第 1 次的位置（第 2 次沒有預兆）'});
   c.tip(13.3,{MT:'把泰坦拉回中央','*':'回到王背後'});
 
@@ -173,7 +173,7 @@ function build(){
   for(const k of LG)c.walk(k,7,3.6,[t2([3.4+Y[k][0]/2,-3.2]),t2(c0[k])]);
   c.bmv(7.5,2,'titan',t2(IE));
   c.cast(10.8,2.5,'titan','大地重壓');weight(c,10.8,[t2(A3[0])]);
-  [[-2.9,-2.9],[2.9,2.9],[-2.9,2.9],[2.9,-2.9]].forEach((p,k)=>{const t0=11.8+2*k;boulder(c,'bm'+k,t2(p),t0,t0+6.3)});
+  [[-2.9,-2.9],[2.9,2.9],[-2.9,2.9],[2.9,-2.9]].forEach((p,k)=>{const t0=11.8+2*k;boulder(c,'bm'+k,t2(p),t0,t0+6.3,false)});
   c.each(rotMap(j2,clump(A3[1],E7)),11,2.6).mv('MT',11,2.6,t2(R3[1]));
   weight(c,13.8,[t2(A3[1]),t2(R3[1])]);
   c.each(rotMap(j2,clump(A3[2],E7)),14,2.7).mv('MT',14,2.7,t2(R3[2])).bmv(14,2.4,'titan',t2(IT));
@@ -195,17 +195,17 @@ function build(){
   c=sc(139.5);
   const NT2=t2(NT),DOL2=t2(DOL);
   buster(c,DOL2,2.7,6.7,'MT');
-  c.each(rotMap(j2,clump([-1.4,3.3],E7)),0.2,2.4);
-  const DT=[0.4,0.6],LT=pol(108,9),q=pol(295,10.4),ct=pol(335,10.4);
-  const ca=rotMap(j2,clump(DT,E7)),ci=rotMap(j2,clump(LT,E7));
-  c.each(ca,7,1.6).mv('MT',7,1.6,t2(q));
-  c.cast(8.8,2.5,'titan','大地重壓');weight(c,8.8,[t2(DT),t2(q)]);
-  c.each(ci,9,2.6).mv('MT',9,2.6,t2(ct));weight(c,11.8,[t2(LT),t2(ct)]);
-  c.each(ca,12,2.6).mv('MT',12,2.6,t2(q));weight(c,14.8,[t2(DT),t2(q)]);
-  c.each(ci,15,2.6).mv('MT',15,2.6,t2(ct));
+  // 大家在王背後等；死刑打完直接穿過王到對面。重壓出現只走到預兆邊緣（一次 40 度）
+  const WAIT=[-1,-4.3],spot=d=>rotMap(j2,clump(pol(d,10),E7)),mt=d=>t2(pol(d,10));
+  c.each(rotMap(j2,clump(WAIT,E7)),0.2,2.6);
+  c.each(spot(315),6.8,1.7).mv('MT',6.8,1.9,mt(255));
+  c.cast(8.8,2.5,'titan','大地重壓');weight(c,8.8,[t2(pol(315,10)),mt(255)]);
+  c.each(spot(355),9.4,1.6).mv('MT',9.4,1.6,mt(215));weight(c,11.8,[t2(pol(355,10)),mt(215)]);
+  c.each(spot(35),12.4,1.6).mv('MT',12.4,1.6,mt(175));weight(c,14.8,[t2(pol(35,10)),mt(175)]);
+  c.each(spot(75),15.4,1.6).mv('MT',15.4,1.6,mt(135));
   quakes(c,19.5,8);
-  c.tip(0,{MT:'在正面吃死刑','*':'到王背後'});
-  c.tip(7,{'*':'大地重壓 3 次：在兩個點之間來回'});
+  c.tip(0,{MT:'在正面吃死刑','*':'到王背後等，死刑扇形一打出來就直接穿過王到對面'});
+  c.tip(7,{MT:'大地重壓 3 次：和人群反方向走，每次走到預兆邊緣就好','*':'大地重壓 3 次：整群往順時針走，每次走到預兆邊緣就好'});
   c.tip(19,{'*':'激震：開減傷補血，打倒泰坦'});
 
   // —— 擊殺後 ——
@@ -223,7 +223,7 @@ PHASES.p3={title:'P3 泰坦',len:174,segs:[[0,'登場'],[22,'自滅'],[35,'三�
     '大地重壓第 2 次：ST・D1・D2・D3 故意吃死（自滅），之後石牢只會點到活著的治療和 D4。',
     '泰坦跳到某一邊 → 全員到對面場邊（距離衰減），外圈地板崩落。',
     '三連石牢：復活倒地的人（H1→ST、H2→D1、D4→D2→D3），大激震往缺口飛，被點名的三人排成一排、石牢要相連（沒連起來直接失敗），爆炸時別靠近。',
-    '覺醒地裂：閃掉有預兆的第 1 次後立刻踩回去，第 2 次沒有預兆。',
-    '第二次跳之後治療一人進石牢（站中央，大家打掉）；第 2 輪死刑換 ST、第 3 輪回 MT；大地重壓整群依序移動。',
+    '覺醒地裂：閃掉有預兆的第 1 次後立刻踩回去，第 2 次沒有預兆。大地重壓中間掉的落石沒有預兆，看石頭位置閃。',
+    '第二次跳之後治療一人進石牢（站中央，大家打掉）；第 2 輪死刑換 ST、第 3 輪回 MT（死刑打完直接穿過王到對面）；大地重壓整群依序移動，只走到預兆邊緣。',
     '擊殺後 D1 撿突破極限。']};
 }
