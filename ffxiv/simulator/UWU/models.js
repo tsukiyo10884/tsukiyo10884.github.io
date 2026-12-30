@@ -99,6 +99,11 @@ for(const[id,[name,make]]of Object.entries(BOSS_DEF)){const g=inScene(make());g.
 // ===== 場上物件 =====
 const sister=()=>inScene(makeGaruda(0.7,1.4));
 const ghostIfrit=()=>inScene(makeIfrit(0.75,0,false));
+// 覺醒的本體：身上冒藍色的火
+const blueIfrit=()=>{const g=ghostIfrit(),out=basic(0x2f8cff,.6),core=basic(0xc0ecff,.9);
+  const flame=(x,y,z,r,h)=>{part(g,cone(r,h,7),out,x,y+h/2,z);part(g,cone(r*.45,h*.65,7),core,x,y+h*.33,z)};
+  for(let i=0;i<10;i++){const a=i*Math.PI/5;flame(Math.cos(a)*2.1,0,Math.sin(a)*2.1,.5,1.6+(i%3)*.7)}
+  flame(0,3.6,0,.8,3);for(const k of[-1,1])flame(k*1.4,2.6,0,.55,2.2);return g};
 const ghostGaruda=()=>inScene(makeGaruda(0.85,0));
 const ghostTitan=()=>inScene(makeTitan(0.75,0));
 const ghostUltima=()=>inScene(makeUltima(0.8,0));

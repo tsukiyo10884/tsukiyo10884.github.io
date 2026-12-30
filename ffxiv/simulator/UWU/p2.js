@@ -9,7 +9,7 @@ const RE={D4:[15.4,-2.9],D1:[15.4,0],H1:[15.4,2.9],MT:[17.3,-3.6],ST:[17.3,-1.2]
 const UE={ST:[0,3.9],MT:[-1.4,-3.9],D1:[1.4,-3.9],D2:[-2.8,-6.2],D3:[0,-6.2],D4:[2.8,-6.2],H1:[-1.4,-8.5],H2:[1.4,-8.5]};
 const DE={...UE,MT:[-7,0]};
 // 深紅旋風：穿過中央的寬直線
-const charge=(c,t,d,rot,w=18,msg='被突進撞到')=>c.aoe(t,d,{k:'box',p:[0,0],rot,w,h:46},{col:FIRE,msg});
+const charge=(c,t,d,rot,w=18,msg='被突進撞到',tele=true)=>c.aoe(t,d,{k:'box',p:[0,0],rot,w,h:46},{col:FIRE,msg,tele});
 // 噴發：詠唱開始時鎖定引導者腳下
 const erupt=(c,t,who)=>c.aoe(t,3,{k:'c',snap:who,r:8},{col:FIRE,msg:'被噴發打到'});
 // 灼熱：帶的人身上每次爆一個大圓
@@ -125,9 +125,9 @@ function build(){
   // 哪一隻是覺醒的本體：①③ 時之後轉 45 度，②④ 時轉 90 度
   const real=pick([1,2,3,4]),turn=real%2?45:90,y=6.2;
   for(const n of[1,2,3,4]){const E_=OE[n],M=y+DEL[n],id='c'+n,me=n===real;
-    c.obj(y+0.2,M+0.5,id,i(pol(E_,19.5)),()=>{const g=ghostIfrit();const sp=textSprite((me?'本體':'')+['','①','②','③','④'][n],me?'#80d0ff':'#ffd080',2.6,1.3);sp.position.y=5.4;g.add(sp);return g},{face:idr(E_+180)});
-    charge(c,M-3,3,idr(E_));c.omv(M-0.05,0.45,id,i(pol(E_+180,19.5)));
-    if(me)for(const sx of[45,-45])charge(c,M,2.2,idr(E_+sx),10,'被覺醒本體的斜向突進撞到');}
+    c.obj(y+0.2,M+0.5,id,i(pol(E_,19.5)),()=>{const g=me?blueIfrit():ghostIfrit();const sp=textSprite(['','①','②','③','④'][n],'#ffd080',2.6,1.3);sp.position.y=5.4;g.add(sp);return g},{face:idr(E_+180)});
+    charge(c,M-3,3,idr(E_),18,'被突進撞到',false); // 4 連突進沒有地面預兆c.omv(M-0.05,0.45,id,i(pol(E_+180,19.5)));
+    if(me)for(const sx of[45,-45])charge(c,M,2.2,idr(E_+sx),10,'被覺醒本體的斜向突進撞到',false);}
   c.cast(y+0.2,3,'ifrit','深紅旋風');
   const go=y+DEL[1]+0.1;
   // 沿著場邊弧線移動
@@ -136,7 +136,7 @@ function build(){
   sear(c,ot,y+5.3);
   c.unboss(1.9,'ifrit');
   c.tip(2,{[ot]:'到第 4 隻分身對角的場邊（還帶著灼熱）','*':'到第 4 隻分身正面的場邊集合'});
-  c.tip(6.4,{[ot]:'維持在大家的對角，跟著順時針移動','*':`第 1 隻突進後順時針移動 ${turn} 度（本體是第 ${real} 隻）`});
+  c.tip(6.4,{[ot]:'維持在大家的對角，跟著順時針移動','*':'看哪一隻冒藍火：①③ → 第 1 隻突進後順時針移 45 度，②④ → 移 90 度'});
 
   // —— 收尾 ——
   c=sc(134.5);
@@ -176,7 +176,7 @@ PHASES.p2={title:'P2 伊弗利特',len:173,segs:[[0,'登場'],[22,'焚燒'],[40,
   guide:['登場：看伊弗利特從哪邊突進，跑到突進旁、炎柱之間的安全點；之後 ST 在正面，其他人在背後（MT 站 D 點）。',
     '火獄之楔：MT 把王轉向上底（兩根靠近的楔），D3・D4 在下底兩端往外側直走放噴發；中灼熱的治療到下底場邊；破楔順序反 Z（D1→①、D2→②、D3→③、D4→④）。',
     '楔之後：王拉到斜角場邊，中灼熱的人順時針在場邊移動；D3・D4 引導噴發；烈焰碎擊在王旁分攤。',
-    '4 連突進：全員在第 4 隻正面集合，第 1 輪順時針移 45 度、第 2 輪移 90 度；覺醒的本體還會放斜向突進。',
+    '4 連突進：全員在第 4 隻正面集合，第 1 輪順時針移 45 度、第 2 輪移 90 度；冒藍色火的是覺醒本體，還會放斜向突進。',
     '收尾：MT 開無敵在北邊場邊吃焚燒，D3・D4 在南邊放噴發，最後在 A 點分攤。',
     '擊殺後到場邊，D4（法系）撿突破極限。']};
 }
