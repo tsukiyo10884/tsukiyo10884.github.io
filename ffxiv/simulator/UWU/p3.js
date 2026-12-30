@@ -60,7 +60,7 @@ function build(){
   c.aoe(4.2,3,{k:'c',p:neg(cen(X)),r:6},{col:EARTH,allow:DEAD,must:DEAD,msg:'不該吃到這個大地重壓（要活著接石牢）',mustMsg:'這套打法要你留在原地吃死（自滅）'});
   c.mv('MT',4.4,2.6,neg(Q));for(const k of LIVE3)c.mv(k,4.4,2.6,neg(Z[k]));
   c.down(7.25,null,DEAD).say(7.3,'ST・D1・D2・D3 自滅倒地');
-  c.turn(7.3,'titan',jump).bmv(7.9,0.5,'titan',[0,0]).unboss(8.4,'titan').boss(12.3,'titan',jumpAt,jump+180);
+  c.turn(7.3,'titan',jump).bmv(7.9,0.6,'titan',[0,0]).leap(8.9,3.6,'titan',jumpAt).turn(12.5,'titan',jump+180);
   geocrush(c,9.5,jumpAt,24);
   c.each(rotMap(jump,CT),7.5,4.6).arena(12.5,16);
   c.tip(0,{MT:'大地重壓：先往西閃，再走回南邊','H1,H2,D4':'往東閃第 1 次，再走回北邊（要活著）','ST,D1,D2,D3':'往東閃第 1 次，第 2 次留在原地自滅'});
@@ -92,6 +92,8 @@ function build(){
     c.at(14.9,()=>{if(gone(who))return;const p=at(who),g=prop('gaol'+who,gaolRock);place(g,p)});
     c.hold(14.9,end,who);
     c.at(end,()=>{drop('gaol'+who);if(gone(who))return;const p=at(who);flash(circleGeo(6),0xff9030,p.x,p.z);for(const r of alive())if(r!==who&&dist(at(r),p)<5.7)fail(r,`被 ${who} 的石牢爆炸波及`)});}
+  // 三座石牢要連成一串（相鄰的距離 8 米內）
+  c.at(14.95,()=>{if(LIVE3.some(gone))return;const[p,q,r]=LIVE3.map(at);if([dist(p,q),dist(q,r),dist(p,r)].filter(d=>d<8).length<2)wipe('三座石牢沒有連起來 → 判定失敗')});
   for(const dead of Object.keys(RAISE))c.down(-1,15.4,dead).mv(dead,15.5,2.7,a(off(Bp,UTD[dead][0],UTD[dead][1])));
   c.cast(16.6,2.2,'titan','地裂');slide(c,16.6,i,ad(VE));
   c.mv('MT',16.8,1.8,a(SE));
@@ -111,7 +113,7 @@ function build(){
   c.cast(3.2,2.5,'titan','大地重壓');weight(c,3.2,[a(P0)]);
   for(const g of ROLES)c.walk(g,3.7,2.4,[a([m[g][0]-P0[0],m[g][1]-P0[1]-10.7]),a(M[g])]);
   weight(c,6.2,[a(P1)]);
-  c.say(7,'泰坦覺醒');
+  c.say(7,'泰坦覺醒').woke(7,'titan');
   const T1=clump(off(Bp,160,16.5)),T2=clump(off(Bp,182.5,16.5));
   c.each(rotMap(jump,T1,gap),6.3,2.6);
   c.cast(9,2.2,'titan','地裂');slide(c,9,i,ad(160),true);
@@ -134,7 +136,7 @@ function build(){
   const Y={H1:[-0.95,1.4],H2:[0.95,1.4],D3:[-0.95,3.1],D4:[0.95,3.1]};
   const RE={D3:[-2.55,10.5],H1:[-0.85,10.5],H2:[0.85,10.5],D4:[2.55,10.5],D1:[-4.1,9.75],MT:[-1.7,9.75],ST:[1.7,9.75],D2:[4.1,9.75]};
   const h=t2(Bp),d=t2(U0);
-  c.turn(0.1,'titan',j2).bmv(0.2,0.4,'titan',[0,0]).unboss(0.6,'titan').boss(5,'titan',h,j2+180);
+  c.turn(0.1,'titan',j2).bmv(0.2,0.8,'titan',[0,0]).leap(1.4,3.8,'titan',h).turn(5.2,'titan',j2+180);
   geocrush(c,2.2,h,24);
   c.each(rotMap(j2,RE),0.6,4.4).arena(5.2,12);
   c.mark(7.5,5,ga,'target').say(7.5,`花崗岩牢獄：${ga} 被點名`);
@@ -220,7 +222,7 @@ PHASES.p3={title:'P3 泰坦',len:174,segs:[[0,'登場'],[22,'自滅'],[35,'三�
   guide:['開場：MT 到王南側，其他人在北；死刑兩下由 MT 吃。',
     '大地重壓第 2 次：ST・D1・D2・D3 故意吃死（自滅），之後石牢只會點到活著的治療和 D4。',
     '泰坦跳到某一邊 → 全員到對面場邊（距離衰減），外圈地板崩落。',
-    '三連石牢：復活倒地的人（H1→ST、H2→D1、D4→D2→D3），大激震往缺口飛，被點名的三人排成一排，爆炸時別靠近。',
+    '三連石牢：復活倒地的人（H1→ST、H2→D1、D4→D2→D3），大激震往缺口飛，被點名的三人排成一排、石牢要相連（沒連起來直接失敗），爆炸時別靠近。',
     '覺醒地裂：閃掉有預兆的第 1 次後立刻踩回去，第 2 次沒有預兆。',
     '第二次跳之後治療一人進石牢（站中央，大家打掉）；第 2 輪死刑換 ST、第 3 輪回 MT；大地重壓整群依序移動。',
     '擊殺後 D1 撿突破極限。']};

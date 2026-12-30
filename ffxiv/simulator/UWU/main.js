@@ -141,7 +141,8 @@ function tick(now){
   if(S&&running&&!SIM.asking())step(rdt*timeScale);
   if(demo.role)myRole=demo.role;
   $('bar').style.display=demo.on?'none':'';
-  for(const b of Object.values(BOSS)){b.g.visible=b.on;b.g.position.set(b.x,0,b.z);b.g.rotation.y=Math.PI-b.face}
+  for(const b of Object.values(BOSS)){b.g.visible=b.on;b.g.position.set(b.x,b.y,b.z);b.g.rotation.y=Math.PI-b.face;
+    b.fire.visible=b.woke;if(b.woke)b.fire.scale.y=1+0.15*Math.sin(performance.now()/110)}
   for(const r of ROLES){const a=actors[r];if(a.jump&&(a.jump+=rdt)>=0.7)a.jump=0;
     a.g.position.set(a.x,a.jump?Math.sin(Math.PI*a.jump/0.7)*1.1:0,a.z);a.g.rotation.y=Math.PI-a.face;
     const down=!!(S&&S.down[r]);a.body.rotation.x=down?-Math.PI/2:0;a.body.position.y=down?0.3:0;

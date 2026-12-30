@@ -124,11 +124,14 @@ function sc(T0){
     tip(t,map){for(const[who,txt]of Object.entries(map))if(who!=='*')for(const r of who.split(','))sorted(S.tips[r],T(t),txt);
       if(map['*']){const named=Object.keys(map).filter(k=>k!=='*').join(',').split(',');for(const r of ROLES)if(!named.includes(r))sorted(S.tips[r],T(t),map['*'])}return c},
     // 王
-    boss(t,id,p,face){E(T(t),()=>{const b=BOSS[id],q=where(p);b.x=q.x;b.z=q.z;b.on=true;b.target=true;if(face!==undefined)b.face=face*D2R});return c},
+    boss(t,id,p,face){E(T(t),()=>{const b=BOSS[id],q=where(p);b.x=q.x;b.z=q.z;b.y=0;b.ft=b.lp=null;b.on=true;b.target=true;if(face!==undefined)b.face=face*D2R});return c},
     unboss(t,id){E(T(t),()=>{BOSS[id].on=false});return c},
     untarget(t,id){E(T(t),()=>{BOSS[id].target=false});return c},
     bmv(t,dur,id,p){E(T(t),()=>tween(BOSS[id],where(p),dur));return c},
-    turn(t,id,deg){E(T(t),()=>{BOSS[id].face=(typeof deg==='function'?deg():deg)*D2R});return c},
+    turn(t,id,deg){E(T(t),()=>{const b=BOSS[id],d=(typeof deg==='function'?deg():deg)*D2R-b.face;b.ft={from:b.face,d:Math.atan2(Math.sin(d),Math.cos(d)),t0:S.t,dur:0.6}});return c},
+    // 王跳到指定位置（拋物線）
+    leap(t,dur,id,p,h=12){E(T(t),()=>{const b=BOSS[id],q=where(p);b.tw=null;b.target=false;b.lp={x0:b.x,z0:b.z,x1:q.x,z1:q.z,t0:S.t,dur,h}});return c},
+    woke(t,id){E(T(t),()=>{BOSS[id].woke=true});return c},
     cast(t,dur,id,name){S.casts.push([T(t),dur,id,name]);return c},
     // 場上物件（分身、楔、岩石、球、雜兵）
     obj(t0,t1,id,p,make,o={}){E(T(t0),()=>{const q=where(p),g=prop(id,make);place(g,q);if(o.face!==undefined)g.rotation.y=Math.PI-o.face*D2R;S.objs[id]={x:q.x,z:q.z,g,id}});
@@ -147,7 +150,9 @@ function sc(T0){
     say(t,msg){E(T(t),()=>toast(msg));return c},
     down(t0,t1,who){for(const r of list(who)){E(T(t0),()=>{if(!S.dead[r])S.down[r]=true});if(t1!==null)E(T(t1),()=>{delete S.down[r]})}return c},
     hold(t0,t1,who){for(const r of list(who)){E(T(t0),()=>{S.held[r]=true});E(T(t1),()=>{delete S.held[r]})}return c},
-    arena(t,r){E(T(t),()=>setArena(r));return c},
+    // 外圈崩落前 3 秒，地板上先閃預兆
+    arena(t,r){E(T(t)-3,()=>{const g=prop('arenaWarn',()=>groundMesh(ringGeo(r,S.R+0.3),0xff5a10,0.5,0.06)),mine=S,end=T(t);S.live.push(()=>{if(S===mine&&S.t<end)g.children[0].material.opacity=0.35+0.25*Math.sin(S.t*9)})});
+      E(T(t),()=>{drop('arenaWarn');setArena(r)});return c},
     // 擊退：arms＝打法要大家開防擊退
     kb(t,from,d,{arms=false,who=ROLES}={}){E(T(t),()=>{for(const r of alive()){if(!who.includes(r))continue;const a=actors[r];
       if(r===myRole&&!auto()){if(S.armsT>0)continue}else if(arms)continue;
@@ -159,7 +164,10 @@ function sc(T0){
   };
   return c}
 function tween(o,p,dur){o.tw={x0:o.x,z0:o.z,x1:p.x,z1:p.z,t0:S.t,dur:Math.max(0.05,dur)}}
-function tweenStep(o){const w=o.tw;if(!w)return;const k=Math.min(1,(S.t-w.t0)/w.dur);o.x=lerp(w.x0,w.x1,k);o.z=lerp(w.z0,w.z1,k);if(o.g)place(o.g,o);if(k>=1)o.tw=null}
+function tweenStep(o){
+  if(o.ft){const f=o.ft,k=Math.min(1,(S.t-f.t0)/f.dur);o.face=f.from+f.d*k*k*(3-2*k);if(k>=1)o.ft=null}
+  if(o.lp){const l=o.lp,k=Math.min(1,(S.t-l.t0)/l.dur);o.x=lerp(l.x0,l.x1,k);o.z=lerp(l.z0,l.z1,k);o.y=l.h*4*k*(1-k);if(k>=1){o.lp=null;o.y=0;o.target=true}}
+  const w=o.tw;if(!w)return;const k=Math.min(1,(S.t-w.t0)/w.dur);o.x=lerp(w.x0,w.x1,k);o.z=lerp(w.z0,w.z1,k);if(o.g)place(o.g,o);if(k>=1)o.tw=null}
 function tetherLine(key,a,b,col){const o=props[key]||prop(key,()=>{const m=new THREE.Mesh(new THREE.CylinderGeometry(0.09,0.09,1,8),new THREE.MeshBasicMaterial({color:col}));scene.add(m);return m});
   const va=new THREE.Vector3(a.x,1.6,a.z),vb=new THREE.Vector3(b.x,1.2,b.z),d=vb.clone().sub(va),l=d.length()||0.01;o.scale.y=l;o.position.copy(va).addScaledVector(d,0.5);o.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize())}
 
@@ -254,7 +262,7 @@ function step(dt){
 }
 
 // ===== 流程 =====
-function cleanup(){for(const k in props)drop(k);flashes.splice(0).forEach(f=>scene.remove(f.g));for(const b of Object.values(BOSS)){b.on=false;b.g.visible=false;b.tw=null}if(arenaVoid){scene.remove(arenaVoid);arenaVoid=null}}
+function cleanup(){for(const k in props)drop(k);flashes.splice(0).forEach(f=>scene.remove(f.g));for(const b of Object.values(BOSS)){b.on=false;b.g.visible=false;b.tw=b.ft=b.lp=null;b.y=0;b.woke=false}if(arenaVoid){scene.remove(arenaVoid);arenaVoid=null}}
 function reset(){for(const r of ROLES){const a=actors[r];a.mat.color.set(RCOL[r[0]]);a.mk.visible=false;a.walk=0;a.jump=0;a.kb=null}
   ROLES.forEach((r,i)=>{const a=actors[r];a.x=(i-3.5)*1.6;a.z=6;a.face=0})}
 function newState(){const o=()=>Object.fromEntries(ROLES.map(r=>[r,[]]));

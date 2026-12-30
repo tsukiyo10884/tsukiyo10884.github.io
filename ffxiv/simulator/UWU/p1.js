@@ -156,7 +156,7 @@ function build(){
   c.mv('MT',9,1.2,[6.2,-7.3]).mv('MT',11.1,1,cc.MT);
   c.aoe(9.2,3,{k:'o',p:[0,0],r0:12,r1:25},{col:0x60ffc0,msg:'被颱風眼（外圈月環）打到'});
   downburst(c,13.7,90,['MT']);
-  c.say(15.2,'迦樓羅覺醒');
+  c.say(15.2,'迦樓羅覺醒').woke(15.2,'garuda');
   c.mv('D4',14.6,1.5,Q.D4).unboss(16.1,'garuda').cry(16.3,1.6);
   c.each(shift(Q,[0,4.5]),16.6,1.1).each(Q,18,1).mv('MT',16.6,1.9,W_POS.MT);
   c.boss(19.5,'garuda',M_SPOT,0);

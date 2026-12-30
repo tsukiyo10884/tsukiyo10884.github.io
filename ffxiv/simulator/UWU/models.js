@@ -93,17 +93,19 @@ function makeLahabrea(){const g=new THREE.Group(),robe=lam(0x14101c),red=lam(0x8
   part(g,cone(.9,2.6,12),robe,0,1.3,0);part(g,sph(.34),robe,0,2.8,0);part(g,boxg(.34,.2,.1),red,0,2.8,.3);for(const k of[-1,1])part(g,cyl(.14,.1,1.3),robe,k*.6,2,.2,0,0,k*.8);
   targetRing(g,2.2,0xc04060);return g}
 const inScene=g=>{scene.add(g);return g};
+// 覺醒的火焰：藍、黑兩色交錯
+function wokeFire(r){const g=new THREE.Group(),blue=basic(0x2468ff,.65),black=basic(0x04020a,.75),core=basic(0x9fd4ff,.85);
+  const flame=(x,y,z,w,h,m)=>part(g,cone(w,h,7),m,x,y+h/2,z);
+  for(let i=0;i<12;i++){const a=i*Math.PI/6,x=Math.cos(a)*r,z=Math.sin(a)*r,h=1.7+(i%3)*.7;flame(x,0,z,.5,h,i%2?black:blue);if(!(i%2))flame(x,0,z,.22,h*.6,core)}
+  flame(0,3.6,-.3,.8,3,blue);for(const k of[-1,1]){flame(k*1.4,2.6,0,.6,2.4,black);flame(k*.7,3.4,-.6,.45,2,blue)}return g}
 const BOSS_DEF={garuda:['迦樓羅',()=>makeGaruda()],ifrit:['伊弗利特',()=>makeIfrit()],titan:['泰坦',()=>makeTitan()],ultima:['究極神兵',()=>makeUltima()],lahabrea:['拉哈布雷亞',makeLahabrea]};
-for(const[id,[name,make]]of Object.entries(BOSS_DEF)){const g=inScene(make());g.visible=false;BOSS[id]={id,name,g,x:0,z:0,face:0,on:false,target:false,tw:null}}
+for(const[id,[name,make]]of Object.entries(BOSS_DEF)){const g=inScene(make());g.visible=false;const fire=wokeFire({garuda:1.9,ifrit:2.3,titan:2.9}[id]||2.3);fire.visible=false;g.add(fire);BOSS[id]={id,name,g,fire,x:0,z:0,y:0,face:0,on:false,target:false,woke:false,tw:null,ft:null,lp:null}}
 
 // ===== 場上物件 =====
 const sister=()=>inScene(makeGaruda(0.7,1.4));
 const ghostIfrit=()=>inScene(makeIfrit(0.75,0,false));
-// 覺醒的本體：身上冒藍色的火
-const blueIfrit=()=>{const g=ghostIfrit(),out=basic(0x2f8cff,.6),core=basic(0xc0ecff,.9);
-  const flame=(x,y,z,r,h)=>{part(g,cone(r,h,7),out,x,y+h/2,z);part(g,cone(r*.45,h*.65,7),core,x,y+h*.33,z)};
-  for(let i=0;i<10;i++){const a=i*Math.PI/5;flame(Math.cos(a)*2.1,0,Math.sin(a)*2.1,.5,1.6+(i%3)*.7)}
-  flame(0,3.6,0,.8,3);for(const k of[-1,1])flame(k*1.4,2.6,0,.55,2.2);return g};
+// 覺醒的本體：身上冒藍色、黑色的火
+const blueIfrit=()=>{const g=ghostIfrit();g.add(wokeFire(2.1));return g};
 const ghostGaruda=()=>inScene(makeGaruda(0.85,0));
 const ghostTitan=()=>inScene(makeTitan(0.75,0));
 const ghostUltima=()=>inScene(makeUltima(0.8,0));
