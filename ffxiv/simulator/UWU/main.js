@@ -115,7 +115,7 @@ $('gClose').onclick=()=>$('guide').style.display='none';
 
 // ===== 畫面 =====
 const debuffUI=SIM.debuffs();SIM.castBar();
-const icon=d=>d.img?`<span class="ic" title="${d.k}"><img src="${d.img}" alt="${d.k}"></span>${Math.max(0,d.end-S.t).toFixed(0)}`
+const icon=d=>d.img?`<span class="ic" title="${d.k}"><img src="${d.img}" alt="${d.k}">${d.n?`<b class="stk">${d.n}</b>`:''}</span>${Math.max(0,d.end-S.t).toFixed(0)}`
   :`<span class="bf">${d.k}${d.end-S.t<60?' '+Math.max(0,d.end-S.t).toFixed(0):''}</span>`;
 function renderUI(){
   tl.update(S&&running?S.t:null);

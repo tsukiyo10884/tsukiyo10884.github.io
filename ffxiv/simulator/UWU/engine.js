@@ -102,6 +102,8 @@ function where(x){
   const o=S.objs[x];return o?P(o.x,o.z):P(0,0)}
 
 // ===== 腳本工具 =====
+// 弱化狀態圖示（沒列到的用文字標籤）
+const DEB_ICON={'低氣壓':'lowpressure','火獄之鎖':'fetters','灼熱':'searing','吸附式炸彈':'viscous','炸彈':'viscous'};
 function E(t,fn){const e={t,fn},l=S.ev;let i=l.length;while(i>S.evi&&l[i-1].t>t)i--;l.splice(i,0,e)}
 const sorted=(l,t,v)=>{let i=l.length;while(i&&l[i-1][0]>t)i--;l.splice(i,0,[t,v])};
 const last=(l,t)=>{let v=null;for(const[k,x]of l){if(k>t)break;v=x}return v};
@@ -133,11 +135,12 @@ function sc(T0){
       if(t1!==null)E(T(t1),()=>{drop(id);delete S.objs[id]});return c},
     omv(t,dur,id,p){E(T(t),()=>{const o=S.objs[id];if(o)tween(o,where(p),dur)});return c},
     // 跟著連線目標走，貼到身位圈旁（相距 gap）就停
-    follow(t0,t1,id,who,gap,speed){E(T(t0),()=>{const mine=S,end=T(t1);S.live.push(dt=>{if(S!==mine||S.t>end)return;const o=S.objs[id];if(!o||gone(who))return;
+    follow(t0,t1,id,who,gap,speed,ready){E(T(t0),()=>{const mine=S,end=T(t1);S.live.push(dt=>{if(S!==mine||S.t>end)return;const o=S.objs[id];if(!o||gone(who)||(ready&&!ready()))return;
       const a=where(who),dx=a.x-o.x,dz=a.z-o.z,l=Math.hypot(dx,dz);if(l<=gap)return;const k=Math.min(l-gap,speed*dt)/l;o.x+=dx*k;o.z+=dz*k;place(o.g,o)})});return c},
     tether(t,dur,a,b,col=0x60ff90){const key=uid();E(T(t),()=>{const end=S.t+dur,mine=S;S.live.push(()=>{if(S!==mine)return;if(S.t>end){drop(key);return}tetherLine(key,where(a),where(b),col)})});return c},
     mark(t,dur,who,kind){for(const r of list(who))E(T(t),()=>{S.head[r]={kind,end:S.t+dur}});return c},
-    badge(who,t0,t1,text){for(const r of list(who))E(T(t0),()=>{S.deb[r]=S.deb[r].filter(d=>d.k!==text);S.deb[r].push({k:text,end:T(t1),text})});return c},
+    badge(who,t0,t1,text){const[,base,n]=text.match(/^(.*?)×?(\d*)$/),img=DEB_ICON[base]&&`icons/${DEB_ICON[base]}.png`;
+      for(const r of list(who))E(T(t0),()=>{S.deb[r]=S.deb[r].filter(d=>d.k!==text);S.deb[r].push({k:text,end:T(t1),text,img,n})});return c},
     unbadge(t,who,text){for(const r of list(who))E(T(t),()=>{S.deb[r]=S.deb[r].filter(d=>d.k!==text)});return c},
     aoe(t,d,shape,o={}){aoe(T(t),d,shape,o);return c},
     rw(t){E(T(t),()=>{flash(ringGeo(0.5,CFG.R),0xffc080,0,0,0,0.5,0.25)});return c},
