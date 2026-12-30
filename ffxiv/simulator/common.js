@@ -70,8 +70,100 @@ body.sim-paused #debuffs.sim-live h1,body.sim-paused #debuffs.sim-live .sim-grip
 #sim-ask button:focus{outline:2px solid #ffd35a;background:#ffd35a33}`;
   document.head.appendChild(style);
 
+  // ===== 手機（觸控）：橫式版面、左手搖桿。網址加 ?touch 可以在電腦上看 =====
+  const TOUCH = matchMedia('(pointer:coarse)').matches || /[?&]touch\b/.test(location.search);
+  if (TOUCH) {
+    document.body.classList.add('sim-touch');
+    const vp = document.querySelector('meta[name=viewport]');
+    if (vp) vp.content = 'width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover';
+    const css = document.createElement('style');
+    css.textContent = `body.sim-touch{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none;font-size:12px}
+.sim-touch button,.sim-touch select,.sim-touch .sk{touch-action:manipulation}
+.sim-touch .p{padding:6px 8px}.sim-touch h1{font-size:12px;margin:0 0 3px}.sim-touch h1 small{display:none}.sim-touch .sim-grip{display:none}
+.sim-touch .sim-list{width:140px;font-size:11px}
+.sim-touch #party{top:4px;left:max(4px,env(safe-area-inset-left))}
+.sim-touch #party .r{min-height:19px;padding:0}.sim-touch .ic img{height:15px}.sim-touch .sim-deb small{font-size:9px}
+.sim-touch #enemy{top:4px;left:auto;right:calc(52px + env(safe-area-inset-right))}
+.sim-touch #enemy .n{font-size:11px}
+.sim-touch #side{top:4px;right:max(4px,env(safe-area-inset-right));width:230px;max-height:calc(100% - 8px);z-index:6;touch-action:pan-y;overscroll-behavior:contain}
+.sim-touch #side.min{width:auto}.sim-touch #side .keys,.sim-touch #side small{touch-action:pan-y}
+.sim-touch #guide,.sim-touch #result,.sim-touch #sim-set>div{max-height:94vh;touch-action:pan-y;overscroll-behavior:contain;z-index:8}
+.sim-touch #sim-tl{width:min(340px,44vw);left:calc(50% - min(170px,22vw));top:4px}
+.sim-touch #sim-tl #todo{font-size:12px}
+.sim-touch #castbar{width:240px;left:calc(50% - 120px);top:92px}.sim-touch #castbar .n{font-size:12px}
+.sim-touch #debuffs{left:calc(50% - 150px);bottom:6px;min-width:120px}.sim-touch #debuffs>div:nth-of-type(1){max-width:170px}
+.sim-touch #bar{left:auto;right:max(6px,env(safe-area-inset-right));bottom:6px;transform:none;gap:5px;padding:5px}
+.sim-touch .sk{width:54px;height:50px;font-size:11px}.sim-touch .sk b{display:none}
+.sim-touch #marker{top:166px;bottom:auto;padding:3px 6px;white-space:nowrap}.sim-touch #marker button{min-height:28px;padding:0 6px}
+.sim-touch #sim-set>div{padding:10px 12px;overflow-x:hidden}
+.sim-touch #buffs{max-width:110px}.sim-touch #toast{font-size:13px;z-index:7}
+#sim-zone{position:fixed;left:0;bottom:0;width:40%;height:62%;touch-action:none}
+#sim-stick{position:fixed;width:116px;height:116px;margin:-58px 0 0 -58px;border-radius:50%;border:2px solid #fff5;background:#0004;pointer-events:none;left:calc(84px + env(safe-area-inset-left));top:calc(100% - 84px);opacity:.6}
+#sim-stick i{position:absolute;left:33px;top:33px;width:46px;height:46px;border-radius:50%;background:#fff9}
+#sim-stick.on{opacity:1}
+#sim-acts{position:fixed;right:max(8px,env(safe-area-inset-right));bottom:76px;display:flex;gap:10px;align-items:flex-end}
+#sim-acts button{width:54px;height:54px;border-radius:50%;padding:0;font-size:12px;background:#2a201bcc;touch-action:none}
+#sim-rotate{display:none;position:fixed;inset:0;z-index:200;background:#0d0b0a;align-items:center;justify-content:center;text-align:center;font-size:18px;padding:24px}
+@media (orientation:portrait){.sim-touch #sim-rotate{display:flex}}`;
+    document.head.appendChild(css);
+  }
+  // 搖桿和觸控按鈕併進 pollPad，各模擬器照手把的方式讀
+  const stick = { x: 0, y: 0 }, taps = [];
+  function touchControls(canvas) {
+    canvas.style.touchAction = 'none';
+    const zone = document.createElement('div'); zone.id = 'sim-zone';
+    const base = document.createElement('div'); base.id = 'sim-stick'; base.innerHTML = '<i></i>';
+    const acts = document.createElement('div'); acts.id = 'sim-acts';
+    const turn = document.createElement('div'); turn.id = 'sim-rotate'; turn.textContent = '請把手機轉成橫式';
+    canvas.after(zone, base); document.body.append(acts, turn); // 搖桿區排在面板前面，面板蓋在上面照常可以點
+    const knob = base.firstChild, R = 46;
+    let id = null, ox = 0, oy = 0;
+    const move = e => {
+      let dx = e.clientX - ox, dy = e.clientY - oy;
+      const l = Math.hypot(dx, dy);
+      if (l > R) { dx *= R / l; dy *= R / l }
+      knob.style.transform = `translate(${dx}px,${dy}px)`;
+      const dead = l < 8;
+      stick.x = dead ? 0 : dx / R; stick.y = dead ? 0 : dy / R;
+    };
+    const stop = () => { id = null; stick.x = stick.y = 0; knob.style.transform = base.style.left = base.style.top = ''; base.classList.remove('on') };
+    zone.addEventListener('pointerdown', e => { // 按哪裡，搖桿就出現在哪裡
+      if (id !== null) return;
+      e.preventDefault(); id = e.pointerId; ox = e.clientX; oy = e.clientY;
+      base.style.left = ox + 'px'; base.style.top = oy + 'px'; base.classList.add('on');
+      zone.setPointerCapture(id); move(e);
+    });
+    zone.addEventListener('pointermove', e => { if (e.pointerId === id) move(e) });
+    for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) zone.addEventListener(t, e => { if (e.pointerId === id) stop() });
+    addEventListener('blur', stop);
+    for (const [label, b] of [['選目標', 15], ['跳躍', 0]]) {
+      const btn = document.createElement('button'); btn.type = 'button'; btn.textContent = label;
+      btn.addEventListener('pointerdown', e => { e.preventDefault(); if (!asking()) taps.push({ b, m: [] }) });
+      acts.appendChild(btn);
+    }
+    // 畫面上兩指開合＝縮放；第二指不要讓視角跟著亂轉
+    const pts = new Map(); let gap = 0;
+    const spread = () => { const [a, b] = [...pts.values()]; return Math.hypot(a.x - b.x, a.y - b.y) };
+    addEventListener('pointerdown', e => {
+      if (e.target !== canvas || e.pointerType !== 'touch') return;
+      pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (pts.size > 1) { e.stopPropagation(); gap = spread(); canvas.dispatchEvent(new PointerEvent('pointerup', { pointerId: e.pointerId })) }
+    }, true);
+    addEventListener('pointermove', e => {
+      if (!pts.has(e.pointerId)) return;
+      pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (pts.size < 2) return;
+      e.stopPropagation();
+      const d = spread();
+      canvas.dispatchEvent(new WheelEvent('wheel', { deltaY: (gap - d) * 6, cancelable: true }));
+      gap = d;
+    }, true);
+    for (const t of ['pointerup', 'pointercancel']) addEventListener(t, e => { if (e.target === canvas && e.pointerType === 'touch') pts.delete(e.pointerId) }, true);
+  }
+
   // 按住 handle 拖曳；scale 為 true 時右下角可拉大小（50%～200%）。位置和大小會記住
   function panel(el, handle, { key, scale = false } = {}) {
+    if (key && TOUCH) key += '-touch';
     const st = key ? load(key) : {};
     const place = (x, y) => {
       st.x = Math.max(0, Math.min(innerWidth - 60, x)); st.y = Math.max(0, Math.min(innerHeight - 40, y));
@@ -105,7 +197,7 @@ body.sim-paused #debuffs.sim-live h1,body.sim-paused #debuffs.sim-live .sim-grip
   function castBar() {
     const el = document.createElement('div'); el.id = 'castbar'; el.className = 'p';
     el.innerHTML = '<h1>敵方詠唱欄</h1><div></div>';
-    el.style.left = Math.max(10, innerWidth / 2 - 150) + 'px'; el.style.top = '140px';
+    if (!TOUCH) { el.style.left = Math.max(10, innerWidth / 2 - 150) + 'px'; el.style.top = '140px' }
     document.body.appendChild(el);
     panel(el, el.querySelector('h1'), { key: 'sim-castbar', scale: true });
     cast = { el, box: el.querySelector('div'), last: '' };
@@ -230,6 +322,7 @@ body.sim-paused #debuffs.sim-live h1,body.sim-paused #debuffs.sim-live .sim-grip
     box.insertAdjacentHTML('beforeend', '<h3>操作</h3><table><tr><th></th><th>鍵盤滑鼠</th><th>搖桿</th></tr>' +
       rows.map(r => '<tr>' + r.map(c => `<td>${c}</td>`).join('') + '</tr>').join('') +
       '</table><small>示範模式：八人全由電腦操作，WASD 移動鏡頭，點小隊名單跟隨職位（再點一次取消）。</small>');
+    if (TOUCH) box.insertAdjacentHTML('beforeend', '<small>手機：左下角按住拖曳＝移動，畫面其他地方拖曳＝轉視角，兩指開合＝縮放；右下角是跳躍、選目標和技能。</small>');
     const note = q('note'); if (note) box.appendChild(note);
     const foot = document.createElement('div'); foot.className = 'foot';
     const open = document.createElement('button'); open.type = 'button'; open.id = 'setBtn'; open.textContent = '設定';
@@ -248,7 +341,7 @@ body.sim-paused #debuffs.sim-live h1,body.sim-paused #debuffs.sim-live .sim-grip
     const clock = document.getElementById('clock'), todo = document.getElementById('todo'), hint = document.getElementById('top');
     el.querySelector('h1 span').appendChild(clock); el.appendChild(todo); hint.style.display = 'none';
     document.body.appendChild(el);
-    el.style.left = Math.max(10, (innerWidth - el.offsetWidth) / 2) + 'px'; el.style.top = '10px';
+    if (!TOUCH) { el.style.left = Math.max(10, (innerWidth - el.offsetWidth) / 2) + 'px'; el.style.top = '10px' }
     panel(el, el.querySelector('h1 span'), { key: 'sim-timeline' });
     const toastEl = document.getElementById('toast'); if (toastEl) toastEl.style.top = 18 + el.offsetHeight + 'px';
     const track = el.querySelector('.track'), btn = el.querySelector('.go');
@@ -332,7 +425,7 @@ body.sim-paused #debuffs.sim-live h1,body.sim-paused #debuffs.sim-live .sim-grip
   function debuffs() {
     const el = document.createElement('div'); el.id = 'debuffs'; el.className = 'p';
     el.innerHTML = '<h1>弱化狀態</h1><div></div>';
-    el.style.left = Math.max(10, innerWidth / 2 - 430) + 'px'; el.style.top = Math.max(10, innerHeight - 100) + 'px'; // 預設在技能列左邊
+    if (!TOUCH) { el.style.left = Math.max(10, innerWidth / 2 - 430) + 'px'; el.style.top = Math.max(10, innerHeight - 100) + 'px' } // 預設在技能列左邊
     document.body.appendChild(el);
     panel(el, el.querySelector('h1'), { key: 'sim-debuffs', scale: true });
     const list = el.querySelector('div'); let last = '';
@@ -370,8 +463,9 @@ body.sim-paused #debuffs.sim-live h1,body.sim-paused #debuffs.sim-live .sim-grip
   let prev = [], used = {};
   function pollPad() {
     const gp = navigator.getGamepads && [...navigator.getGamepads()].find(Boolean);
-    if (!gp) { prev = []; return null }
-    const now = gp.buttons.map(b => b.pressed || b.value > 0.5), held = MODS.filter(i => now[i]), presses = [];
+    if (!gp && !TOUCH) { prev = []; return null }
+    const now = gp ? gp.buttons.map(b => b.pressed || b.value > 0.5) : [], held = MODS.filter(i => now[i]), presses = taps.splice(0);
+    const axes = gp ? gp.axes : [];
     now.forEach((down, i) => {
       if (MODS.includes(i)) {
         if (down && !prev[i]) used[i] = false;
@@ -390,8 +484,8 @@ body.sim-paused #debuffs.sim-live h1,body.sim-paused #debuffs.sim-live .sim-grip
     }
     const axis = v => Math.abs(v || 0) > 0.2 ? v : 0;
     if ((paused || fighting) && presses.some(p => p.b === 8 && !p.m.length)) setPause(!paused); // Back 鍵暫停／繼續
-    if (paused) return { presses: presses.filter(p => p.b === 9), lx: 0, ly: 0, rx: axis(gp.axes[2]), ry: axis(gp.axes[3]) };
-    return { presses, lx: axis(gp.axes[0]), ly: axis(gp.axes[1]), rx: axis(gp.axes[2]), ry: axis(gp.axes[3]) };
+    if (paused) return { presses: presses.filter(p => p.b === 9), lx: 0, ly: 0, rx: axis(axes[2]), ry: axis(axes[3]) };
+    return { presses, lx: stick.x || axis(axes[0]), ly: stick.y || axis(axes[1]), rx: axis(axes[2]), ry: axis(axes[3]) };
   }
   const padLabel = p => p ? [...p.m, p.b].map(n => NAMES[n] || '鈕' + n).join('+') : '';
   const samePad = (a, b) => !!a && !!b && a.b === b.b && a.m.join() === b.m.join();
@@ -400,6 +494,7 @@ body.sim-paused #debuffs.sim-live h1,body.sim-paused #debuffs.sim-live .sim-grip
 
   // 滑鼠：畫面上左右鍵一起按＝前進（放開任一鍵就停）；下方技能格可以直接點
   function mouse(canvas, keys, press) {
+    if (TOUCH) touchControls(canvas);
     const set = e => { keys.MouseForward = (e.buttons & 3) === 3 };
     for (const t of ['pointerdown', 'pointermove', 'pointerup']) canvas.addEventListener(t, set);
     for (const t of ['pointercancel', 'lostpointercapture']) canvas.addEventListener(t, () => { keys.MouseForward = false });
