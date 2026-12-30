@@ -95,7 +95,7 @@ function build(){
   c.mv(s1,7.6,4.2,m(AE));
   for(const t of[13.5,19.5,25.5,31.5,37.5])sear(c,s1,t);
   c.walk(s2,7.7,3.5,[m([-3.6,-12.6]),m(IA.HB)]);
-  c.cast(8.1,2.5,'ifrit','噴發');
+  c.cast(10.6,2.5,'ifrit','噴發');
   for(let k=0;k<4;k++){const t=10.6+2*k;for(const w of['D3','D4']){erupt(c,t,w);if(k>0)c.mv(w,t-1.9,1.9,bp(w,k))}}
   c.mv('D3',16.7,2,m(IA.D3)).mv('D4',16.7,2.8,m(IA.D4));
   c.obj(16.8,21.1,'clN',m([0,-19.5]),ghostIfrit,{face:md(180)}).obj(16.8,21.1,'clE',m([19.5,0]),ghostIfrit,{face:md(270)});
@@ -125,8 +125,9 @@ function build(){
   // 哪一隻是覺醒的本體：①③ 時之後轉 45 度，②④ 時轉 90 度
   const real=pick([1,2,3,4]),turn=real%2?45:90,y=6.2;
   for(const n of[1,2,3,4]){const E_=OE[n],M=y+DEL[n],id='c'+n,me=n===real;
-    c.obj(y+0.2,M+0.5,id,i(pol(E_,19.5)),()=>{const g=me?blueIfrit():ghostIfrit();const sp=textSprite(['','①','②','③','④'][n],'#ffd080',2.6,1.3);sp.position.y=5.4;g.add(sp);return g},{face:idr(E_+180)});
-    charge(c,M-3,3,idr(E_),18,'被突進撞到',false); // 4 連突進沒有地面預兆c.omv(M-0.05,0.45,id,i(pol(E_+180,19.5)));
+    c.obj(y-1.5,M+0.5,id,i(pol(E_,19.5)),()=>{const g=me?blueIfrit():ghostIfrit();const sp=textSprite(['','①','②','③','④'][n],'#ffd080',2.6,1.3);sp.position.y=5.4;g.add(sp);return g},{face:idr(E_+180)});
+    charge(c,M-3,3,idr(E_),18,'被突進撞到',false); // 4 連突進沒有地面預兆
+    c.omv(M-0.05,0.45,id,i(pol(E_+180,19.5)));
     if(me)for(const sx of[45,-45])charge(c,M,2.2,idr(E_+sx),10,'被覺醒本體的斜向突進撞到',false);}
   c.cast(y+0.2,3,'ifrit','深紅旋風');
   const go=y+DEL[1]+0.1;
@@ -145,7 +146,7 @@ function build(){
   c.mv('MT',1.5,3,[0,-16.3]).each({ST:[-2.5,-6],D1:[0,-6],D2:[2.5,-6],[a2]:[-1.3,-3.7],D3:[-2.5,-1.4],D4:[2.5,-1.4]},1.6,2.6).mv(i2,1.2,3.2,[1.3,-3.7]);
   c.badge('MT',3.5,12.7,'無敵');
   for(const t of[5.4,8.5,12.6])incinerate(c,t,'ifrit',0,'MT');
-  c.cast(13.3,2.5,'ifrit','噴發');
+  c.cast(15.8,2.5,'ifrit','噴發');
   const ep=(w,k)=>pol(w==='D3'?180+30*k:180-30*k,w==='D3'?18:15.4);
   c.mv('D3',13,2.6,ep('D3',0)).mv('D4',13,2.6,ep('D4',0));
   for(let k=0;k<4;k++){const t=15.8+2*k;for(const w of['D3','D4']){erupt(c,t,w);if(k>0)c.mv(w,t-1.9,1.9,ep(w,k))}}
