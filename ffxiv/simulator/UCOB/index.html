@@ -907,9 +907,9 @@ PHASES.p2={len:214,segs:[[0,'轉場'],[30,'第一句'],[62,'第二句'],[96,'第
   E(166,()=>wyrms.forEach(w=>w.visible=false));
   // ---- 台詞機制 ----
   const quote=(t,txt)=>{E(t,()=>{say(txt);toast(`奈爾：${txt}`);S.talk=t+8.5});TIP(t,'all',`聽台詞判斷招式：「${txt}」`)};
-  const dynamo=(t)=>{CAST(t-2.5,2.5,'nael','月流電圈');E(t,()=>{hitRing(bpos('nael'),CFG.DYN_IN,CFG.DYN_OUT,'月環：要貼近奈爾')})};
-  const chariot=(t)=>{CAST(t-2.5,2.5,'nael','鋼鐵戰車');E(t,()=>hitCircle(bpos('nael'),CFG.CHARIOT_R,'鋼鐵：要遠離奈爾',{col:0xff4030}))};
-  const beam=(t,who,need)=>{CAST(t-2,2,'nael','熱離子光束');E(t,()=>stackOn(who,need,'熱離子光束'))};
+  const dynamo=(t)=>{E(t,()=>{hitRing(bpos('nael'),CFG.DYN_IN,CFG.DYN_OUT,'月環：要貼近奈爾')})};
+  const chariot=(t)=>{E(t,()=>hitCircle(bpos('nael'),CFG.CHARIOT_R,'鋼鐵：要遠離奈爾',{col:0xff4030}))};
+  const beam=(t,who,need)=>{E(t,()=>stackOn(who,need,'熱離子光束'))};
   // 雷點名：5 秒後以自身為中心爆炸
   const thunder=(tg,tHit,list)=>{list.forEach(r=>{E(tg,()=>{debuff(r,'thunder',tHit-tg);bolt(r)})}); // 雷點名頭上沒有標記；上 buff 瞬間身上劈一道白雷
     E(tHit,()=>list.forEach(r=>{if(S.dead[r])return;hitCircle(at(r),CFG.CHAIN_R,'被別人的雷波及',{except:[r],col:0xd070ff})}))};
@@ -932,7 +932,8 @@ PHASES.p2={len:214,segs:[[0,'轉場'],[30,'第一句'],[62,'第二句'],[96,'第
   // minto：平常第一顆放場中、第二顆在奈爾北邊、第三顆在奈爾東側；有鋼鐵時第一顆盡量往南（3 號），再往北放
   // Tuufless：照攻略圖繞著奈爾放（場中→西北→東北），相鄰兩圈隔約 7.5（圖上的距離偏遠）。第一句遇鋼鐵時是剛好躲開的位置→奈爾腳下→西北
   const NW=P(-3.75,-5.5),NE=P(3.75,-5.5);
-  const path=(chari,first)=>{if(m)return chari?[SOUTH,CTR,P(0,-10),CTR]:[CTR,P(0,-10),P(6.5,-4),CTR];return chari&&first?[RET,P(0,-2.4),P(-5,-5.5),CTR]:[CTR,NW,NE,CTR]};
+  const back=m?SOUTH:RET; // 鋼鐵的退避點：第一個白圈緊接著鋼鐵落下，會出現在大家退到的位置
+  const path=(chari,first)=>{if(m)return chari?[back,CTR,P(0,-10),CTR]:[CTR,P(0,-10),P(6.5,-4),CTR];return !chari?[CTR,NW,NE,CTR]:first?[back,P(0,-2.4),P(-5,-5.5),CTR]:[back,NW,NE,CTR]};
   const away=[P(-7.5,-4),P(7.5,-4)];
   const mover=m?order.filter(r=>r!=='MT'):'all',side=(t,chari)=>{if(m){W(t,'MT',chari?P(-7,-1):P(-3.2,-4));TIP(t,'MT','留在奈爾西側，別讓他跟著隊伍跑')}}; // minto 放白圈時坦克不跟著走
   // ---- 第一句：月環＋雷 → 鋼鐵或熱離子 ----
@@ -942,7 +943,7 @@ PHASES.p2={len:214,segs:[[0,'轉場'],[30,'第一句'],[62,'第二句'],[96,'第
   W(39,'all',CTR);W(39,'MT',TKN);
   th1.forEach((r,i)=>{W(39.2,r,SIDE(i));TIP(39.2,r,`雷點你：往${i?'右':'左'}散開，仍要在月環內`)});
   thunder(38.5,43.2,th1);dynamo(43.2);
-  W(43.4,'all',c1?RET:IN);TIP(43.4,'all',c1?'鋼鐵：退到剛好躲開':'集合分攤熱離子');
+  W(43.4,'all',c1?back:IN);TIP(43.4,'all',c1?(m?'鋼鐵：往南退到 3 號':'鋼鐵：退到剛好躲開'):'集合分攤熱離子');
   if(c1)chariot(46.2);else beam(46.2,pick(nonTanks()),5);
   W(46.4,'all',pt1[0]);TIP(46.4,'all','集合：放第一個白圈，全員吃第一次火球');side(49,c1);
   const fb=rnd(nonTanks(),4),d1=rnd(order,2,['MT']);
@@ -959,7 +960,7 @@ PHASES.p2={len:214,segs:[[0,'轉場'],[30,'第一句'],[62,'第二句'],[96,'第
   quote(66.3,c2?Q.stackOut:Q.stackIn);
   W(66.5,order.filter(r=>!th2.includes(r)),CTR);th2.forEach((r,i)=>{W(64.2,r,P(i?7:-7,1));TIP(64.2,r,'雷點你：先往旁邊散開，爆完回去分攤')});
   thunder(63,68,th2);W(68.2,th2,CTR);beam(71.3,pick(nonTanks().filter(r=>!th2.includes(r))),4);
-  W(71.45,'all',c2?RET:IN);TIP(71.45,'all',c2?'鋼鐵：退到剛好躲開':'月環：貼回奈爾腳下');
+  W(71.45,'all',c2?back:IN);TIP(71.45,'all',c2?(m?'鋼鐵：往南退到 3 號':'鋼鐵：退到剛好躲開'):'月環：貼回奈爾腳下');
 
   if(c2)chariot(74.3);else dynamo(74.3);
   const d2=rnd(order,3);
@@ -976,7 +977,7 @@ PHASES.p2={len:214,segs:[[0,'轉場'],[30,'第一句'],[62,'第二句'],[96,'第
   const c3=Math.random()<0.5,rv=pick(nonTanks());
   W(96,'all',r=>RAVEN[key][r]);TIP(96,'all','凶鳥衝：照位置小散開');
   quote(99.2,c3?Q.spreadOut:Q.spreadIn);
-  const raven=(t,who)=>{CAST(t-2.5,2.5,'nael','凶鳥衝');HM(t-2,2,who,'nael');E(t,()=>{if(S.dead[who])return;const p=at(who);S.rv=p;BOSS.nael.x=p.x;BOSS.nael.z=p.z;hitCircle(p,CFG.RAVEN_R,'凶鳥衝：沒有散開',{except:[who],col:0xffd030})})};
+  const raven=(t,who)=>{HM(t-2,2,who,'nael');E(t,()=>{if(S.dead[who])return;const p=at(who);S.rv=p;BOSS.nael.x=p.x;BOSS.nael.z=p.z;hitCircle(p,CFG.RAVEN_R,'凶鳥衝：沒有散開',{except:[who],col:0xffd030})})};
   raven(104.5,rv);
   const G=()=>{const p=S.rv||NAEL;return c3?polar(degOf(p)+180,9):clampR(toward(p,P(0,0),Math.min(3,dist(p,P(0,0)))),18)};
   const Gs=()=>S.g3||(S.g3=G());
@@ -1052,15 +1053,15 @@ PHASES.p2={len:214,segs:[[0,'轉場'],[30,'第一句'],[62,'第二句'],[96,'第
   groups.forEach((ids,k)=>E(dives[k],()=>{const s=S.tmp['lk'+k];if(!s)return;for(const i of ids){if(!(m&&k===2))hitLine(polar(DR[i],24.5),s,CFG.CAUT_HW,'被小龍俯衝打到');wyrms[i].visible=false}}));
   if(m){lbWindow(B+11.2,B+14,'第三波俯衝和台詞沒開坦克 LB3 → 全滅',()=>lbTank);TIP(B+11.2,lbTank,'第 2 個俯衝標記消失：開坦克 LB3')}
   E(B,()=>S.info.push(`俯衝引導 ${baiters.join('／')}`));
-  const dalamud=t=>{CAST(t-3,3,'nael','月華衝');E(t,()=>{const p=at('ST');flash(circleGeo(5),0xff4060,p.x,p.z);for(const r of within(p,5))if(r!=='ST'&&!m)fail(r,'被月華衝波及');
+  const dalamud=t=>{E(t,()=>{const p=at('ST');flash(circleGeo(5),0xff4060,p.x,p.z);for(const r of within(p,5))if(r!=='ST'&&!m)fail(r,'被月華衝波及');
     if(m&&!auto()&&S.armsT<=0)fail(myRole,'月華衝落地沒開防擊退 → 被擊飛')})}; // minto：有坦克 LB3 扛傷害，擊退還是要自己擋
   if(m){const td=meteorFirst?B+18:B+15;TIP(td-4,'all','月華衝落下前開防擊退')}
   if(m){
     TIP(B+12,'all','坦克 LB3 期間：台詞和第三波俯衝不用躲，待在場中');each(B+8.2,r=>baiters.slice(0,2).includes(r)?null:CTR);
-    if(meteorFirst){CAST(B+12,3,'nael','隕石流');dalamud(B+18)}else{dalamud(B+15);beam(B+18,pick(nonTanks()),5)}
+    if(meteorFirst){dalamud(B+18)}else{dalamud(B+15);beam(B+18,pick(nonTanks()),5)}
   }else if(meteorFirst){
     each(B+11.6,r=>r===baiters[2]?null:r==='ST'?stSpot:shift(spreadR[ROLES.filter(x=>x!=='ST').indexOf(r)]));TIP(B+11.6,'all',m?'隕石流':'第一波俯衝打完：往那一側散開（隕石流）');
-    CAST(B+12,3,'nael','隕石流');E(B+15,()=>rnd(order,4,['ST']).forEach(r=>{if(!m)hitCircle(at(r),CFG.METEOR_R,'隕石流：沒有散開',{except:[r],col:0x9060ff})}));
+    E(B+15,()=>rnd(order,4,['ST']).forEach(r=>{if(!m)hitCircle(at(r),CFG.METEOR_R,'隕石流：沒有散開',{except:[r],col:0x9060ff})}));
     W(B+15.4,order.filter(r=>r!=='ST'),safe3);TIP(B+15.4,'all','第二波打完：集合（避開第三波路徑），離 ST 遠一點');dalamud(B+18);
   }else{
     W(B+12,'ST',stSpot);W(B+12,order.filter(r=>r!=='ST'&&r!==baiters[2]),safe2);TIP(B+12,'all','月華衝打 ST，其他人集合場中');dalamud(B+15);
@@ -1113,7 +1114,7 @@ PHASES.p3={len:341,segs:[[0,'開場'],[35,'進軍'],[74,'黑炎'],[126,'災厄']
   const gather=(t,p,tipTxt)=>{W(t,'all',p);if(tipTxt)TIP(t,'all',tipTxt)};
   // 王的順劈：MT 向北引導
   const breath=(t,name='核爆吐息',cast=2)=>{CAST(t-cast,cast,'bah',name);E(t,()=>{faceTo('bah',actors.MT);hitCone(bpos('bah'),BOSS.bah.face,CFG.CONE_HALF,CFG.FLARE_LEN,`被${name}打到`,['MT'])})};
-  const tankUp=(t)=>{W(t,'MT',mtN);W(t,others,back);TIP(t,'MT','王面向北，接吐息／平擊');TIP(t,others,'站王南側')};
+  const tankUp=(t)=>{W(t,'MT',mtN);W(t,others,back);TIP(t,'MT','王面向北，接吐息／夷為平地');TIP(t,others,'站王南側')};
   const bahAt=(t,p,face,target=false)=>BS(t,'bah',p,{face,target});
   const hide=(t,...ids)=>ids.forEach(id=>BS(t,id,null));
   const bossRing=(t,list,r=22)=>list.forEach(([id,deg])=>BS(t,id,polar(deg,r),{face:deg+180,target:false}));
@@ -1123,7 +1124,7 @@ PHASES.p3={len:341,segs:[[0,'開場'],[35,'進軍'],[74,'黑炎'],[126,'災厄']
   E(5.3,()=>{flash(circleGeo(12),0xff6020,0,0,0,1.2);knockback(P(0,0),11);meteorSun(S.t,13)});
   for(const t of[8.3,9.3,10.3])E(t,calamity);TIP(7.6,'all','大火球：接著三次全場傷害');
   bahAt(16.3,P(0,0),0,true);tankUp(16);
-  breath(22.3);breath(30.3,'平擊',3);
+  breath(22.3);breath(30.3,'夷為平地',3);
   // ---- 進軍的三重奏 ----
   const N=pick(N8),R=p=>rot(p,N);
   gather(33,P(0,0),'場中集合，找巴哈姆特出現的方向');CAST(34.3,3,'bah','進軍的三重奏');
@@ -1131,14 +1132,14 @@ PHASES.p3={len:341,segs:[[0,'開場'],[35,'進軍'],[74,'黑炎'],[126,'災厄']
   E(39.3,()=>S.info.push(`進軍方位 ${['北','東北','東','東南','南','西南','西','西北'][N/45]}`));
   const colW=m?{H1:-12,MT:-3,ST:3,H2:11}:{MT:-12,H1:-3,D1:3,D3:11},colE=m?{D1:-11,D2:-2,D3:5,H3:12}:{ST:-12,H2:-3,D2:3,D4:11};
   const qm={};for(const r in colW)qm[r]=R(P(-16.5,colW[r]));for(const r in colE)qm[r]=R(P(16.5,colE[r]));
-  each(39.6,r=>qm[r]);TIP(39.6,'all','以三條龍為北，左右兩側照順序站好');
+  each(41,r=>qm[r]);TIP(41,'all','以三條龍為北，左右兩側照順序站好');
   CAST(41.6,4,'bah','百萬核爆衝');
   E(45.6,()=>{hitLine(polar(N,22),P(0,0),8,'被百萬核爆衝撞到');for(const id of['bah','nael','tw'])BOSS[id].on=false});
   twisters(45.6);
-  const inward=r=>{const q=qm[r];return P(q.x*0.6,q.z*0.6)};
+  const inward=r=>{const q=qm[r];return P(q.x*0.8,q.z*0.8)};
   each(45.7,inward);TIP(45.7,'all','旋風：往場中走');
   const big=rnd(all,4);
-  E(48.7,()=>big.forEach((r,i)=>{S.tmp['b'+i]=qm[r];tele('b'+i,circleGeo(CFG.MEGA_PUDDLE_R),0xff5030,0.25,qm[r])}));
+  E(48.7,()=>big.forEach((r,i)=>{S.tmp['b'+i]=at(r);tele('b'+i,circleGeo(CFG.MEGA_PUDDLE_R),0xff5030,0.25,S.tmp['b'+i])}));
   E(51.7,()=>big.forEach((r,i)=>{drop('b'+i);hitCircle(S.tmp['b'+i],CFG.MEGA_PUDDLE_R,'被百萬核爆的大圈打到')}));
   E(49.6,()=>{
     rnd(all,4).forEach(r=>hitCircle(at(r),2.6,'百萬核爆小圈：沒有散開',{except:[r],col:0xffa040}))});
@@ -1148,14 +1149,14 @@ PHASES.p3={len:341,segs:[[0,'開場'],[35,'進軍'],[74,'黑炎'],[126,'災厄']
   const q=m?{MT:P(-7,0),ST:P(0,7),H1:P(0,-15),H2:P(-15,0),H3:P(0,15),D1:P(9,0),D2:P(10.6,1),D3:P(10.6,-1)}
            :{MT:P(-7,0),ST:P(7,0),H1:P(-14,0),H2:P(14,0)};
   if(!m){ring.forEach((r,i)=>q[r]=P((i-1)*1.2,9.5));q[un]=P(0,-14)}
-  each(49.8,r=>R(clampR(q[r],9.9)));each(51.75,r=>R(q[r])); // 外圍的地板紅圈爆炸前先停在內側
+  each(49.8,r=>R(clampR(q[r],6)));each(51.75,r=>R(q[r])); // 紅圈放在大家放完旋風的位置，爆炸前先收到場中
   TIP(49.8,ring,m?'白環：往東邊（3 點方向）分攤，沿途別吃線':'白環：往南分攤');TIP(49.8,shk,'大地搖動：到指定方位，彼此分開');TIP(49.8,['MT','ST'],'站到補師與王之間接風暴之翼');
-  ring.forEach(r=>HM(50.5,3.1,r,'stack'));
+  ring.forEach(r=>stackAura(50.5,3.1,r));
   const tg=m?['H2','H3']:['H1','H2'];tg.forEach(r=>tempest(50.8,57.9,()=>bpos('bah'),r));
   E(53.6,()=>{stackOn(ring[0],3,'百萬核爆')});
   shaker(55.9,shk);
   E(52,()=>S.info.push(m?'大地搖動 H1／H2／H3':`沒白環的 DPS ${un}`));
-  tankUp(58.5);breath(62);breath(70,'平擊',3);
+  tankUp(58.5);breath(62);breath(70,'夷為平地',3);
   // ---- 黑炎的三重奏 ----
   const F=pick(N8),R2=p=>rot(p,F);
   gather(72,P(0,0),'場中集合，找奈爾（當作北）');CAST(75.1,3,'bah','黑炎的三重奏');
@@ -1209,8 +1210,8 @@ PHASES.p3={len:341,segs:[[0,'開場'],[35,'進軍'],[74,'黑炎'],[126,'災厄']
   if(ravenFirst)each(132.3,spreadAt);else W(132.3,'all',naelAt);
   TIP(132.3,'all',ravenFirst?'先凶鳥衝：圍著奈爾散開':'先月環：貼到奈爾腳下');
   const src=()=>bpos('bah');
-  const nDyn=t=>{CAST(t-3,3,'nael','月流電圈');E(t,()=>hitRing(bpos('nael'),CFG.DYN_IN,CFG.DYN_OUT,'月環：要貼近奈爾'))};
-  const nRaven=t=>{CAST(t-3,3,'nael','凶鳥衝');HM(t-2,2,rvTg,'nael');E(t,()=>{if(S.dead[rvTg])return;const p=at(rvTg);BOSS.nael.x=p.x;BOSS.nael.z=p.z;S.rv=p;hitCircle(p,CFG.RAVEN_R,'凶鳥衝：沒有散開',{except:[rvTg],col:0xffd030})})};
+  const nDyn=t=>{E(t,()=>hitRing(bpos('nael'),CFG.DYN_IN,CFG.DYN_OUT,'月環：要貼近奈爾'))};
+  const nRaven=t=>{HM(t-2,2,rvTg,'nael');E(t,()=>{if(S.dead[rvTg])return;const p=at(rvTg);BOSS.nael.x=p.x;BOSS.nael.z=p.z;S.rv=p;hitCircle(p,CFG.RAVEN_R,'凶鳥衝：沒有散開',{except:[rvTg],col:0xffd030})})};
   CAST(134.5,2,'bah','風暴之翼');const teth=th.map((r,i)=>tempest(136.5,144.7,src,r,{by:[i?'ST':'MT']}));
   // 坦克接線：衝到目標與巴哈姆特之間，接到就回自己的位置
   teth.forEach((o,i)=>{const k=i?'ST':'MT';hold(ravenFirst?138.9:136.6,k,()=>toward(at(o.h),src(),4),()=>!o.done&&!isTank(o.h))});
@@ -1228,11 +1229,11 @@ PHASES.p3={len:341,segs:[[0,'開場'],[35,'進軍'],[74,'黑炎'],[126,'災厄']
   each(145.9,r=>isTank(r)?tankLink[r]:ringS[nonTanks().indexOf(r)]);TIP(145.9,nonTanks(),'隕石流：繞著拘束器散開');
   const bahPos=polar(bahDeg,CFG.FELL_R);
   bahAt(147.7,bahPos,bahDeg,true);hide(147.7,'tw'); // 雙塔尼亞飛走，巴哈姆特留在原地
-  CAST(147,2,'nael','隕石流');E(149,()=>rnd(all,4).forEach(r=>hitCircle(at(r),CFG.METEOR_R,'隕石流：沒有散開',{except:[r],col:0x9060ff})));
+  E(149,()=>rnd(all,4).forEach(r=>hitCircle(at(r),CFG.METEOR_R,'隕石流：沒有散開',{except:[r],col:0x9060ff})));
   hide(150,'nael');gather(149.3,bahPos,'回巴哈姆特腳下');giga(153.8);
   // 王在原地：MT 站外側讓吐息朝場外，其他人站王的場中側
   W(155,'MT',polar(bahDeg,CFG.FELL_R+5));W(155,others,polar(bahDeg,CFG.FELL_R-5));TIP(155,'MT','站到王外側，讓吐息朝場外');TIP(155,others,'站王靠場中的那一側');
-  breath(159.1);breath(168.1,'平擊',3);breath(173.1);
+  breath(159.1);breath(168.1,'夷為平地',3);breath(173.1);
   // ---- 天地的三重奏 ----
   const H=pick(N8),R4=p=>rot(p,H),pos=pick([-45,0,45]),otherPos=[-45,0,45].filter(x=>x!==pos);
   const [bahD,twD]=shuffle(otherPos);
@@ -1249,7 +1250,7 @@ PHASES.p3={len:341,segs:[[0,'開場'],[35,'進軍'],[74,'黑炎'],[126,'災厄']
     '45':{MT:[286,17],ST:[264,17],D3:[240,17],D2:[215,17],H2:[25,17],H1:[50,17],H3:[75,17],D1:[104,17]},
     '-45':{H1:[335,17],H2:[310,17],MT:[285,17],ST:[256,17],H3:[74,17],D1:[96,17],D2:[120,17],D3:[145,17]}};
   const hf=(m?MIN_HF:TUU_HF)[pos];
-  each(183.5,r=>R4(polar(hf[r][0],hf[r][1])));TIP(183.5,'all',`奈爾在${where}：到分組位置躲兩道俯衝`);
+  each(184.8,r=>R4(polar(hf[r][0],hf[r][1])));TIP(184.8,'all',`奈爾在${where}：到分組位置躲兩道俯衝`);
   CAST(185.5,4,'bah','百萬核爆衝');
   E(189.5,()=>{for(const d of[bahD,twD])hitLine(polar(H+d,22),P(0,0),5,'被俯衝撞到');BOSS.bah.on=BOSS.tw.on=false});
   twisters(189.5);stepAway(189.55,'all',2.5,r=>toward(at(r),P(0,0),2.5));
@@ -1258,9 +1259,9 @@ PHASES.p3={len:341,segs:[[0,'開場'],[35,'進軍'],[74,'黑炎'],[126,'災厄']
   const ang={};CW.forEach((r,k)=>ang[r]=base+45*k);CCW.forEach((r,k)=>ang[r]=base-45*(k+1));
   for(const r of all)tower(192,198.1,polar(ang[r],19.5),`天地的塔沒人踩（${r}）`);
   const big2=rnd(all,4);
-  E(192.5,()=>big2.forEach((r,i)=>{S.tmp['c'+i]=R4(polar(hf[r][0],hf[r][1]));tele('c'+i,circleGeo(CFG.MEGA_PUDDLE_R),0xff5030,0.25,S.tmp['c'+i])}));
+  E(192.5,()=>big2.forEach((r,i)=>{S.tmp['c'+i]=at(r);tele('c'+i,circleGeo(CFG.MEGA_PUDDLE_R),0xff5030,0.25,S.tmp['c'+i])}));
   E(195.5,()=>big2.forEach((r,i)=>{drop('c'+i);hitCircle(S.tmp['c'+i],CFG.MEGA_PUDDLE_R,'被百萬核爆打到')}));
-  each(190.7,r=>polar(ang[r],8.6));TIP(190.7,CW,`往場中收，對準自己的塔：奈爾腳下起順時針第 N 座`);TIP(190.7,CCW,'往場中收，對準自己的塔：奈爾旁起逆時針');
+  each(192.6,r=>polar(ang[r],6.5));each(195.6,r=>polar(ang[r],8.6));TIP(192.6,CW,`紅圈放下後往場中收，對準自己的塔：奈爾腳下起順時針第 N 座`);TIP(192.6,CCW,'紅圈放下後往場中收，對準自己的塔：奈爾旁起逆時針');
   CAST(193,4,'nael','天崩地裂');E(197,()=>{flash(circleGeo(8),0xffd060,0,0);knockback(P(0,0),10.9)});
   // 超新星＋熱離子爆發
   const b0=pick(N8)+pick([0,22.5]),dir=pick([1,-1]),bt=i=>204.1+(i?1.3+(i-1)*0.6:0);
@@ -1328,7 +1329,7 @@ PHASES.p3={len:341,segs:[[0,'開場'],[35,'進軍'],[74,'黑炎'],[126,'災厄']
   o1.forEach((r,i)=>{W(263.7,r,m?P((i-1.5)*0.6,-8):sq[i]);TIP(263.7,r,m?'回 A 點躲避':'換到南側 3 號')});
   shaker(268.5,s2);
   bahAt(269,P(0,0),0,true);giga(276.5);
-  tankUp(279);breath(287.5,'平擊',3);breath(290.5);
+  tankUp(279);breath(287.5,'夷為平地',3);breath(290.5);
   // ---- 群龍的八重奏 ----
   const slots=shuffle(N8),bD=slots[0],nD=slots[1],tD=slots[2],dD=slots.slice(3);
   const cardinal=bD%90===0,runDir=cardinal?-1:1;
@@ -1398,13 +1399,12 @@ PHASES.p4={len:141,segs:[[0,'第一輪'],[70,'第二輪']],build(m){
     C:['鋼鐵',(t)=>E(t,()=>hitCircle(bpos('nael'),CFG.CHARIOT_R,'鋼鐵：要遠離奈爾'))],
     R:['散開',(t)=>E(t,()=>{const who=S.tmp['rv'+t];if(!who||S.dead[who])return;const p=at(who);BOSS.nael.x=p.x;BOSS.nael.z=p.z;hitCircle(p,CFG.RAVEN_R,'凶鳥衝：沒有散開',{except:[who],col:0xffd030})})],
     B:['分攤',(t)=>E(t,()=>stackOn(pick(alive()),6,'熱離子光束'))]};
-  const CN={D:'月流電圈',C:'鋼鐵戰車',R:'凶鳥衝',B:'熱離子光束'};
   function lines(t,q){const txt=Q4[q];E(t,()=>{say(txt);toast(`奈爾：${txt}`)}); // 和 P2 一樣只給台詞，招式自己判斷
     E(t,()=>S.talk=t+11.6); // 唸台詞到招式放完都站著不動
     const ts=[t+5.1,t+8.1,t+11.3];
     [...q].forEach((c,i)=>{const tt=ts[i],mv=i?ts[i-1]+0.2:t+(m?1:0.3),late=!i&&!m&&t>60?0.6:0; // 第二輪坦克往南走時繞開奶媽腳下的旋風
       if(c==='R'){const who=pick(rest);E(t,()=>S.tmp['rv'+tt]=who);HM(tt-2,2,who,'nael')}
-      CAST(tt-2.5,2.5,'nael',CN[c]);NM[c][1](tt);
+      NM[c][1](tt);
       each(mv,r=>{if(c==='R')return rave[r];if(c==='B')return add(four,P((ROLES.indexOf(r)%3-1)*0.8,(ROLES.indexOf(r)%2)*0.8));
         const inD=inGroup.includes(r);if(c==='D')return inD?()=>add(bpos('nael'),P((inGroup.indexOf(r)-1.5)*1.6,3.6)):outSpot[r]; // 月環要貼著奈爾實際的位置
         return inD?add(NA,P((inGroup.indexOf(r)-1.5)*2.4-3,11)):outSpot[r]});
@@ -1505,8 +1505,8 @@ function guideHtml(m){
   const head=m?'<h3>minto（3 補）：MT ST／H1 H2 H3／D1 近戰、D2 法系、D3 遠敏</h3>':'<h3>Tuufless：MT ST／H1 H2／D1 D2（近戰）、D3 遠敏、D4 法系</h3>';
   const p1=m?['拘束器倒三角：1 → 2 → 3','前兩顆火球：MT、ST、H1 不吃（點到 H1 時 D3 出去）','H2 引導液體地獄','雙黑球：順位 D1 → D3，分別進 1、2 號']
             :['拘束器倒三角：1 → 2 → 3','前兩顆火球：MT、ST、D3 不吃（點到 D3 時 D4 出去）','D3 引導液體地獄；D3 被黑球點名時 D4 代替','雙黑球：兩人分別進兩個拘束器（本模擬器按 D1→D4 順位）'];
-  const p2=m?['白圈：平常第一顆放場中、第二顆在奈爾北邊、第三顆在奈爾東側；有鋼鐵時第一顆盡量往南（3 號）再往北放。坦克留在奈爾身邊','台詞：熾熱燒盡＝月環→分攤；照亮鐵血＝月環→鋼鐵；熾熱燃燒＝分攤→月環；灼燒過的軌跡＝分攤→鋼鐵；對月長嘯＝散開→月環；征戰鐵血＝散開→鋼鐵','超新星台詞：稱讚紅月＝隕石流→月華衝；紅月下熾熱之地＝月華衝→分攤','轉場：D3 D1｜D2 H3 在中排，MT ST、H1 H2 在南，炸完逆時針移一格','第一次雷：順位 MT ST H1 H2 H3 D1 D2 D3，前者往左、後者往右','白圈：一次只往北走一步（剛好避開前一個）；鋼鐵時從剛好躲開的位置開始','凶鳥衝：D3 ST H3 在北、D1 D2 在兩側、H1 MT H2 在南','俯衝引導點：第 1 個 2 點方向、第 2 個約 7 點（C）；第 3 個不引導','第 2 個俯衝標記消失後，沒被點名的坦開坦克 LB3，第三波俯衝和台詞全部不躲','LB3 之後，月華衝（奈爾跳下來）落地前還是要開防擊退']
-            :['台詞：熾熱燒盡＝月環→分攤；照亮鐵血＝月環→鋼鐵；熾熱燃燒＝分攤→月環；灼燒過的軌跡＝分攤→鋼鐵；對月長嘯＝散開→月環；征戰鐵血＝散開→鋼鐵','超新星台詞：稱讚紅月＝隕石流→月華衝；紅月下熾熱之地＝月華衝→分攤','轉場照 Tuufless 圖的扇形間隙散開，炸完逆時針移一格','第一次雷：順位 MT ST H1 H2 D1 D2 D3 D4，前者往左、後者往右','白圈：繞著奈爾放，場中→西北→東北；第一句遇鋼鐵時是剛好躲開的位置→奈爾腳下→西北。第三句以集合點為起點繞三角形放；遇鋼鐵時躲完到 4 點吃火放第一圈，再往西南、東南','凶鳥衝：兩坦在北、補在兩側、近戰在中下、遠程在下','俯衝引導點看小龍排列：放在該組龍的逆時針側（例：11 點 → 3 點 → 6 點），讓俯衝線只掃場邊','第 3 個引導者要等第一波俯衝打完再出去；ST 吃月華衝時也要避開第三波俯衝，盡量往右（東）'];
+  const p2=m?['白圈：平常第一顆放場中、第二顆在奈爾北邊、第三顆在奈爾東側；有鋼鐵時直接往南退到 3 號放第一顆，再往北放。坦克留在奈爾身邊','台詞：熾熱燒盡＝月環→分攤；照亮鐵血＝月環→鋼鐵；熾熱燃燒＝分攤→月環；灼燒過的軌跡＝分攤→鋼鐵；對月長嘯＝散開→月環；征戰鐵血＝散開→鋼鐵','超新星台詞：稱讚紅月＝隕石流→月華衝；紅月下熾熱之地＝月華衝→分攤','轉場：D3 D1｜D2 H3 在中排，MT ST、H1 H2 在南，炸完逆時針移一格','第一次雷：順位 MT ST H1 H2 H3 D1 D2 D3，前者往左、後者往右','白圈：一次只往北走一步（剛好避開前一個）；鋼鐵時從剛好躲開的位置開始','凶鳥衝：D3 ST H3 在北、D1 D2 在兩側、H1 MT H2 在南','俯衝引導點：第 1 個 2 點方向、第 2 個約 7 點（C）；第 3 個不引導','第 2 個俯衝標記消失後，沒被點名的坦開坦克 LB3，第三波俯衝和台詞全部不躲','LB3 之後，月華衝（奈爾跳下來）落地前還是要開防擊退']
+            :['台詞：熾熱燒盡＝月環→分攤；照亮鐵血＝月環→鋼鐵；熾熱燃燒＝分攤→月環；灼燒過的軌跡＝分攤→鋼鐵；對月長嘯＝散開→月環；征戰鐵血＝散開→鋼鐵','超新星台詞：稱讚紅月＝隕石流→月華衝；紅月下熾熱之地＝月華衝→分攤','轉場照 Tuufless 圖的扇形間隙散開，炸完逆時針移一格','第一次雷：順位 MT ST H1 H2 D1 D2 D3 D4，前者往左、後者往右','白圈：繞著奈爾放，場中→西北→東北；遇鋼鐵時第一圈放在剛好躲開的位置（第一句接著放奈爾腳下→西北，第二句接著放西北→東北）。第三句以集合點為起點繞三角形放；遇鋼鐵時躲完到 4 點吃火放第一圈，再往西南、東南','凶鳥衝：兩坦在北、補在兩側、近戰在中下、遠程在下','俯衝引導點看小龍排列：放在該組龍的逆時針側（例：11 點 → 3 點 → 6 點），讓俯衝線只掃場邊','第 3 個引導者要等第一波俯衝打完再出去；ST 吃月華衝時也要避開第三波俯衝，盡量往右（東）'];
   const p3=m?['進軍：西側 H1 MT ST H2、東側 D1 D2 D3 H3；三名 DPS 白環到東邊分攤，大地搖動 H1 北、H2 西、H3 南','黑炎：補師往左、坦與 DPS 往右；補塔在左（H1>H2>H3）、DPS 塔右上、坦塔右下','災厄：MT 左前拘束器、ST 右前，其他人在南拘束器','天地塔：奈爾腳下起順時針 H1 H3 D1 D2；逆時針 H2 MT ST D3','連擊大地搖動：第一輪由西到東站北半場（A 點兩側），其他人在 3 號四角等；第二輪依角落到西、西南、東南、東，第一輪的人回 A','連擊：V 字（左 H1 MT ST H2、右 D1 D2 D3 H3）；補位：同側同數去補，3:0 時 3 人側剩下那位補北、0 人側頭尾兩人補','群龍：巴哈對面起跑沿外圈繞，塔出現開坦克 LB3']
             :['進軍：西側 MT H1 D1 D3、東側 ST H2 D2 D4；三名白環 DPS 南邊分攤','黑炎：坦補往左、DPS 往右；坦塔左上、補塔左下、DPS 右上右下','災厄：MT 到巴哈側拘束器、ST 到雙塔側','天地：MT ST 朝奈爾、H1 D1 左、H2 D2 右、D3 D4 對面；塔逆時針 MT H1 D1 D3、順時針（含奈爾腳下）ST H2 D2 D4','連擊：由西到東 D3 H1 D1 MT ST D2 H2 D4，黑球左到右進 西北／南／東北','群龍：巴哈對面起跑沿外圈繞，塔出現開坦克 LB3'];
   const p4=m?['MT 奈爾、ST 雙塔尼亞','H2 引導液體地獄（中文導讀的改動，原版是 D3）','黑球固定 D1 左上、D2 右上、D3 下','月環：MT ST D1 D2 靠近，H1 H2 H3 D3 留在外面']
