@@ -90,11 +90,11 @@ body.sim-paused #debuffs.sim-live h1,body.sim-paused #debuffs.sim-live .sim-grip
 .sim-touch #guide,.sim-touch #result,.sim-touch #sim-set>div{max-height:94vh;touch-action:pan-y;overscroll-behavior:contain;z-index:8}
 .sim-touch #sim-tl{width:min(340px,44vw);left:calc(50% - min(170px,22vw));top:4px}
 .sim-touch #sim-tl #todo{font-size:12px}
-.sim-touch #castbar{width:240px;left:calc(50% - 120px);top:92px}.sim-touch #castbar .n{font-size:12px}
+.sim-touch #castbar{width:240px;left:calc(50% - 120px);top:128px}.sim-touch #castbar .n{font-size:12px}
 .sim-touch #debuffs{left:calc(50% - 150px);bottom:6px;min-width:120px}.sim-touch #debuffs>div:nth-of-type(1){max-width:170px}
 .sim-touch #bar{left:auto;right:max(6px,env(safe-area-inset-right));bottom:6px;transform:none;gap:5px;padding:5px}
 .sim-touch .sk{width:54px;height:50px;font-size:11px}.sim-touch .sk b{display:none}
-.sim-touch #marker{top:166px;bottom:auto;padding:3px 6px;white-space:nowrap}.sim-touch #marker button{min-height:28px;padding:0 6px}
+.sim-touch #marker{top:184px;bottom:auto;padding:3px 6px;white-space:nowrap}.sim-touch #marker button{min-height:28px;padding:0 6px}
 .sim-touch #sim-set>div{padding:10px 12px;overflow-x:hidden}
 .sim-touch #buffs{max-width:110px}.sim-touch #toast{font-size:13px;z-index:7}
 #sim-zone{position:fixed;left:0;bottom:0;width:40%;height:62%;touch-action:none}
@@ -258,6 +258,8 @@ body.sim-paused #debuffs.sim-live h1,body.sim-paused #debuffs.sim-live .sim-grip
     paused = on; document.body.classList.toggle('sim-paused', on);
     pauseBtn.textContent = on ? '繼續（P）' : '暫停（P）';
   }
+  // 手機打到一半轉成直的：畫面被提示蓋住，先暫停；轉回橫的自己按繼續
+  if (TOUCH) matchMedia('(orientation:portrait)').addEventListener('change', e => { if (e.matches && fighting) setPause(true) });
   const closeAsk = () => { if (ask) { ask.remove(); ask = null } };
   const askFocus = () => { const b = [...ask.querySelectorAll('button')]; b[b.indexOf(document.activeElement) === 0 ? 1 : 0].focus() };
   const askPress = () => (ask.contains(document.activeElement) ? document.activeElement : ask.querySelector('button')).click();
