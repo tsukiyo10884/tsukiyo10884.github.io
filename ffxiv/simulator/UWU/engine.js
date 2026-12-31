@@ -215,17 +215,27 @@ function botMove(r,dt){const a=actors[r],w=goalW(r);if(!w){moveActor(a,0,0,dt,fa
   moveActor(a,dx/l*sp,dz/l*sp,dt,true)}
 function kbStep(a,dt){const k=a.kb;k.k=Math.min(1,k.k+dt/CFG.KB_DUR);const e=1-(1-k.k)*(1-k.k);a.x=k.x0+(k.x1-k.x0)*e;a.z=k.z0+(k.z1-k.z0)*e;a.walk=0;if(k.k>=1)a.kb=null}
 
-// ===== 極限技 =====
+// ===== Limit Break =====
 function lbWindow(t0,t1,role,name,failMsg){
-  E(t0,()=>{S.lbWin={done:false,who:role,name,t0:S.t,until:t1};if(role===myRole&&!auto())toast(`現在按極限技：${name}`)});
+  E(t0,()=>{S.lbWin={done:false,who:role,name,t0:S.t,until:t1};if(role===myRole&&!auto())toast(`現在按 Limit Break：${name}`)});
   E(t0+0.8,()=>{const w=S.lbWin;if(!w||w.done)return;if(w.who!==myRole||auto()){if(S.dead[w.who])return;w.done=true;castLB(w.who,w.name)}});
-  E(t1,()=>{if(S.lbWin&&!S.lbWin.done)wipe(failMsg||`${name} 沒有放`);S.lbWin=null})}
-function castLB(r,name){const a=actors[r];
+  E(t1,()=>{if(S.lbWin&&!S.lbWin.done)wipe(failMsg||`${name} 沒有放`);S.lbWin=null;S.aim=null;drop('lbAim')})}
+// 法系 Limit Break：範圍跟著游標走，點一下才放下
+const LB_R=15,CASTER_LB='法系 Limit Break';
+function moveAim(x,z){if(!S||!S.aim)return;const d=Math.hypot(x,z),k=d>CFG.R?CFG.R/d:1;S.aim={x:x*k,z:z*k};if(props.lbAim)place(props.lbAim,S.aim)}
+function placeLB(){const w=S&&S.lbWin;if(!w||w.done||!S.aim||S.dead[myRole])return;const p=S.aim;w.done=true;S.aim=null;drop('lbAim');castLB(myRole,w.name,p)}
+function castLB(r,name,pos){const a=actors[r];
+  if(name===CASTER_LB){const p=pos||{x:0,z:0};flash(circleGeo(LB_R),0xb070ff,p.x,p.z,0,1,0.45);
+    let left=0;for(const[k,o]of Object.entries(S.objs))if(k.startsWith('bit')){if(dist(P(o.x,o.z),P(p.x,p.z))<=LB_R){drop(k);delete S.objs[k]}else left++}
+    S.log.push(stamp(`${r} 放${name}`));toast(`${r===myRole?'':r+' '}${name}！`);if(left)wipe(`法系 Limit Break 沒有罩到全部的魔導浮游砲（漏了 ${left} 座）`);return}
   if(isTank(r)){S.lbUntil=S.t+CFG.LB_DUR;for(const o of alive()){S.deb[o]=S.deb[o].filter(d=>d.k!=='銅牆鐵壁');S.deb[o].push({k:'銅牆鐵壁',img:'../UCOB/icons/tanklb.png',end:S.t+CFG.LB_DUR})}}
   flash(circleGeo(20),0x60b0ff,a.x,a.z,0,1,0.3);S.log.push(stamp(`${r} 放${name}`));toast(`${r===myRole?'':r+' '}${name}！`)}
 function useLB(){if(!S||S.dead[myRole])return;const w=S.lbWin;
-  if(w&&w.who===myRole){if(!w.done){w.done=true;castLB(myRole,w.name)}return}
-  if(isTank(myRole))wipe('坦克 LB 開在不需要的時機 → 之後沒有 LB 可用');else toast('現在不是你放極限技的時機')}
+  if(w&&w.who===myRole){if(w.done)return;
+    if(w.name!==CASTER_LB){w.done=true;castLB(myRole,w.name);return}
+    if(S.aim){placeLB();return} // 再按一次＝放在目前的位置
+    S.aim={x:0,z:0};prop('lbAim',()=>groundMesh(circleGeo(LB_R),0xb070ff,0.28,0.09));toast('把範圍移到浮游砲上，點一下放下');return}
+  if(isTank(myRole))wipe('坦克 LB 開在不需要的時機 → 之後沒有 LB 可用');else toast('現在不是你放 Limit Break 的時機')}
 
 // ===== 場地 =====
 let arenaVoid=null;

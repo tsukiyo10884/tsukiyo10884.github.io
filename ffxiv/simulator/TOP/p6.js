@@ -13,7 +13,7 @@ guide:`<h3>宇宙天箭</h3><ul><li>兩種：先十字後外圈、先外圈後�
 <h3>波動砲：限制解除（兩次）</h3><ul><li>集合後沿場邊跑圈，放六次圈</li></ul>
 <h3>波動砲（兩次）</h3><ul><li>八方分散（先四人、約 2 秒後另外四人各吃一條直線），再到 C 分攤一次（坦在前）</li></ul>
 <h3>宇宙流星</h3><ul><li>D3 北、D4 東北、ST 東、D2 東南、D1 西南、H1 西、MT 西北、H2 場中</li></ul>
-<h3>魔數（兩次）</h3><ul><li>高傷害全場攻擊，並附加 6 秒的「魔數」；時間到沒解除就倒地</li><li>用補師三段極限技解除：第一次 H1、第二次 H2（模擬器由電腦處理，不用按）</li></ul>
+<h3>魔數（兩次）</h3><ul><li>高傷害全場攻擊，並附加 6 秒的「魔數」；時間到沒解除就倒地</li><li>用補師三段 Limit Break 解除：第一次 H1、第二次 H2（模擬器由電腦處理，不用按）</li></ul>
 <p style="color:#ffb0a0">本段沒做：限制解除時的旋轉地火、最後的狂暴。</p>`,
 setup(s){
   s.boss('a','alpha','阿爾法歐米茄',{x:0,z:0,face:180});
@@ -74,11 +74,11 @@ setup(s){
   s.cast(T.METEOR_CAST,5,'a','宇宙流星');
   for(const r of ROLES){const p=r==='H2'?P(0,0):polar(MET[r],16.5);s.move(r,T.METEOR_CAST,p);s.tip(r,T.METEOR_CAST,'流星：到自己的位置分散');s.head(r,T.METEOR-5,T.METEOR,'meteor')}
   s.spread(T.METEOR,()=>ROLES,CFG.METEOR_R,'流星範圍重疊了',0xff7030);
-  // ── 魔數 ×2：全場傷害＋弱化狀態，補師極限技解除 ──
+  // ── 魔數 ×2：全場傷害＋弱化狀態，補師 Limit Break 解除 ──
   T.MAGIC.forEach((t,k)=>{const healer=k?'H2':'H1',lifted=t+T.MAGIC_LB;
     s.cast(t-5,5,'a','魔數');s.at(t,()=>flash(circle(P(0,0),20),0x60ffd0,0.9,0.25));
     for(const r of ROLES){s.deb(r,t,()=>TOP.S.t<lifted?t+T.MAGIC_LEN:0,'magic_number');
-      s.tip(r,t-5,r===healer?'魔數：準備用三段極限技解除':`魔數：等 ${healer} 的極限技解除`);s.tip(r,lifted,'魔數已解除')}
+      s.tip(r,t-5,r===healer?'魔數：準備用三段 Limit Break 解除':`魔數：等 ${healer} 的 Limit Break 解除`);s.tip(r,lifted,'魔數已解除')}
   });
 }});
 }

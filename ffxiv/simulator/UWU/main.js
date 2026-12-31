@@ -3,6 +3,12 @@
 const cam={yaw:0,pitch:0.95,dist:28};
 SIM.view(cam);
 let drag=null;
+// 法系 Limit Break 瞄準中：游標在地板上的位置就是範圍中心，左鍵放下（右鍵仍可轉鏡頭）
+const aimRay=new THREE.Raycaster();let cursor=null;
+function aimAtCursor(){if(!cursor||!S||!S.aim)return;const b=canvas.getBoundingClientRect();
+  aimRay.setFromCamera({x:(cursor.x-b.left)/b.width*2-1,y:1-(cursor.y-b.top)/b.height*2},camera);const{origin:o,direction:d}=aimRay.ray;if(d.y<-1e-3)moveAim(o.x-d.x*o.y/d.y,o.z-d.z*o.y/d.y)}
+canvas.addEventListener('pointermove',e=>{cursor={x:e.clientX,y:e.clientY};aimAtCursor()},true);
+canvas.addEventListener('pointerdown',e=>{if(!S||!S.aim||e.button!==0)return;e.stopImmediatePropagation();e.preventDefault();cursor={x:e.clientX,y:e.clientY};aimAtCursor();placeLB()},true);
 canvas.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY};canvas.setPointerCapture(e.pointerId)});
 canvas.addEventListener('pointermove',e=>{if(!drag)return;cam.yaw-=(e.clientX-drag.x)*0.006;cam.pitch=Math.min(1.5,Math.max(0.12,cam.pitch+(e.clientY-drag.y)*0.005));drag={x:e.clientX,y:e.clientY}});
 canvas.addEventListener('pointerup',()=>drag=null);
@@ -157,6 +163,7 @@ function tick(now){
   scene.fog.near=Math.max(60,cam.dist+40);scene.fog.far=scene.fog.near+70;
   camera.lookAt(me.x,1.2,me.z);
   if((uiT+=rdt)>0.05){uiT=0;renderUI()}
+  aimAtCursor();
   renderer.render(scene,camera);requestAnimationFrame(tick);
 }
 idle();requestAnimationFrame(tick);

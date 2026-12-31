@@ -1027,7 +1027,7 @@ function setupP5(){
         if(got.length&&got[0]!==f)fail(got[0],`站到擋槍位（這次由 ${f} 擋）`);if(got.length<Math.min(3,alive().length))got.forEach(r=>fail(r,'星靈之劍分攤人數不足'))});
       aoe(t+1.6,L(O,lineAt(s),2.5,22),'沒離開殘留的直線',{pre:1.5,col:0xff6060})}
     cur={...now};for(const f of BLOCK[k])cur[f]=1-now[f]});
-  cast(94,10,'潘朵拉魔盒');go(ROLES,92,r=>polar(BASE[r],3));tip(ROLES,92,'潘朵拉魔盒：坦克極限技（之後重複前面的機制）');
+  cast(94,10,'潘朵拉魔盒');go(ROLES,92,r=>polar(BASE[r],3));tip(ROLES,92,'潘朵拉魔盒：坦克 Limit Break（之後重複前面的機制）');
 }
 
 // ===== 操作 =====
