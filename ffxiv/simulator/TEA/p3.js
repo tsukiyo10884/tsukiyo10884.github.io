@@ -1,5 +1,5 @@
 // 絕亞 P3：時停、一運（時空潛行陣列）、二運（次元斷絕陣列）
-// 打法照繁中服：時停和一運是魚子醬的野隊打法（BV1hT411R7RF），二運是 34 固定（youtube 3wtfeXognIY）。
+// 打法：一運照 Tuufless 的圖解（ffxiv.tuufless.com/elemental/tea/03_alex_prime）、範圍對照 BossMod；時停照繁中服魚子醬的野隊打法（BV1hT411R7RF），二運是 34 固定（youtube 3wtfeXognIY）。
 // 秒數照公開時間軸（cactbot）並對過繁中服實戰錄影（youtube Otsh-H4K2Kg、-qZuKaJswd8、szQ-iL2zLSk），範圍大小和場地上的位置是照攻略俯視圖估的。
 'use strict';
 window.TEA_P3 = api => {
@@ -7,16 +7,18 @@ window.TEA_P3 = api => {
   const CFG = {...api.CFG,
     // 時停：近線最遠、遠線最近、飛機順劈與噴火的半角
     NEAR_MAX: 11, FAR_MIN: 30, STASIS_CLEAVE_HALF: 38, CLEAVE_LEN: 40,
-    // 一運：綠球爆炸、黃圈半徑、黃圈間距、離真心最近、距離衰減、噴火半角與長度、集團罪分攤、十字半寬、順劈半角
-    ORB_R: 4.5, YELLOW_R: 3.5, YELLOW_GAP: 7, HEART_GAP: 4, HEART_SAFE: 21, FLARE_HALF: 26, FLARE_LEN: 34, STACK_R: 5, CROSS_HW: 7, SWORD_HALF: 42,
-    // 二運：藍泉半徑（場地半徑的比例）、末世宣言半角與長度、奇數劍半角與長度、衝鋒半寬、面向容許角度、淨化射線分攤
-    PUD: 0.3, APOC_HALF: 18, APOC_LEN: 46, DICE_HALF: 45, DICE_LEN: 16, CHARGE_HW: 2.5, FACE_OK: 55, RAY_R: 6,
+    // 時停解鎖後兩王一刀一刀依序放（cactbot：505.1／506.1／507.2 阿爾法劍、505.2／507.4 大火炎放射，讀條起點 500）
+    SWORDS: [0, 1, 2.1], FLARES: [0.1, 2.3],
+    // 一運：綠球爆炸、結晶半徑、結晶間距、真心碰得到的偏移、結晶爆炸安全距離、噴火半角與長度、集團罪分攤、十字半寬、順劈半角
+    ORB_R: 6, YELLOW_R: 5, YELLOW_GAP: 10, HEART_REACH: 7.5, CRY_SAFE: 13, FLARE_HALF: 45, FLARE_LEN: 34, STACK_R: 5, CROSS_HW: 8, SWORD_HALF: 45,
+    // 二運：藍泉半徑（三次判定依序縮小，照 BossMod）、末世宣言半角與長度、奇數劍半角與長度、衝鋒半寬、面向容許角度、淨化射線分攤
+    PUD: [8, 6, 3], APOC_HALF: 36, APOC_LEN: 31, DICE_HALF: 45, DICE_LEN: 16, CHARGE_HW: 2.5, FACE_OK: 55, RAY_R: 6,
   };
   const T = {
-    stasis: {STOP: 9.4, LINK: 12.5, CLEAVE: 13.3, RELEASE: 18.6, END: 20},
+    stasis: {STOP: 9.4, LINK: 12.5, CLEAVE: 14.5, RELEASE: 18.6, END: 20},
     inception: {
-      SPAWN: 9.5, TETHER: 11.5, LINE_OFF: 14.6, CIRCLE_SHOW: 19.5, CIRCLE: 24.3, ORB: 26.3, HEART: 24.9, PROX: 30.9,
-      FLARE: [36.8, 38.9, 41.0], DEBUFF: 42.3, JUDGE: 55, PLANE: 55.2, SWORD: 60, JUMP: 65, END: 67,
+      SPAWN: 9.5, TETHER: 11.5, ORB_MOVE: 15.6, LINE_OFF: 21.5, CIRCLE_SHOW: 19.5, CIRCLE: 24.3, ORB: 26.3, HEART: 24.9, PROX: 30.9,
+      FLARE: [36.8, 38.9, 41.0], DEBUFF: 42.3, JUDGE: 55, PLANE: 55.5, SWORD: [61.4, 62.5, 63.6], JUMP: 64.8, END: 67,
     },
     wormhole: {
       VANISH: 8, NUM: 16.3, PUDDLE: 20.4, CHAKRAM: 17, SPREAD: 19.5, CHAKRAM_HIT: 25, JUMP: 26.5,
@@ -87,18 +89,22 @@ window.TEA_P3 = api => {
       s.frozen = s.t >= STOP && s.t < RELEASE;
       put(al, F(0, -1.12), Math.PI);
       if (s.t >= 0.5) { put(cc, F(cs * 0.33, -0.02), cs < 0 ? Math.PI / 2 : -Math.PI / 2); put(bj, F(-cs * 0.33, -0.02), cs < 0 ? -Math.PI / 2 : Math.PI / 2); }
+      const pair = k => ROLES.filter(r => s.tag[r] === k);
+      // 近線、遠線兩人之間的連線，判定完就消失
+      for (const [k, col] of [['near', 0x49c8ff], ['far', 0xff4a70]]) {
+        const [a, b] = pair(k);
+        if (s.t >= 1 && s.t < LINK + 0.8) api.line(k, A[a], A[b], col); else drop(k);
+      }
       at('link', LINK, () => {
-        const pair = k => ROLES.filter(r => s.tag[r] === k);
         const near = pair('near'), far = pair('far');
         for (const r of near) if (dist(A[near[0]], A[near[1]]) > CFG.NEAR_MAX) fail(r, '近線距離太遠');
         for (const r of far) if (dist(A[far[0]], A[far[1]]) < CFG.FAR_MIN) fail(r, '遠線距離太近');
         for (const r of pair('bolt')) flash(new THREE.CircleGeometry(1.2, 24), 0xff6040, A[r].x, A[r].z, 0, 1);
       });
-      at('cleave', CLEAVE, () => {
-        const three = nearest(cc, 3), two = nearest(bj, 2);
-        cleaves(cc, three, CFG.STASIS_CLEAVE_HALF, '阿爾法劍');
-        cleaves(bj, two, CFG.STASIS_CLEAVE_HALF, '大火炎放射', 0xff6020);
-      });
+      // 飛機由近到遠砍最近的三人、正義號噴最近的兩人；目標在第一下時決定
+      at('aim', CLEAVE, () => { s.three = nearest(cc, 3); s.two = nearest(bj, 2); });
+      CFG.SWORDS.forEach((dt, i) => at('sword' + i, CLEAVE + dt, () => cleaves(cc, [s.three[i]], CFG.STASIS_CLEAVE_HALF, '阿爾法劍')));
+      CFG.FLARES.forEach((dt, i) => at('flare' + i, CLEAVE + dt, () => cleaves(bj, [s.two[i]], CFG.STASIS_CLEAVE_HALF, '大火炎放射', 0xff6020)));
     },
     summary() {
       const s = S(), who = k => ROLES.filter(r => s.tag[r] === k).join('＋');
@@ -117,23 +123,43 @@ window.TEA_P3 = api => {
   // ===================== 一運 =====================
   // 0 秒讀條「時空潛行陣列」（劍與超級跳的判定點在錄影裡沒認準）。亞歷山大出現在某個正點，以下「上下左右」都是面向它看
   const I = T.inception;
-  const SPOTS = [[-0.26, 0.36], [0.26, 0.36], [-0.26, 0.73], [0.26, 0.73]]; // 四個黃圈的固定位置
-  const ORBS = [[-1.05, -0.25], [-1.12, 0.12], [1.0, 0.45], [0.8, 0.75]]; // 左兩顆（正義號側）、右兩顆（飛機側）
-  const SPLIT = [[0.64, -0.64], [0.83, 0.28], [-0.64, -0.64], [-0.83, 0.28]]; // 對應上面四顆球的拉線人就位點：交叉到另一邊
+  const SPOTS = [[-0.28, 0.33], [0.28, 0.33], [-0.28, 0.87], [0.28, 0.87]]; // 四個結晶的固定位置（正方形，在亞歷山大對面）
+  // 以下座標：面向亞歷山大，x 向右、z 向後（亞歷山大在 -z）。綠球出現的位置：一側偏上兩顆、另一側偏下兩顆，順序是[左上側, 左下側, 右上側, 右下側]
+  const ORBS = up => up < 0 ? [[-0.70, -0.39], [-0.81, -0.05], [0.81, 0.09], [0.70, 0.42]] : [[-0.81, 0.09], [-0.70, 0.42], [0.70, -0.39], [0.81, -0.05]];
+  const RED = side => [side * 0.65, -0.65];        // 亞歷山大兩側的紅點
+  const NEAR = side => [side * 0.50, -0.735];      // 紅點往上一格
+  const SIDE = side => [side * 0.91, 0];           // 正左／正右
   const G = (x, z, d) => rot(F(x, z), d);
+  // 噴火每一下都點當下最近的人：兩坦輪流靠近、吃完退開，最後人群靠近（正義號在左右的 b 側）
+  const FLARE_AT = {MT: [[0.92, 0.29], [0.78, 0.58], [0.78, 0.58]], ST: [[0.58, 0.02], [0.74, 0], [0.50, 0.45]]};
+  // 電腦隊友看到預兆（或上一下判定）後，過一下才起步，而且用走的不開疾跑
+  const REACT = 0.6;
+  // 愛心（永遠面向鏡頭）
+  function heart(col) {
+    const c = document.createElement('canvas'); c.width = c.height = 128;
+    const g = c.getContext('2d');
+    g.beginPath(); g.moveTo(64, 116);
+    g.bezierCurveTo(-18, 62, 16, -4, 64, 34); g.bezierCurveTo(112, -4, 146, 62, 64, 116);
+    g.fillStyle = col; g.fill(); g.lineWidth = 6; g.strokeStyle = '#fff'; g.stroke();
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({map: new THREE.CanvasTexture(c), depthWrite: false}));
+    sp.scale.set(4.5, 4.5, 1); sp.position.y = 2.5;
+    const o = new THREE.Group(); o.add(sp); scene.add(o); return o;
+  }
   const inception = {
-    id: 'p3b', label: 'P3 一運（時空潛行陣列）', strat: '魚子醬野隊打法', floor: 'p3', end: I.END,
-    segs: [[0, '拉線與放圈'], [I.PROX + 0.2, '噴火'], [I.DEBUFF, '後半點名'], [I.PLANE, '順劈與超級跳']],
+    id: 'p3b', label: 'P3 一運（時空潛行陣列）', strat: 'Tuufless 打法', floor: 'p3', end: I.END,
+    segs: [[0, '拉線與結晶'], [I.PROX + 0.2, '噴火'], [I.DEBUFF, '後半點名'], [I.PLANE, '順劈與超級跳']],
     enemies: P3ENEMY,
     casts: [[0, 4.5, '時空潛行陣列', 'al'], [15.5, 3, '審判結晶', 'al'], [42.2, 5, '時空潛行', 'al'], [60.9, 4, '超級跳躍', 'bj']],
     setup() {
       const all = shuffle(ROLES), tether = all.slice(0, 4), circ = all.slice(4);
       const stackD = pick(DPS), rest = shuffle(DPS.filter(r => r !== stackD)), farD = rest[0], bolts = rest.slice(1, 3);
       const farT = pick(['MT', 'ST']);
-      return {dir: (Math.random() * 4 | 0) * 90, ref: (Math.random() * 4 | 0) * 90, tether, circ, stackD, farD, farT, bolts, spotOf: {}, orbHit: {}};
+      const turn = () => (Math.random() * 4 | 0) * 90;
+      return {dir: turn(), ref: turn(), bjd: turn(), bjs: Math.random() < 0.5 ? -1 : 1, up: Math.random() < 0.5 ? -1 : 1,
+        tether, circ, stackD, farD, farT, bolts, spotOf: {}, orbHit: {}, burnt: {}};
     },
     home(r) { const i = ROLES.indexOf(r); return P((i - 3.5) * 1.3, 3); },
-    // 黃圈先到先得：玩家站到哪個點，電腦補剩下的
+    // 結晶位置先到先得：玩家站到哪個點，電腦補剩下的
     spots() {
       const s = S(), me = api.myRole, taken = {};
       if (s.circ.includes(me) && !auto()) {
@@ -145,52 +171,65 @@ window.TEA_P3 = api => {
       for (const r of s.circ) if (taken[r] === undefined) taken[r] = free.shift();
       return taken;
     },
-    plan(r, t) {
-      const s = S(), d = s.dir, ti = s.tether.indexOf(r), ci = s.circ.indexOf(r);
+    // 拉線：左邊的球往右拉、右邊的球往左拉；同一側兩顆裡，靠亞歷山大那顆的人之後往下走到正側邊
+    pull(i) { const side = i < 2 ? 1 : -1; return {side, down: i % 2 === 0, end: i % 2 === 0 ? SIDE(side) : NEAR(side)}; },
+    plan(r, t) { return {...this.route(r, t), walk: true}; },
+    route(r, t) {
+      const s = S(), d = s.dir, ti = s.tether.indexOf(r), b = s.bjs;
       if (t < I.SPAWN) return {pos: this.home(r)};
-      // 前半：拉線的交叉拉到紅點，放圈的四人站亞歷山大對面
-      if (t < I.PROX + 0.2) {
-        if (ti >= 0) return {pos: t < I.LINE_OFF ? G(ti < 2 ? 0.25 : -0.25, -0.62, d) : G(...SPLIT[ti], d)};
-        const q = SPOTS[this.spots()[r]];
-        return {pos: t < I.CIRCLE + 0.3 ? G(q[0], q[1], d) : G(q[0], -0.45, d)};
-      }
-      if (t < I.DEBUFF) { // 噴火：雙 T 在正義號面前引導，其他人貼邊到正義號和亞歷山大之間的紅點
-        if (r === 'MT') return {pos: G(-0.78, 0, d)};
-        if (r === 'ST') return {pos: G(-0.72, 0.5, d)};
-        const q = G(-0.66, -0.66, d), cur = angOf(A[r].x, A[r].z), goal = angOf(q.x, q.z);
-        if (Math.hypot(A[r].x, A[r].z) > 9 && angDiff(cur, goal) > 0.55) { // 沿著場邊繞，別從正義號前面穿過去
-          const step = ((goal - cur + 3 * Math.PI) % (2 * Math.PI)) - Math.PI;
-          return {pos: polar((cur + Math.sign(step) * 0.5) / D2R, R * 0.92)};
+      const party = G(b * 0.56, -0.66, d); // 人群：亞歷山大側、靠正義號那邊
+      if (t < I.PROX + REACT) {
+        if (ti >= 0) {
+          const p = this.pull(ti);
+          if (t < I.TETHER + REACT) return {pos: this.home(r)};
+          if (t < I.ORB_MOVE + REACT) return {pos: G(...RED(p.side), d)};
+          return {pos: t < I.ORB + REACT ? G(...p.end, d) : party};
         }
-        return {pos: q};
+        if (t < I.CIRCLE_SHOW + REACT) return {pos: G((s.circ.indexOf(r) - 1.5) * 0.08, 0.6, d)}; // 先退到後半場，不擋綠球
+        const q = SPOTS[this.spots()[r]];
+        return {pos: t < I.CIRCLE + REACT ? G(q[0], q[1], d) : party};
       }
-      const e = s.ref; // 後半以真心飛走的方向為上
-      if (t < I.PLANE) {
+      if (t < I.DEBUFF + 1) {
+        const k = t < I.FLARE[0] + 0.4 ? 0 : t < I.FLARE[1] + 0.4 ? 1 : 2, q = FLARE_AT[r];
+        if (q) return {pos: G(b * q[k][0], q[k][1], d)};
+        return {pos: k < 2 ? party : G(b * 0.74, -0.30, d)};
+      }
+      const e = s.ref; // 後半面向亞歷山大分左右
+      if (t < I.JUDGE + 1.2) {
         const left = TANK(r) || r === s.stackD, i = (left ? ['MT', 'ST', s.stackD] : ROLES.filter(o => !TANK(o) && o !== s.stackD)).indexOf(r);
-        return {pos: G(left ? -0.95 : 0.95, left ? (i - 1) * 0.08 : (i - 2) * 0.09, e)};
+        return {pos: G(left ? -0.92 : 0.9, left ? 0.08 + (i - 1) * 0.06 : -0.08 + (i - 2) * 0.07, e)};
       }
-      // 飛機在場中順劈最近三人，ST 到右側場邊引超級跳
-      if (r === 'ST') return {pos: F(0.95, 0)};
-      if (t < I.SWORD + 0.4) {
-        if (r === 'H1') return {pos: F(0, -0.2)};
-        if (r === 'H2') return {pos: F(0, 0.2)};
-        if (r === s.farD) return {pos: F(-0.16, 0)};
-        return {pos: F(0.34, 0)};
-      }
-      return {pos: F(-0.14, 0)};
+      // 順劈與超級跳：以正義號在左為基準（bjd 轉到實際方向）
+      const H = (x, z) => G(x, z, s.bjd);
+      if (r === 'ST') return {pos: H(0.9, 0)};
+      if (r === 'H1') return {pos: H(0, -0.17)};
+      if (r === 'H2') return {pos: H(0, 0.17)};
+      if (r === s.farD) return {pos: H(-0.18, 0)};
+      return {pos: t < I.SWORD[1] + 0.3 ? H(0.5, 0) : H(0, 0.42)};
     },
     todo(r, t) {
       const s = S(), ti = s.tether.indexOf(r);
       if (t < I.SPAWN) return '等亞歷山大出現，面向它分左右';
       if (t < I.PROX + 0.2) {
-        if (ti >= 0) return t < I.LINE_OFF ? `拉線：球在${ti < 2 ? '左' : '右'}邊，往${ti < 2 ? '右' : '左'}邊靠近亞歷山大交叉拉線` : '到紅點就位，等球撞到自己再走';
-        return t < I.CIRCLE + 0.3 ? '黃圈：到亞歷山大對面的四個位置之一（先到先得），圈不能互碰' : '開疾跑往亞歷山大方向跑';
+        if (ti >= 0) {
+          const p = this.pull(ti), side = p.side > 0 ? '右' : '左';
+          if (t < I.ORB_MOVE + 0.5) return `拉線：到亞歷山大${side}邊的紅點等綠球移動`;
+          if (t < I.ORB + 0.3) return p.down ? `往下走到正${side}邊（別往亞歷山大對面走）` : '紅點往上一格，等球撞到自己';
+          return '往人群集合（亞歷山大側、靠正義號）';
+        }
+        return t < I.CIRCLE + 0.3 ? '結晶：到亞歷山大對面的正方形四個位置之一，圈不能重疊' : '放完往亞歷山大側靠正義號的人群跑';
       }
-      if (t < I.DEBUFF) return TANK(r) ? `${r}：到正義號面前${r === 'MT' ? '紅點' : '紅點下方'}引導噴火` : '貼邊到正義號和亞歷山大之間的紅點';
-      if (t < I.PLANE) return TANK(r) ? '到左側場邊（以真心飛走處為上），和集合罪分攤' : r === s.stackD ? '集團罪：左側場邊和雙 T 分攤' : '右側貼邊';
-      if (r === 'ST') return '到 B 點場邊引導超級跳';
-      if (t < I.SWORD + 0.4) return r === 'H1' ? '飛機靠 A 側引導順劈' : r === 'H2' ? '飛機靠 C 側引導順劈' : r === s.farD ? '飛機左側引導順劈' : '飛機和 B 點之間待機';
-      return '往飛機左側集合，避開超級跳';
+      if (t < I.DEBUFF) {
+        const k = t < I.FLARE[0] ? 0 : t < I.FLARE[1] ? 1 : 2;
+        if (r === 'MT') return ['噴火第一下：你要離正義號最近', '吃完退開，讓 ST 靠近', '留在遠處，第三下給人群'][k];
+        if (r === 'ST') return ['噴火第一下給 MT：先站遠一點', '噴火第二下：上前，你要最近', '吃完退開，讓人群靠近'][k];
+        return ['噴火第一下給 MT：待在遠處', '噴火第二下給 ST：待在遠處', '噴火第三下：人群一起靠近正義號'][k];
+      }
+      if (t < I.JUDGE + 0.3) return TANK(r) ? '左側貼邊（面向亞歷山大），和集團罪分攤' : r === s.stackD ? '集團罪：左側和雙 T 分攤' : '右側貼邊';
+      if (r === 'ST') return '到正義號對面場邊，站最遠引超級跳';
+      if (r === 'H1' || r === 'H2') return `站在巡航${r === 'H1' ? '北' : '南'}側引導順劈`;
+      if (r === s.farD) return '站在巡航靠正義號那側引導順劈';
+      return t < I.SWORD[1] + 0.1 ? '站在巡航和 ST 之間' : '往南躲超級跳';
     },
     marks(r) {
       const s = S(), t = s.t;
@@ -202,52 +241,65 @@ window.TEA_P3 = api => {
       return out;
     },
     update() {
-      const s = S(), d = s.dir, t = s.t;
+      const s = S(), d = s.dir, t = s.t, b = s.bjs;
       if (t < 2) put(al, F(0, -0.25), Math.PI);
       else if (t >= I.SPAWN && t < I.DEBUFF) put(al, G(0, -1.12, d), look(G(0, -1.12, d), P(0, 0)));
       else al.g.visible = false;
-      if (t >= I.SPAWN && t < I.DEBUFF) { put(bj, G(-1.1, 0, d), look(G(-1.1, 0, d), P(0, 0))); put(cc, G(1.12, 0, d), look(G(1.12, 0, d), P(0, 0))); }
+      if (t >= I.SPAWN && t < I.DEBUFF) { put(bj, G(b * 1.08, 0, d), look(G(b, 0, d), P(0, 0))); put(cc, G(-b * 1.1, 0, d), look(G(-b, 0, d), P(0, 0))); }
       // 綠球和連線
       if (t >= I.TETHER && t < I.ORB + 3) s.tether.forEach((r, i) => {
         if (s.orbHit[i]) return;
-        const from = G(...ORBS[i], d), k = Math.max(0, Math.min(1, (t - I.LINE_OFF - 1) / (I.ORB - I.LINE_OFF - 1)));
+        const from = G(...ORBS(s.up)[i], d), k = Math.max(0, Math.min(1, (t - I.ORB_MOVE) / (I.ORB - I.ORB_MOVE)));
         const p = P(from.x + (A[r].x - from.x) * k, from.z + (A[r].z - from.z) * k);
         at2(prop('orb' + i, () => api.orb(1.1, 0x49e8b0)), p);
         if (t < I.LINE_OFF) api.line('tether' + i, from, A[r], 0x7be34a); else drop('tether' + i);
+        if (k > 0 && k < 1) for (const o of s.circ) if (!s.dead[o] && dist(A[o], p) < 1.6) fail(o, '被移動中的綠球撞到');
         if (k >= 1) {
           s.orbHit[i] = true; drop('orb' + i); flash(new THREE.CircleGeometry(CFG.ORB_R, 40), 0x49e8b0, A[r].x, A[r].z, 0, 1);
           for (const o of within(A[r], CFG.ORB_R)) if (o !== r) fail(o, `被拉給 ${r} 的綠球炸到`);
         }
       });
-      // 黃圈
+      // 結晶
       if (t >= I.CIRCLE_SHOW && t < I.CIRCLE) s.circ.forEach((r, i) => at2(prop('yc' + i, () => circle(CFG.YELLOW_R, 0xffc040, 0.35)), A[r]));
       at('circle', I.CIRCLE, () => {
         const ps = s.circ.map(r => P(A[r].x, A[r].z));
-        s.circ.forEach((r, i) => { drop('yc' + i); at2(prop('cry' + i, () => circle(CFG.YELLOW_R, 0x5a50d0, 0.45)), ps[i]); });
-        for (let i = 0; i < 4; i++) for (let j = i + 1; j < 4; j++) if (dist(ps[i], ps[j]) < CFG.YELLOW_GAP) wipe(`${s.circ[i]} 和 ${s.circ[j]} 的黃圈碰到了 → 全滅`);
-        for (let i = 0; i < 4; i++) if (dist(ps[i], G(0, 1, d)) < CFG.HEART_GAP) wipe(`${s.circ[i]} 的黃圈放得太靠近真心 → 全滅`);
+        s.crystals = ps;
+        s.circ.forEach((r, i) => { drop('yc' + i); at2(prop('cry' + i, () => circle(CFG.YELLOW_R, 0x8a40e0, 0.5)), ps[i]); });
+        for (let i = 0; i < 4; i++) for (let j = i + 1; j < 4; j++) if (dist(ps[i], ps[j]) < CFG.YELLOW_GAP - 0.4) {
+          flash(new THREE.CircleGeometry(R * 1.3, 64), 0xc060ff, 0, 0, 0, 1.6, 0.8);
+          wipe(`${s.circ[i]} 和 ${s.circ[j]} 的紫圈重疊，大爆炸 → 全滅`);
+        }
+        ps.forEach((p, i) => { const q = rot(p, -d); if (Math.abs(q.x) > CFG.HEART_REACH || q.z < 0) wipe(`${s.circ[i]} 的結晶放得太偏，真心碰不到 → 全滅`); });
       });
-      at('cryoff', I.PROX, () => [0, 1, 2, 3].forEach(i => drop('cry' + i)));
-      // 真心：出現在亞歷山大對面場邊
-      if (t >= I.HEART && t < I.DEBUFF - 1) at2(prop('heart', () => api.orb(1.4, t < I.PROX ? 0xff4060 : 0xffd040)), G(0, 1, d));
+      // 真心：從亞歷山大對面出現，穿過四個結晶
+      if (t >= I.HEART && t < I.DEBUFF - 1) {
+        const k = Math.min(1, (t - I.HEART) / (I.PROX - I.HEART));
+        at2(prop(t < I.PROX ? 'heart' : 'heart2', () => heart(t < I.PROX ? '#ff6fb4' : '#ffcc30')), G(0, 1 - 0.65 * k, d));
+      }
       at('prox', I.PROX, () => {
-        const h = G(0, 1, d); flash(new THREE.RingGeometry(1, 22, 64), 0xff4060, h.x, h.z, 0, 0.8, 0.4);
-        for (const r of alive()) if (dist(A[r], h) < CFG.HEART_SAFE) fail(r, '離真心太近，吃到距離衰減傷害（要往亞歷山大那半場）');
         drop('heart');
+        for (const p of s.crystals || []) flash(new THREE.RingGeometry(1, CFG.CRY_SAFE, 48), 0xb070ff, p.x, p.z, 0, 0.8, 0.35);
+        for (const r of alive()) if ((s.crystals || []).some(p => dist(A[r], p) < CFG.CRY_SAFE)) fail(r, '結晶爆炸時離太近（要到亞歷山大那半場）');
+        [0, 1, 2, 3].forEach(i => drop('cry' + i));
       });
-      at('gold', I.PROX + 0.05, () => at2(prop('heart2', () => api.orb(1.4, 0xffd040)), G(0, 1, d)));
+      // 大火炎放射：每一下都點當下最近的人
       I.FLARE.forEach((ft, i) => at('flare' + i, ft, () => {
         const who = nearest(bj, 1)[0]; if (!who) return;
         const dir = look(bj, A[who]); cone(bj, dir, CFG.FLARE_HALF, CFG.FLARE_LEN, 0xff6020);
-        if (!TANK(who)) fail(who, '引到正義號噴火（要讓坦克站最近）');
-        for (const o of alive()) if (o !== who && inCone(A[o], bj, dir, CFG.FLARE_HALF, CFG.FLARE_LEN)) fail(o, '被大火炎放射燒到');
+        const hit = alive().filter(o => o === who || inCone(A[o], bj, dir, CFG.FLARE_HALF, CFG.FLARE_LEN));
+        if (i < 2) {
+          if (!TANK(who)) fail(who, `第 ${i + 1} 下噴火要由坦克吃`);
+          for (const o of hit) if (o !== who) fail(o, '被坦克的大火炎放射燒到');
+        } else if (TANK(who)) fail(who, '第三下噴火要給人群');
+        for (const o of hit) { if (s.burnt[o]) fail(o, '噴火吃了第二次'); s.burnt[o] = true; }
       }));
       at('heartoff', I.DEBUFF, () => drop('heart2'));
-      if (t >= I.DEBUFF && t < I.PLANE) {
+      if (t >= I.DEBUFF && t < I.JUDGE + 1) {
         const from = G(0, -0.98, s.ref);
-        at2(prop('heart3', () => api.orb(1.4, 0xffd040)), from);
+        at2(prop('heart3', () => heart('#ffcc30')), from);
         if (t >= I.DEBUFF + 6) put(al, G(0, -1.12, s.ref), look(G(0, -1, s.ref), P(0, 0)));
-      }
+      } else drop('heart3');
+      if (t >= I.DEBUFF && t < I.JUDGE + 0.8) api.line('farline', A[s.farT], A[s.farD], 0xff4a70); else drop('farline');
       at('judge', I.JUDGE, () => {
         const e = s.ref, q = p => rot(p, -e);
         const hit = within(A[s.stackD], CFG.STACK_R);
@@ -258,10 +310,12 @@ window.TEA_P3 = api => {
         for (const r of alive()) { const p = q(A[r]); if (Math.abs(p.x) < CFG.CROSS_HW || p.z < -R + CFG.CROSS_HW) fail(r, '吃到亞歷山大的十字聖禮'); }
         for (const r of s.bolts) flash(new THREE.CircleGeometry(1.2, 24), 0xff6040, A[r].x, A[r].z, 0, 1);
       });
-      if (t >= I.PLANE) { drop('heart3'); put(cc, P(0, 0), -Math.PI / 2); }
-      at('sword', I.SWORD, () => cleaves(cc, nearest(cc, 3), CFG.SWORD_HALF, '阿爾法劍'));
+      if (t >= I.JUDGE + 0.5) { put(cc, P(0, 0), look(P(0, 0), G(-1, 0, s.bjd))); if (t < I.JUMP) put(bj, G(-1.05, 0, s.bjd), look(G(-1, 0, s.bjd), P(0, 0))); }
+      // 阿爾法劍：點最近三人，藍線 DPS → 南 → 北依序砍
+      at('aimsword', I.SWORD[0], () => { const three = nearest(cc, 3), rank = r => r === s.farD ? 0 : A[r] && rot(A[r], -s.bjd).z > 0 ? 1 : 2; s.three = three.sort((x, y) => rank(x) - rank(y)); });
+      I.SWORD.forEach((st, i) => at('sword' + i, st, () => { if (s.three[i]) cleaves(cc, [s.three[i]], CFG.SWORD_HALF, '阿爾法劍'); }));
       at('jump', I.JUMP, () => {
-        const far = nearest(cc, 8).pop(); if (!far) return;
+        const far = nearest(bj, 8).pop(); if (!far) return;
         const p = P(A[far].x, A[far].z); flash(new THREE.CircleGeometry(CFG.JUMP_R, 48), 0xff5030, p.x, p.z, 0, 1.2); put(bj, p);
         if (!TANK(far)) fail(far, '超級跳引到自己（要讓 ST 站最遠）');
         for (const o of within(p, CFG.JUMP_R)) if (o !== far) fail(o, '被超級跳躍波及');
@@ -269,32 +323,37 @@ window.TEA_P3 = api => {
     },
     summary() {
       const s = S();
-      return `本次：拉線 ${s.tether.join('／')}、黃圈 ${s.circ.join('／')}、集團罪 ${s.stackD}、遠線 ${s.farT}＋${s.farD}、電 ${s.bolts.join('／')}`;
+      return `本次：拉線 ${s.tether.join('／')}、結晶 ${s.circ.join('／')}、集團罪 ${s.stackD}、遠線 ${s.farT}＋${s.farD}、電 ${s.bolts.join('／')}`;
     },
-    guide: `<h3>拉線與黃圈（面向亞歷山大看左右，正義號在左、飛機在右）</h3><ul>
-<li>拉線四人：球在左邊的往右上、球在右邊的往左上交叉拉線；線消失後到亞歷山大兩側的紅點就位，等球撞到自己再走</li>
-<li>黃圈四人：站亞歷山大對面的 2×2 四個位置（先到先得），圈不能互碰；放完開疾跑往亞歷山大方向跑，避開真心的距離衰減</li></ul>
-<h3>噴火</h3><ul><li>MT 到正義號面前的紅點、ST 在下方引導；其他人處理完貼邊到正義號和亞歷山大之間的紅點</li></ul>
-<h3>後半（以真心飛走的方向為上）</h3><ul>
+    guide: `<h3>拉線與結晶（面向亞歷山大看左右；正義號、飛機在哪一側是隨機的）</h3><ul>
+<li>拉線四人：一律先到球對面那側、亞歷山大旁的紅點等。綠球開始移動後，同一側兩人中靠亞歷山大那顆球的人往下走到正側邊，另一人在紅點往上一格；不要往亞歷山大對面走，綠球會撞到放結晶的人</li>
+<li>結晶四人：在亞歷山大對面排成正方形（先到先得），圈不能重疊，也不能太偏（真心要碰得到）；放完往亞歷山大那半場跑</li></ul>
+<h3>噴火</h3><ul><li>正義號每一下都點當下最近的人，共三下：MT 先靠近吃第一下後退開，ST 上前吃第二下後退開，最後人群一起靠近吃第三下。兩下坦克的扇形只能打到自己，每人只能吃一次</li></ul>
+<h3>後半（面向亞歷山大）</h3><ul>
 <li>雙 T 和集團罪 DPS 左側貼邊分攤，其餘（雙補、遠線、電）右側貼邊</li>
-<li>飛機回場中：H1 靠 A、H2 靠 C、遠線 DPS 靠左引導三刀，其他人站飛機和 B 點之間；ST 到 B 點場邊引超級跳，落地前大家往左側靠</li></ul>`,
+<li>飛機在場中：雙補在南北、藍線 DPS 靠正義號那側引導三刀；ST 站正義號對面場邊引超級跳；其他人先在飛機和 ST 之間，南邊那刀砍完往南躲</li></ul>`,
   };
 
   // ===================== 二運 =====================
   // 亞歷山大固定在南（C 點外）。飛機和正義號在北側左右。奇數走西、偶數走東
   const W = T.wormhole;
   // 懺悔之間（藍泉）西、東各一個：靠正義號對面那一側偏下（正義號在東北時西高東低，西北時左右鏡射）
-  const pudAt = j => [F(-0.53, -0.23 * j), F(0.53, 0.23 * j)], PUD_R = CFG.PUD * R;
+  const pudAt = j => [F(-0.53, -0.23 * j), F(0.53, 0.23 * j)];
   const DICE_AT = {1: [-0.65, -0.65], 2: [0.65, -0.65], 3: [-0.62, 0.62], 4: [0.62, 0.62]};
   function lane(n, j) { // 編號 n 的移動路線 [[秒, 位置]]；j：正義號在東北 1、西北 -1
     const side = n % 2 ? -1 : 1, mid = F(side * 0.94, 0), pud = pudAt(j)[n % 2 ? 0 : 1], center = P(side * 1.2, n > 4 ? 1.2 : -1.2);
-    const bait = j > 0 ? 2 : 1; // 和超級跳落點斜對角的人，原地多引導末世宣言
+    // 超級跳落點（末世宣言從那裡朝場中掃）：第一次藍泉要站在泉內遠離扇形的那一側
+    const land = F(-0.59 * j, 0.59), soak1 = (() => {
+      const l = Math.hypot(land.x, land.z), ax = -land.x / l, az = -land.z / l;
+      const k = Math.sign(ax * (pud.z - land.z) - az * (pud.x - land.x)) * 7;
+      return P(pud.x - az * k, pud.z + ax * k);
+    })();
     const early = {5: F(-0.83, -0.46), 6: F(0.83, -0.46), 7: F(-0.91, -0.31), 8: F(0.91, -0.31)};
     const L = [[0, center]];
     const add = (t, p) => L.push([t, p]);
     if (n <= 2) {
       add(W.SPREAD, F(...DICE_AT[n]));
-      add(n === bait ? W.APOC + 0.1 : W.DICE[1] + 0.2, mid);
+      add(W.DICE[1] + 0.2, mid);
       add(W.APOC + 6.6, pud);
     } else if (n <= 4) {
       const [x, z] = DICE_AT[n];
@@ -304,7 +363,7 @@ window.TEA_P3 = api => {
     } else if (n <= 6) {
       add(W.SPREAD, early[n]);
       add(W.CHAKRAM_HIT + 0.3, mid);
-      add(W.CHAKRAM_HIT + 3.4, pud);
+      add(W.CHAKRAM_HIT + 3.4, soak1);
       add(W.TOWER[0] + 0.2, F(side * 0.65, -0.65));
     } else {
       add(W.SPREAD, early[n]);
@@ -349,10 +408,10 @@ window.TEA_P3 = api => {
       if (t < W.SPREAD) return me + '場中引導戰輪成十字';
       if (t > W.STACK + 0.3) return t > W.ENUM + 0.2 ? '計數：被點的兩名 DPS 分兩邊，各三人' : '場中分攤淨化射線';
       const hit = W.DICE[n - 1], kb = t > hit - 4 && t <= hit ? '・按防擊退！' : '', face = odd && t <= hit ? '，面向場外' : '';
-      if (n <= 2) return me + (t <= hit ? `${dot[n - 1]}紅點${face}` + kb : t < W.APOC + 6.6 ? (n === (s.jSide > 0 ? 2 : 1) && t < W.APOC ? '原地引導末世宣言' : '飛機走了再到邊緣中間紅點附近等') : t < W.TOWER[2] ? '踩第三次塔（藍泉）' : '回場中分攤');
+      if (n <= 2) return me + (t <= hit ? `${dot[n - 1]}紅點${face}` + kb : t < W.APOC + 6.6 ? '飛機走了再到邊緣中間紅點附近等' : t < W.TOWER[2] ? '踩第三次塔（藍泉）' : '回場中分攤');
       if (n <= 4) return me + (t <= W.JUMP ? `${dot[n - 1]}紅點稍微靠內，引超級跳` : t <= W.DICE[3] ? `往外一步${face}` + kb : t < W.CROSS ? '沿邊往上走兩個凹槽躲十字' : '留在邊緣，不用踩塔');
       if (t < W.CHAKRAM_HIT) return me + `${odd ? '西北' : '東北'}，站在 ${odd ? 1 : 2} 號下方`;
-      if (n <= 6) return me + (t < W.CHAKRAM_HIT + 3.4 ? `到${odd ? '西' : '東'}邊中間紅點躲戰輪` : t < W.TOWER[0] ? '踩第一次塔（藍泉）' : t <= hit ? `到${odd ? '西北' : '東北'}紅點引導飛機${face}` + kb : '飛機走了回場中分攤');
+      if (n <= 6) return me + (t < W.CHAKRAM_HIT + 3.4 ? `到${odd ? '西' : '東'}邊中間紅點躲戰輪` : t < W.TOWER[0] ? '踩第一次塔（藍泉），站在泉裡遠離超級跳落點的那一側' : t <= hit ? `到${odd ? '西北' : '東北'}紅點引導飛機${face}` + kb : '飛機走了回場中分攤');
       return me + (t < W.TOWER[0] + 1.3 ? `到${odd ? '西' : '東'}邊中間紅點附近，等 56 組踩完塔` : t < W.TOWER[1] ? '踩第二次塔（藍泉）' : t <= hit ? `到${odd ? '西南' : '東南'}紅點引導飛機${face}` + kb : '飛機走了回場中分攤');
     },
     marks(r) {
@@ -368,7 +427,8 @@ window.TEA_P3 = api => {
         if (t < W.NUM) { put(bj, F(j * 0.72, -0.8), look(F(j * 0.72, -0.8), P(0, 0))); put(cc, F(-j * 0.72, -0.8), look(F(-j * 0.72, -0.8), P(0, 0))); }
       }
       at('cchide', W.NUM, () => { cc.g.visible = false; });
-      at('puddle', W.PUDDLE, () => pudAt(j).forEach((p, i) => at2(prop('pud' + i, () => circle(PUD_R, 0x3860ff, 0.42)), p)));
+      const showPud = n => pudAt(j).forEach((p, i) => { drop('pud' + i); if (n < 3) at2(prop('pud' + i, () => circle(CFG.PUD[n], 0x3860ff, 0.42)), p); });
+      at('puddle', W.PUDDLE, () => showPud(0));
       // 戰輪：正義號左右兩側的場外各一個，朝引導時最近的人
       const WHEEL = [F(0, -1.12), F(j * 1.12, 0)];
       at('wheel', W.CHAKRAM, () => WHEEL.forEach((p, i) => at2(prop('wheel' + i, api.makeWheel), p)));
@@ -391,7 +451,7 @@ window.TEA_P3 = api => {
         for (const o of within(p, CFG.JUMP_R)) if (o !== far) fail(o, '被超級跳躍波及');
         bj.x = p.x; bj.z = p.z;
       });
-      at('apoc', W.APOC, () => { const far = nearest(bj, 8).pop(); if (far) { s.apoc = look(bj, A[far]); bj.face = s.apoc; } });
+      at('apoc', W.APOC, () => { s.apoc = look(bj, P(0, 0)); bj.face = s.apoc; }); // 朝場中掃一大片
       if (s.apoc !== undefined && t >= W.APOC_ON && t < W.APOC_OFF) {
         const o = prop('apoc', () => groundMesh(coneGeo(CFG.APOC_LEN, CFG.APOC_HALF), 0xff8020, 0.45)); at2(o, bj); o.rotation.y = -s.apoc;
         for (const r of alive()) if (inCone(A[r], bj, s.apoc, CFG.APOC_HALF, CFG.APOC_LEN)) fail(r, '被末世宣言扇形打到');
@@ -422,13 +482,13 @@ window.TEA_P3 = api => {
       W.TOWER.forEach((tt, i) => at('tower' + i, tt, () => {
         const stepped = [];
         pudAt(j).forEach((p, k) => {
-          const hit = within(p, PUD_R);
-          flash(new THREE.CircleGeometry(PUD_R, 48), 0x60a0ff, p.x, p.z);
+          const hit = within(p, CFG.PUD[i]);
+          flash(new THREE.CircleGeometry(CFG.PUD[i], 48), 0x60a0ff, p.x, p.z);
           if (!hit.length) wipe(`第 ${i + 1} 次藍泉${k ? '東' : '西'}邊沒人踩 → 全滅`);
           for (const r of hit) { if (s.vuln[r] > s.t) fail(r, '連續踩藍泉（易傷還沒消）'); stepped.push(r); }
         });
         for (const r of stepped) s.vuln[r] = s.t + 6;
-        if (i === 2) [0, 1].forEach(k => drop('pud' + k));
+        showPud(i + 1); // 每判定一次就縮小一圈
       }));
       at('cross', W.CROSS, () => {
         api.cross(F(0, 1), Math.PI, CFG.CROSS_HW);
@@ -439,12 +499,14 @@ window.TEA_P3 = api => {
         flash(new THREE.CircleGeometry(CFG.RAY_R, 48), 0x80e0ff, A[who].x, A[who].z);
         if (within(A[who], CFG.RAY_R).length < alive().length) wipe('淨化射線沒有全員分攤 → 全滅');
       });
-      if (t >= W.ENUM && t < W.ENUM_HIT) s.marked.forEach((r, i) => [0, 0.6].forEach((d, k) => // 金色雙圈
-        at2(prop('enum' + i + k, () => groundMesh(new THREE.RingGeometry(CFG.ENUM_R - 0.18 - d, CFG.ENUM_R - d, 64), 0xffd840, 0.95)), A[r])));
+      // 計數：和 P2 一樣，空心黃圈加頭上三顆綠球
+      const ring = () => new THREE.RingGeometry(CFG.ENUM_R - 0.22, CFG.ENUM_R, 64);
+      s.heads = t >= W.ENUM && t < W.ENUM_HIT ? s.marked : null;
+      if (s.heads) s.marked.forEach((r, i) => at2(prop('enum' + i, () => groundMesh(ring(), 0xffd840, 0.95)), A[r]));
       at('enum', W.ENUM_HIT, () => s.marked.forEach((r, i) => {
-        drop('enum' + i + 0); drop('enum' + i + 1);
+        drop('enum' + i);
         const n = within(A[r], CFG.ENUM_R);
-        flash(new THREE.CircleGeometry(CFG.ENUM_R, 48), 0xffd840, A[r].x, A[r].z);
+        flash(ring(), 0xffd840, A[r].x, A[r].z, 0, 0.8, 0.95);
         if (n.length !== 3) wipe(`${r} 的計數圈有 ${n.length} 人（要三人） → 全滅`);
       }));
     },
@@ -457,7 +519,8 @@ window.TEA_P3 = api => {
 <li>奇數走西、偶數走東。奇數要面向場外；被飛機打的人都要開防擊退，飛機離開自己才能動</li>
 <li>藍泉（懺悔之間）要踩三次：56 → 78 → 12；34 不踩</li></ul>
 <h3>各組</h3><ul>
-<li>12：西北／東北紅點引導飛機（和超級跳落點斜對角的那位原地多引導末世宣言：正義號在東北是 2 號、西北是 1 號），之後到邊緣中間紅點附近，踩第三次塔</li>
+<li>12：西北／東北紅點引導飛機，之後到邊緣中間紅點附近，踩第三次塔</li>
+<li>超級跳之後正義號從落點朝場中放末世宣言大扇形；藍泉每判定一次就縮小一圈</li>
 <li>34：固定 3 左下、4 右下，稍微靠內引超級跳後往外一步；吃完飛機沿邊往上走兩個凹槽躲十字，不踩塔</li>
 <li>56：先在邊緣中間紅點附近躲戰輪，踩第一次塔，再到上方紅點引導飛機</li>
 <li>78：和 56 一起躲，等 56 踩完塔後踩第二次塔，再到下方紅點引導飛機</li>

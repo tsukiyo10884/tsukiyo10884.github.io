@@ -46,21 +46,19 @@ window.TEA_P4 = api => {
   function track() {
     const s = S();
     if (s.atkN !== s.seenAtk) { s.seenAtk = s.atkN; s.actAt = s.t; }
-    const dt = s.t - s.lastT; s.lastT = s.t;
     for (const r of ROLES) {
       const p = s.prev[r], moving = A[r].jump > 0 || (p && Math.hypot(A[r].x - p.x, A[r].z - p.z) > 0.02);
-      if (moving) { s.lastMove[r] = s.t; s.idle[r] = 0; } else s.idle[r] = (s.idle[r] || 0) + dt;
-      s.maxIdle[r] = Math.max(s.maxIdle[r] || 0, s.idle[r]);
+      if (moving) s.lastMove[r] = s.t;
       s.prev[r] = P(A[r].x, A[r].z);
     }
   }
-  const trackInit = () => ({prev: {}, lastMove: {}, idle: {}, maxIdle: {}, lastT: 0, seenAtk: 0, actAt: -9});
-  function judgeOrder(key, kind, mid, res) {
+  const trackInit = () => ({prev: {}, lastMove: {}, seenAtk: 0, actAt: -9});
+  // 行動、靜止都看判定當下：在走路或在空中（跳躍）都算動
+  function judgeOrder(key, kind, res) {
     const s = S();
-    at(key + 'mid', mid, () => { for (const r of ROLES) { s.maxIdle[r] = 0; s.idle[r] = 0; } });
     at(key, res, () => {
       for (const r of alive()) {
-        if (kind === 'move') { if (s.maxIdle[r] > 0.3) fail(r, '行動命令時停下來了（讀條一半到判定要一直動）'); }
+        if (kind === 'move') { if (!(s.t - s.lastMove[r] < 0.3)) fail(r, '行動命令時沒有在動（走路或跳躍都算）'); }
         else if (s.t - s.lastMove[r] < 0.12) fail(r, '靜止命令時還在移動');
         else if (r === api.myRole && !auto() && (s.cast || s.t - s.actAt < 0.3)) fail(r, '靜止命令時還在攻擊');
       }
@@ -97,6 +95,53 @@ window.TEA_P4 = api => {
   const SIGHT = {spread: '個人制導射擊', stack: '集團制導射擊'};
   const SPREAD = {MT: [0, -0.66], ST: [0, 0.66], H1: [-0.16, 0], H2: [0.16, 0], D1: [-0.66, 0], D2: [0.66, 0], D3: [-0.46, -0.46], D4: [0.46, -0.46]};
   const spreadAt = r => F(...SPREAD[r]);
+  // 44：坦補在上、DPS 在下；兩個被點分攤的人在同一邊時，靠後的那位和對面同序位的人換位
+  function sides(pair) {
+    const side = Object.fromEntries(ROLES.map(r => [r, TH.includes(r) ? -1 : 1]));
+    const [a, b] = ROLES.filter(r => pair.includes(r));
+    if (side[a] === side[b]) { const o = ROLES[(ROLES.indexOf(b) + 4) % 8]; [side[b], side[o]] = [side[o], side[b]]; }
+    return side;
+  }
+  const swapped = (r, pair) => sides(pair)[r] !== (TH.includes(r) ? -1 : 1);
+  function judgeStack(pair) {
+    for (const h of pair) {
+      blast(A[h], CFG.SIGHT_STACK_R, 0x3fd0c0);
+      const g = within(A[h], CFG.SIGHT_STACK_R);
+      if (g.length < 4) wipe(`${h} 的分攤只有 ${g.length} 人（要四人） → 全滅`);
+    }
+  }
+  // 點名的圖示：八人分散是粉紅圈加頭上的標記，分攤是往中間指的四個箭頭
+  function spreadMark() {
+    const g = new THREE.Group();
+    const add = (geo, op) => { const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({color: 0xff4fa8, transparent: true, opacity: op, side: THREE.DoubleSide, depthWrite: false})); m.rotation.x = -Math.PI / 2; m.position.y = 0.09; g.add(m); };
+    add(new THREE.CircleGeometry(CFG.SPREAD_R, 48), 0.32);
+    add(new THREE.RingGeometry(CFG.SPREAD_R - 0.18, CFG.SPREAD_R, 48), 0.95);
+    const pin = new THREE.Mesh(new THREE.ConeGeometry(0.5, 1, 4), new THREE.MeshBasicMaterial({color: 0xff4fa8}));
+    pin.rotation.x = Math.PI; pin.position.y = 3.6; g.add(pin);
+    scene.add(g); return g;
+  }
+  function stackMark() {
+    const g = new THREE.Group(), mat = new THREE.MeshBasicMaterial({color: 0xffc020, side: THREE.DoubleSide, depthWrite: false}), arrows = [];
+    const shape = new THREE.Shape();
+    [[0, 0], [1.1, 1.3], [0.45, 1.3], [0.45, 2.4], [-0.45, 2.4], [-0.45, 1.3], [-1.1, 1.3]].forEach((q, i) => i ? shape.lineTo(...q) : shape.moveTo(...q));
+    for (let i = 0; i < 4; i++) {
+      const turn = new THREE.Group(), m = new THREE.Mesh(new THREE.ShapeGeometry(shape), mat);
+      m.rotation.x = -Math.PI / 2; m.position.y = 0.1; turn.rotation.y = i * Math.PI / 2 + Math.PI / 4; turn.add(m); g.add(turn); arrows.push(m);
+    }
+    const ring = new THREE.Mesh(new THREE.RingGeometry(CFG.SIGHT_STACK_R - 0.15, CFG.SIGHT_STACK_R, 48), mat);
+    ring.rotation.x = -Math.PI / 2; ring.position.y = 0.09; g.add(ring);
+    g.userData = {arrows};
+    scene.add(g); return g;
+  }
+  function sightFx(kind, points = []) {
+    for (const k of ['spread', 'stack']) for (let i = 0; i < 8; i++) {
+      if (k !== kind || i >= points.length) { drop(k + 'Mk' + i); continue; }
+      const o = at2(prop(k + 'Mk' + i, k === 'spread' ? spreadMark : stackMark), points[i]);
+      // 箭頭一直往中間收
+      if (k === 'stack') for (const m of o.userData.arrows) m.position.z = -(1.2 + (1 - S().t * 1.5 % 1) * 1.4);
+    }
+  }
+  const living = () => alive().map(r => A[r]);
   function judgeSpread() {
     for (const r of alive()) { blast(A[r], CFG.SPREAD_R, 0xff9040); for (const o of within(A[r], CFG.SPREAD_GAP)) if (o !== r) fail(r, `和 ${o} 靠太近（分散）`); }
   }
@@ -121,7 +166,7 @@ window.TEA_P4 = api => {
     },
     setup() {
       const o = shuffle(['move', 'still']);
-      return {...buffs(), o, sight: shuffle(['spread', 'stack']), after: {}, ...trackInit()};
+      return {...buffs(), o, sight: shuffle(['spread', 'stack']), pair: shuffle(ROLES).slice(0, 2), after: {}, ...trackInit()};
     },
     home,
     pre(r) { // 強制移動前的站位
@@ -131,17 +176,22 @@ window.TEA_P4 = api => {
       if (s.smallL.includes(r)) return F((s.smallL.indexOf(r) - 1) * 0.07, 0.82);
       return F((s.smallD.indexOf(r) - 1) * 0.07, 0.55);
     },
-    sightSpot(r, k) { return k === 'spread' ? spreadAt(r) : F(0, TH.includes(r) ? -0.4 : 0.4); },
+    sightSpot(r, i) {
+      const s = S();
+      if (s.sight[i] === 'spread') return spreadAt(r);
+      const seen = s.t >= [FW.S1, FW.S2][i] - 3; // 看到誰被點才換位
+      return F(0, 0.4 * (seen ? sides(s.pair)[r] : TH.includes(r) ? -1 : 1));
+    },
     plan(r, t) {
       const s = S(), cur = P(A[r].x, A[r].z);
       if (t < FW.DEBUFF) return {pos: home(r)};
       if (t < FW.MARCH) return {pos: obey(r, t, s.o[0], FW.M1, FW.R1, this.pre(r))};
       if (t < FW.MARCH_END + 0.1) return {pos: cur};
       if (t < FW.R2 + 0.3) return {pos: obey(r, t, s.o[1], FW.M2, FW.R2, s.after[r] || cur)};
-      return {pos: this.sightSpot(r, s.sight[t < FW.S1 + 0.2 ? 0 : 1])};
+      return {pos: this.sightSpot(r, t < FW.S1 + 0.2 ? 0 : 1)};
     },
     todo(r, t) {
-      const s = S(), b = buffOf(s, r), ord = k => k === 'move' ? '行動命令：讀條一半起要一直動（可以跳）' : '靜止命令：判定時停止移動和攻擊';
+      const s = S(), b = buffOf(s, r), ord = k => k === 'move' ? '行動命令：判定時要在動（走路或跳躍都算）' : '靜止命令：判定時停止移動、跳躍和攻擊';
       const place = {大光: '站 A 點場邊', 大暗: '站 C 點中間', 小光: '站大暗後面（離大光最遠）', 小暗: '貼在大暗旁邊'}[b];
       if (t < FW.DEBUFF) return '等光暗點名';
       if (t < FW.R1) return `${b}：${place}。${ord(s.o[0])}`;
@@ -149,8 +199,10 @@ window.TEA_P4 = api => {
       if (t < FW.MARCH_END) return '強制移動中';
       if (t < FW.R2) return ord(s.o[1]);
       if (t < 27) return '等制導射擊';
-      const k = s.sight[t < FW.S1 ? 0 : 1];
-      return k === 'spread' ? '分散：各自散開，中間留給補師' : TH.includes(r) ? '分攤：北半場（坦補）' : '分攤：南半場（DPS）';
+      const i = t < FW.S1 ? 0 : 1;
+      if (s.sight[i] === 'spread') return '分散：各自散開，中間留給補師';
+      if (t < [FW.S1, FW.S2][i] - 3.5) return TH.includes(r) ? '分攤：北半場（坦補）' : '分攤：南半場（DPS）';
+      return (sides(s.pair)[r] < 0 ? '分攤：北半場' : '分攤：南半場') + (swapped(r, s.pair) ? '（兩個點名在同一組，你要換位）' : '');
     },
     marks(r) {
       const s = S(), t = s.t, b = buffOf(s, r);
@@ -162,17 +214,11 @@ window.TEA_P4 = api => {
       march(FW.MARCH, FW.MARCH_END, s.bigL, s.bigD, s.smallL);
       at('after', FW.MARCH_END, () => { for (const r of ROLES) s.after[r] = P(A[r].x, A[r].z); });
       track();
-      judgeOrder('o1', s.o[0], FW.M1, FW.R1);
-      judgeOrder('o2', s.o[1], FW.M2, FW.R2);
-      [FW.S1, FW.S2].forEach((st, i) => at('sight' + i, st, () => {
-        if (s.sight[i] === 'spread') return judgeSpread();
-        const done = new Set();
-        for (const q of [F(0, -0.4), F(0, 0.4)]) blast(q, CFG.SIGHT_STACK_R, 0x3fd0c0);
-        for (const r of alive()) if (!done.has(r)) {
-          const g = within(A[r], CFG.SIGHT_STACK_R); g.forEach(o => done.add(o));
-          if (g.length < 3) wipe(`${r} 那邊分攤人數不足（${g.length} 人） → 全滅`);
-        }
-      }));
+      judgeOrder('o1', s.o[0], FW.R1);
+      judgeOrder('o2', s.o[1], FW.R2);
+      const cur = [FW.S1, FW.S2].findIndex(st => s.t >= st - 3.5 && s.t < st), kind = cur < 0 ? null : s.sight[cur];
+      sightFx(kind, kind === 'spread' ? living() : kind ? s.pair.map(r => A[r]) : []);
+      [FW.S1, FW.S2].forEach((st, i) => at('sight' + i, st, () => s.sight[i] === 'spread' ? judgeSpread() : judgeStack(s.pair)));
     },
     summary() {
       const s = S();
@@ -180,8 +226,8 @@ window.TEA_P4 = api => {
     },
     guide: `<h3>光暗站位</h3><ul><li>大光到 A 點場邊；大暗站 C 點中間；小暗貼著大暗；小光站大暗後面，離大光越遠越好</li>
 <li>強制移動時小光往大光走、小暗遠離大暗，大光大暗不動</li></ul>
-<h3>行動／靜止命令（兩次必定相反）</h3><ul><li>靜止：判定時停止移動和攻擊；行動：讀條一半到判定要一直動，跳也算</li></ul>
-<h3>制導射擊</h3><ul><li>分散：各自散開，中間留給補師；分攤：坦補北半場、DPS 南半場</li></ul>`,
+<h3>行動／靜止命令（兩次必定相反）</h3><ul><li>靜止：判定時停止移動、跳躍和攻擊；行動：判定時要在動，跳躍也算（建議讀條一半就開始動）</li></ul>
+<h3>制導射擊</h3><ul><li>分散（八人粉紅圈）：各自散開，中間留給補師</li><li>分攤（兩人身上有箭頭）：坦補上（北）、DPS 下（南），兩個點名在同一組時換位，每邊四人</li></ul>`,
   };
 
   // ---------- 分身 ----------
@@ -272,8 +318,8 @@ window.TEA_P4 = api => {
         if (k === 'share') blast(GHOST_AT, CFG.SHARE_R, 0x3fd0c0, 2.6);
         if (k === 'bolt') blast(GHOST_AT, CFG.BOLT_R, 0xff6040, 2.6);
       });
-      judgeOrder('o1', s.o[0], FA.M1, FA.R1);
-      judgeOrder('o2', s.o[1], FA.M2, FA.R2);
+      judgeOrder('o1', s.o[0], FA.R1);
+      judgeOrder('o2', s.o[1], FA.R2);
       at('hit', FA.HIT, () => {
         const by = k => ROLES.filter(r => s.kind[r] === k);
         const big = by('big')[0], share = by('share')[0];
@@ -312,7 +358,7 @@ window.TEA_P4 = api => {
     casts: [[0, 4, '未來觀測β', 'al'], [FB.CAST, 30, '未來確定β', 'al']],
     setup() {
       const b = buffs(), [lNear, lFar, lNone] = b.smallL, [dNear, dFar, dNone] = b.smallD;
-      return {...b, lNear, lFar, lNone, dNear, dFar, dNone, kind: pick(['spread', 'stack']), donut: Math.random() * 4 | 0, ...trackInit()};
+      return {...b, lNear, lFar, lNone, dNear, dFar, dNone, pair: shuffle(ROLES).slice(0, 2), kind: pick(['spread', 'stack']), donut: Math.random() * 4 | 0, ...trackInit()};
     },
     home,
     spot(r, t) {
@@ -331,7 +377,7 @@ window.TEA_P4 = api => {
         const i = ROLES.filter(o => !others.includes(o)).indexOf(r);
         return P((i - 2) * 0.6, -0.8 * R);
       }
-      if (t < FB.SPREAD + 0.2) return s.kind === 'spread' ? spreadAt(r) : F(0, r === s.bigL || s.smallL.includes(r) ? -0.4 : 0.4);
+      if (t < FB.SPREAD + 0.2) return s.kind === 'spread' ? spreadAt(r) : F(0, 0.4 * (t >= FB.SPREAD - 2.5 ? sides(s.pair)[r] : TH.includes(r) ? -1 : 1));
       const p = polar(s.donut * 90, R * 0.86), i = ROLES.indexOf(r);
       return P(p.x + (i % 3 - 1) * 0.8, p.z + ((i / 3 | 0) - 1) * 0.8);
     },
@@ -348,7 +394,11 @@ window.TEA_P4 = api => {
       if (t < FB.MARCH) return `${b}${tn}：` + (r === s.bigL ? '到 A 點場邊' : r === s.bigD ? '到 B 點中間' : b === '小光' || r === s.dNear ? '站大暗左上' : r === s.dFar ? '站大暗左下' : '站大暗正左方');
       if (t < FB.MARCH_END) return '強制移動中';
       if (t < FB.JUMP) return r === s.bigD ? '到 B 點場邊引超級跳' : r === s.dNone ? '到 D 點場邊引超級跳' : r === s.dFar ? '到 C 點場邊引超級跳' : '到 A 點五人分攤';
-      if (t < FB.SPREAD) return s.kind === 'spread' ? '分散：中間附近散開' : r === s.bigL || s.smallL.includes(r) ? '分攤：光在上' : '分攤：暗在下';
+      if (t < FB.SPREAD) {
+        if (s.kind === 'spread') return '分散：中間附近散開';
+        if (t < FB.SPREAD - 3) return TH.includes(r) ? '分攤：坦補在上' : '分攤：DPS 在下';
+        return (sides(s.pair)[r] < 0 ? '分攤：上' : '分攤：下') + (swapped(r, s.pair) ? '（兩個點名在同一組，你要換位）' : '');
+      }
       return `月環：到 ${DIR[s.donut]} 點分身腳下`;
     },
     marks(r) {
@@ -365,10 +415,8 @@ window.TEA_P4 = api => {
       boss();
       if (t >= FB.DONUT && t < FB.HIDE) clone('donut', s.donut * 90); else drop('donut');
       // 預習：分身示範制導射擊的範圍，接著月環分身在它的位置放一次月環
-      at('showSight', FB.SIGHT, () => {
-        if (s.kind === 'spread') ROLES.forEach(r => blast(spreadAt(r), CFG.SPREAD_R, 0xff9040, 3.5));
-        else for (const z of [-0.4, 0.4]) blast(F(0, z), CFG.SIGHT_STACK_R, 0x40d070, 3.5);
-      });
+      const show = t >= FB.SIGHT && t < FB.SIGHT + 3.5, real = t >= FB.SPREAD - 3 && t < FB.SPREAD;
+      sightFx(show || real ? s.kind : null, s.kind === 'spread' ? (show ? ROLES.map(spreadAt) : living()) : show ? [F(0, -0.4), F(0, 0.4)] : s.pair.map(r => A[r]));
       at('showDonut', FB.DONUT + 1, () => {
         const c = polar(s.donut * 90, R * 0.86);
         flash(new THREE.RingGeometry(CFG.DONUT_IN, 45, 72), 0xffd060, c.x, c.z, 0, 3, 0.4);
@@ -388,14 +436,7 @@ window.TEA_P4 = api => {
           for (const o of within(A[r], CFG.JUMP_HIT)) if (o !== r) fail(o, '被超級跳躍波及');
         }
       });
-      at('sight', FB.SPREAD, () => {
-        if (s.kind === 'spread') return judgeSpread();
-        for (const h of [s.bigL, s.bigD]) {
-          blast(A[h], CFG.SIGHT_STACK_R, 0x40d070);
-          const g = within(A[h], CFG.SIGHT_STACK_R);
-          if (g.length < 4) wipe(`${buffOf(s, h)}的分攤只有 ${g.length} 人（要四人） → 全滅`);
-        }
-      });
+      at('sight', FB.SPREAD, () => s.kind === 'spread' ? judgeSpread() : judgeStack(s.pair));
       at('donutHit', FB.HIT, () => {
         const c = polar(s.donut * 90, R * 0.86);
         flash(new THREE.RingGeometry(CFG.DONUT_IN, 45, 72), 0xffd060, c.x, c.z, 0, 1, 0.5);
@@ -409,7 +450,7 @@ window.TEA_P4 = api => {
     guide: `<h3>就位</h3><ul><li>大光 A 點場邊、大暗 B 點中間</li>
 <li>三個小光和近線小暗站大暗左上、沒點名的小暗站大暗正左、遠線小暗站大暗左下</li></ul>
 <h3>執行</h3><ul><li>強制移動後貼邊：大光、小光、近線小暗在 A 點五人分攤；大暗、沒點名小暗、遠線小暗到 B、D、C 引超級跳</li>
-<li>接著照預習分散或分攤（光在上、暗在下，44），最後到預習看到的分身腳下躲月環</li></ul>`,
+<li>接著照預習分散或分攤（44：坦補上、DPS 下，兩個點名在同一組時換位），最後到預習看到的分身腳下躲月環</li></ul>`,
   };
 
   // ===================== 神聖大審判與時間干涉 =====================

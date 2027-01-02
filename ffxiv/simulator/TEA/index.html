@@ -116,7 +116,8 @@ h1{font-size:16px;margin:0 0 6px}
     <li><a href="https://www.youtube.com/watch?v=mxy_ZYEYwlE" target="_blank" rel="noopener">P1 日野無視（模擬器沒有 P1）</a></li>
     <li><a href="https://www.youtube.com/watch?v=AMdtMyvbPNs" target="_blank" rel="noopener">P1.5 麻將 1211</a></li>
     <li><a href="https://www.bilibili.com/video/BV1Hd4y1S7yg/" target="_blank" rel="noopener">P2 SEP改、D找TH</a></li>
-    <li><a href="https://www.bilibili.com/video/BV1hT411R7RF/" target="_blank" rel="noopener">P3 時停、一運（腦死固定位）</a></li>
+    <li><a href="https://www.bilibili.com/video/BV1hT411R7RF/" target="_blank" rel="noopener">P3 時停（腦死固定位）</a></li>
+    <li><a href="https://ffxiv.tuufless.com/elemental/tea/03_alex_prime/" target="_blank" rel="noopener">P3 一運（Tuufless 圖解）</a></li>
     <li><a href="https://www.youtube.com/watch?v=3wtfeXognIY&t=665s" target="_blank" rel="noopener">P3 二運（斷絕 34 固定）</a></li>
     <li><a href="https://www.bilibili.com/video/BV1DD4y1t7LZ/" target="_blank" rel="noopener">P4（魚子醬）</a></li>
   </ul>
@@ -127,8 +128,8 @@ h1{font-size:16px;margin:0 0 6px}
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="../common.js?v=20261230c"></script>
-<script src="p3.js?v=20261229b"></script>
-<script src="p4.js?v=20261229c"></script>
+<script src="p3.js?v=20270102c"></script>
+<script src="p4.js?v=20270102"></script>
 <script>
 {
 // ===== 可調參數（範圍大小為估計值，之後依實測校正）=====
@@ -784,7 +785,7 @@ for(const m of Object.values(STAGES))$('phase').add(new Option(m.label,m.id));
 // 模組階段的電腦隊友：走到指定位置
 function modBot(r,dt){const a=actors[r],p=S.m.plan(r,S.t),d=dist(a,p.pos);
   if(d<=0.15){moveActor(a,0,0,dt,false);if(p.face!==null&&p.face!==undefined)a.face=p.face;return}
-  const sp=Math.min(CFG.SPEED*(d>4?CFG.SPRINT:1),d/dt);moveActor(a,(p.pos.x-a.x)/d*sp,(p.pos.z-a.z)/d*sp,dt,true)}
+  const sp=Math.min(CFG.SPEED*(d>4&&!p.walk?CFG.SPRINT:1),d/dt);moveActor(a,(p.pos.x-a.x)/d*sp,(p.pos.z-a.z)/d*sp,dt,true)}
 
 // 王的移動
 // 正義號跟著 MT 被拉著走；巡航在第一次傳毒（GO）之前跟著 ST，之後照路線
@@ -1022,7 +1023,7 @@ function tick(now){
     a.g.position.set(a.x,a.jump?Math.sin(Math.PI*a.jump/0.7)*1.1:0,a.z);a.g.rotation.y=Math.PI-a.face;
     updateGavel(a,S&&S.nisi&&!S.dead[r]&&S.nisi[r],rdt);
     a.numSp.visible=!!(S&&S.num&&S.t>=(S.p15?P15.NUM:S.numFrom)&&!S.dead[r]);if(a.numSp.visible)a.numSp.material.map=numTex[S.num[r]-1];
-    a.orbs.visible=!!(S&&!S.m&&S.fired.enum&&!S.fired.enumHit&&!S.dead[r]&&S.marked&&S.marked.includes(r));a.orbs.rotation.y+=rdt*3;
+    a.orbs.visible=!!(S&&!S.dead[r]&&(S.m?S.heads&&S.heads.includes(r):S.fired.enum&&!S.fired.enumHit&&S.marked&&S.marked.includes(r)));a.orbs.rotation.y+=rdt*3;
     const sw=Math.sin(a.walk)*0.6;a.legL.rotation.x=sw;a.legR.rotation.x=-sw;a.armL.rotation.x=-sw*0.8;a.armR.rotation.x=sw*0.8}
   const me=demo.on?demo.focus(actors,keys,pad,cam,rdt):actors[myRole],watch=!demo.on||!!demo.role;myRing.visible=watch;at2(myRing,actors[myRole]);
   if(S&&running&&watch&&$('hint').checked&&!S.dead[myRole]){const p=plan(myRole,S.t);hintMk.visible=true;at2(hintMk,p.pos);faceMk.visible=p.face!==null&&p.face!==undefined;if(faceMk.visible){at2(faceMk,p.pos);faceMk.rotation.y=-p.face}}else hintMk.visible=faceMk.visible=false;
