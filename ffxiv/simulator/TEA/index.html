@@ -63,6 +63,7 @@ h1{font-size:16px;margin:0 0 6px}
   <label>階段 <select id="phase"><option value="p15">P1.5（麻將）</option><option value="p2" selected>P2（正義號＋巡航驅逐者）</option></select></label>
   <label id="modopts" style="display:none">跑法 <select id="stratm"><option></option></select></label>
   <label id="p2opts">跑法 <select id="strat2"><option value="sep">SEP改（D找TH）</option></select></label>
+  <label id="p2poison">開場毒 <select id="poison"><option value="0">隨機</option><option value="dps">DPS 先毒</option><option value="th">坦補先毒</option></select></label>
   <div id="p15opts" style="display:none;gap:8px">
     <label>跑法 <select id="strat"><option value="1211">1211（八人同路線）</option><option value="44">44（兩組分頭）</option></select></label>
     <label>我的號碼 <select id="num"><option value="0">隨機</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option></select></label>
@@ -636,7 +637,7 @@ const faceMk=groundMesh((()=>{const sh=new THREE.Shape();sh.moveTo(-0.45,1);sh.l
 function setup(){
   const [wh,fh]=shuffle(['H1','H2']),td=pick(DPS),iceTank=pick(['MT','ST']);
   const s={wh,fh,td,iceTank,shield:CFG.SHIELD_HP,passes:[],whirls:[],nisi:{},comp:{},resist:{},verdict:{},puddles:[],mines:[],tornado:P(SPOUT.x,SPOUT.z),ice:null};
-  s.dpsFirst=Math.random()<0.5; // 開場的毒可能全在 TH，也可能全在 DPS
+  {const v=$('poison').value;s.dpsFirst=v==='0'?Math.random()<0.5:v==='dps'} // 開場的毒可能全在 TH，也可能全在 DPS
   const n=shuffle([0,1,2,3]);s.nisi0=Object.fromEntries((s.dpsFirst?DPS:TH).map((r,i)=>[r,n[i]]));
   const vt=shuffle([0,1,2,3]),vd=shuffle([0,1,2,3]);
   s.verdictNext=Object.fromEntries([...TH.map((r,i)=>[r,vt[i]]),...DPS.map((r,i)=>[r,vd[i]])]);
@@ -966,14 +967,14 @@ const showSegs=()=>curMod()?tl.set(curMod().segs,curMod().end):$('phase').value=
   :tl.set([[0,'開場'],[43,'水雷與飛彈'],[66,'終審開庭'],[112,'螺旋槳與閉庭'],[135,'火箭拳與超級跳']],T.end);
 showSegs();$('phase').addEventListener('change',showSegs);
 SIM.compactPanel();
-showSegs();for(const [id,key] of[['phase','teap-phase'],['strat','tea-strat'],['num','tea-num']])SIM.remember($(id),key);
+showSegs();for(const [id,key] of[['phase','teap-phase'],['strat','tea-strat'],['num','tea-num'],['poison','tea-poison']])SIM.remember($(id),key);
 function showPhase(){const p15=$('phase').value==='p15',m=curMod(),p2=!p15&&!m;floorTop.material.map=m?FLOORS[m.floor]:p15?FLOORS.p15:FLOORS.p2;
   $('p15opts').style.display=p15||m&&m.id==='p3c'?'grid':'none';$('strat').closest('label').style.display=p15?'':'none';
-  $('p2opts').style.display=p2?'':'none';$('modopts').style.display=m?'':'none';if(m)$('stratm').options[0].textContent=m.strat;
+  $('p2opts').style.display=$('p2poison').style.display=p2?'':'none';$('modopts').style.display=m?'':'none';if(m)$('stratm').options[0].textContent=m.strat;
   $('gP15').style.display=p15?'':'none';$('gP2').style.display=p2?'':'none';$('gMod').style.display=m?'':'none';if(m)$('gMod').innerHTML=m.guide}
 showSegs();showPhase();reset();
 $('phase').onchange=e=>{e.target.blur();running=false;S=null;cleanup();reset();showPhase();$('result').style.display='none';$('todo').textContent='按「開始」';$('clock').textContent='';$('plist').innerHTML='';hintMk.visible=faceMk.visible=false;for(const r of ROLES){actors[r].numSp.visible=false;actors[r].gavel.g.visible=false;actors[r].orbs.visible=false}};
-for(const id of['strat','strat2','num'])$(id).addEventListener('change',e=>e.target.blur());
+for(const id of['strat','strat2','num','poison'])$(id).addEventListener('change',e=>e.target.blur());
 const demo=SIM.demo($('plist'));
 $('mode').onchange=e=>{e.target.blur();if(!running){demo.set(e.target.value==='demo');myRole=$('role').value}};
 $('smin').onclick=e=>{const m=$('side').classList.toggle('min');e.currentTarget.textContent=m?'+':'–';e.currentTarget.blur()};
